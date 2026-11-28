@@ -16,8 +16,8 @@ const RAPPORTS = {
   commissions: { label: "Commissions", groupBy: { jour: "Jour", mois: "Mois" } },
   soldes: { label: "Salaires, avances, paiements et soldes" },
 };
-const TOTAUX = { total: "Total", nombre: "Nombre", cout: "Coût", caHT: "CA HT", resultat: "Résultat", validees: "Validées", enAttente: "En attente", soldeDu: "Solde dû", gains: "Gains bruts" };
-const MONEY_TOTALS = ["total", "cout", "caHT", "resultat", "validees", "enAttente", "soldeDu", "gains"];
+const TOTAUX = { total: "Total", nombre: "Nombre", cout: "Coût", caHT: "CA HT", caTTC: "CA TTC", resultat: "Résultat", validees: "Validées", enAttente: "En attente", soldeDu: "Solde dû", gains: "Gains bruts" };
+const MONEY_TOTALS = ["total", "cout", "caHT", "caTTC", "resultat", "validees", "enAttente", "soldeDu", "gains"];
 
 // integre = affiché comme onglet de « Statistiques atelier » (sans en-tête de page)
 const Rapports = ({ integre = false }) => {

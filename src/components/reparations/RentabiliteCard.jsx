@@ -40,17 +40,17 @@ const RentabiliteCard = ({ reparation, users = [], onChanged }) => {
   const totalSplit = split ? split.reduce((s, r) => s + Number(r.pourcentage || 0), 0) : 0;
 
   const STATS = data ? [
-    ["CA HT", data.caHT, null],
-    ["Coût des pièces", data.coutPieces, "var(--danger)"],
+    ["CA TTC", data.caTTC, null],
+    ["Coût des pièces TTC", data.coutPieces, "var(--danger)"],
     ["Marge avant commission", data.margeAvantCommission, null],
-    ["Commissions", data.commissions, "var(--warning)"],
+    ["Commissions (sur TTC)", data.commissions, "var(--warning)"],
     ["Résultat", data.resultatApresCommission, data.resultatApresCommission < 0 ? "var(--danger)" : "var(--success)"],
   ] : [];
 
   return (
     <div className="atelier-page mb-3">
       <Card
-        title="Coûts, marge et commissions"
+        title="Coûts, marge et commissions (TTC)"
         icon={<FaCoins />}
         actions={canSplit && !split && (
           <button type="button" className="btn-modern btn-modern-outline btn-sm"
@@ -79,7 +79,7 @@ const RentabiliteCard = ({ reparation, users = [], onChanged }) => {
         {data && data.lignes.length > 0 && (
           <Table rows={data.lignes} rowKey={(r, i) => i} cols={[
             { label: "Pièce", render: (l) => l.designation || "—" }, { key: "quantite", label: "Qté", right: true },
-            { label: "Coût unitaire", right: true, render: (l) => tnd(l.coutUnitaire) }, { label: "Coût", right: true, render: (l) => <b>{tnd(l.coutTotal)}</b> },
+            { label: "Coût unitaire TTC", right: true, render: (l) => tnd(l.coutUnitaire) }, { label: "Coût TTC", right: true, render: (l) => <b>{tnd(l.coutTotal)}</b> },
             { label: "Valorisation", render: (l) => <span className={`badge-modern badge-modern-${l.sourceCout === "ESTIME" ? "warning" : "gray"}`}>{l.sourceCout === "ESTIME" ? "Estimé" : l.sourceCout}</span> },
           ]} />
         )}

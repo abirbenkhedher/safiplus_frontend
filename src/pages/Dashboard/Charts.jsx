@@ -111,7 +111,9 @@ const Charts = ({ stats, chartsData }) => {
   // ============================================================
   // ✅ 6. TOP ZONES (Réparations par zone)
   // ============================================================
-  const topZonesData = (stats.topZones || []).sort(
+  // ✅ Copie avant tri : Recharts verrouille (gèle) les tableaux qu'il reçoit ; trier
+  //    stats.topZones sur place plantait au changement d'onglet (« read only property '0' »).
+  const topZonesData = [...(stats.topZones || [])].sort(
     (a, b) => b.count - a.count
   );
 
