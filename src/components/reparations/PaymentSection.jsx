@@ -1,5 +1,26 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { FaMoneyBillWave, FaPlusCircle } from 'react-icons/fa';
+
+// Champ montant : affiche vide au lieu de "0" et garde le texte saisi tel quel
+// (permet d'effacer le champ ou de taper "0.5" sans que le 0 revienne).
+const MontantInput = ({ value, onValueChange, ...props }) => {
+  const toText = (v) => (Number(v) ? String(v) : '');
+  const [text, setText] = useState(() => toText(value));
+
+  // Resynchronise si la valeur change de l'extérieur (ouverture d'une réparation, reset…)
+  if ((parseFloat(text) || 0) !== (Number(value) || 0)) setText(toText(value));
+
+  return (
+    <input
+      type="number"
+      inputMode="decimal"
+      value={text}
+      onChange={(e) => { setText(e.target.value); onValueChange(e.target.value); }}
+      onFocus={(e) => e.target.select()}
+      {...props}
+    />
+  );
+};
 
 // Mode du versement d'acompte (une modification de l'acompte = un nouveau versement)
 const MODES_ACOMPTE = [
@@ -80,10 +101,9 @@ const PaymentSection = ({ formData, onChange }) => {
           <FaMoneyBillWave size={10} style={{ marginRight: 4, color: 'var(--gray-400)' }} />
           Prix de base (DT)
         </label>
-        <input
-          type="number"
+        <MontantInput
           value={formData.prix}
-          onChange={(e) => handlePrixChange(e.target.value)}
+          onValueChange={handlePrixChange}
           min="0"
           step="0.01"
           placeholder="0.00"
@@ -107,10 +127,9 @@ const PaymentSection = ({ formData, onChange }) => {
             </span>
           )}
         </label>
-        <input
-          type="number"
+        <MontantInput
           value={formData.acompte}
-          onChange={(e) => handleAcompteChange(e.target.value)}
+          onValueChange={handleAcompteChange}
           min="0"
           // ✅ MAX = PRIX TOTAL (inclut les imprévus acceptés)
           max={prixTotal > 0 ? prixTotal : undefined}

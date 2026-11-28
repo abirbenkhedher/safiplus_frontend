@@ -17,13 +17,14 @@ import {
 } from 'react-icons/fa';
 import { getClient } from '../../api/clients';
 import ReparationModal from '../../components/reparations/ReparationModal';
+import SoldeClient from '../../components/commercial/SoldeClient';
 
 const TYPES_VENTE = {
   FACTURE: { label: 'Facture', color: 'var(--primary)' },
   TICKET: { label: 'Ticket comptoir', color: '#10b981' },
   BL: { label: 'Bon de livraison', color: '#f59e0b' },
-  AVOIR: { label: 'Avoir', color: '#ef4444' },
-  RETOUR: { label: 'Bon de retour', color: '#8b5cf6' },
+  AVOIR: { label: 'Remboursement', color: '#ef4444' },
+  RETOUR: { label: 'Retour produit', color: '#8b5cf6' },
 };
 
 const ClientDetail = () => {
@@ -119,6 +120,9 @@ const ClientDetail = () => {
         >
           <FaArrowLeft size={12} /> Retour aux clients
         </button>
+
+        {/* ✅ Ventes : ce que le client doit (ou son crédit) + encaissement en un clic */}
+        <SoldeClient clientId={id} label={client?.nom} onChange={loadClient} />
 
         {/* EN-TÊTE CLIENT */}
         <div className="card-modern mb-3" style={{ 

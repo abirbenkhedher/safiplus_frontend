@@ -13,6 +13,8 @@ import { calcLigne, calcTotaux, clientLabel, baseCommerce, prixVersBase } from "
 
 // ============================================================
 // ✅ Saisie / modification d'un document en brouillon
+// Bouton principal = document définitif (numéro + impression) ; « Garder en brouillon » en lien
+const ACTION_FINALE = { FACTURE: "Créer la facture", DEVIS: "Créer le devis", BC: "Créer le bon de commande", BL: "Créer le bon de livraison" };
 // doc = { type, ... } (nouveau) ou document brouillon existant
 // ============================================================
 const isoOrEmpty = (v) => (v ? isoDay(new Date(v)) : "");
@@ -122,16 +124,17 @@ const DocumentEditor = ({ doc, params, onClose, onSaved }) => {
   const save = async (valider = false) => {
     if (!f.client) { setErr("Choisissez un client"); return; }
     if (!f.lignes.length) { setErr("Ajoutez au moins une ligne"); return; }
-    if (valider) {
+    // ✅ Confirmation seulement quand c'est définitif (facture, articles qui sortent du stock)
+    if (valider && (f.type === "FACTURE" || f.type === "BL")) {
       const label = typeDocDe(f).label.toLowerCase();
       const stock = ["BL", "FACTURE"].includes(f.type) && f.lignes.some((l) => l.type === "article" && !l.stockSorti);
       const ok = await confirmer({
-        title: `Valider ${label}`, confirmText: "Valider",
+        title: f.type === "FACTURE" ? "Créer la facture" : `Finaliser ${label}`, confirmText: f.type === "FACTURE" ? "Créer la facture" : "Finaliser",
         message: [
           `Client : ${f.clientLabel || "—"}`,
           `Total : ${tnd(tot.net)}`,
           "",
-          `Le document reçoit son numéro définitif${f.type === "FACTURE" ? " et ne sera plus modifiable (correction par avoir)" : ""}.`,
+          `Le document reçoit son numéro définitif${f.type === "FACTURE" ? " et ne sera plus modifiable (en cas d'erreur : « Annuler la facture »)" : ""}.`,
           stock ? "Les articles sortent du stock." : "",
         ].join("\n"),
       });
@@ -162,7 +165,7 @@ const DocumentEditor = ({ doc, params, onClose, onSaved }) => {
         } catch (e) {
           // Brouillon bien enregistré : on reste dans le formulaire pour corriger puis revalider
           setF((x) => ({ ...x, _id: d._id }));
-          setErr(`Brouillon enregistré, mais non validé : ${errMsg(e)}`);
+          setErr(`Brouillon enregistré, mais non finalisé : ${errMsg(e)}`);
         }
       } else {
         onSaved?.(d, { valide: false });
@@ -176,9 +179,10 @@ const DocumentEditor = ({ doc, params, onClose, onSaved }) => {
   return (
     <FormModal show size="xl" title={titre} onClose={onClose} busy={busy}
       // Avoir (ancien parcours) : brouillon puis validation avec choix du remboursement
-      onSubmit={() => save(!avoir)} submitLabel={avoir ? "Enregistrer le brouillon" : "Valider"}
+      onSubmit={() => save(!avoir)} submitLabel={avoir ? "Enregistrer le brouillon" : ACTION_FINALE[f.type] || "Finaliser"}
+      // Brouillon : possible, mais discret (on crée d'abord le document définitif)
       extraButtons={!avoir && (
-        <button type="button" className="btn-modern btn-modern-outline" disabled={busy} onClick={() => save(false)}>Enregistrer en brouillon</button>
+        <button type="button" className="at-link" style={{ marginRight: "auto" }} disabled={busy} onClick={() => save(false)}>Garder en brouillon</button>
       )}>
       <Alert msg={err} onClose={() => setErr(null)} />
       <div className="row g-3 mb-3">
@@ -211,7 +215,7 @@ const DocumentEditor = ({ doc, params, onClose, onSaved }) => {
       </div>
       {["FACTURE", "AVOIR"].includes(f.type) && (
         <div className="at-hint mb-3" style={{ fontStyle: "normal" }}>
-          La date et le numéro sont attribués à la validation (numérotation chronologique sans trou).
+          La date et le numéro sont attribués quand le document est créé (numérotation sans trou).
         </div>
       )}
 
@@ -319,7 +323,7 @@ const DocumentEditor = ({ doc, params, onClose, onSaved }) => {
           <div className="at-muted">Total avant remise : <b>{tnd(tot.avantRemise)}</b> · Remise globale : <b style={{ color: "#dc2626" }}>− {tnd(tot.remise)}</b></div>
         )}
         <div className="at-muted">Total HT : <b>{tnd(tot.ht)}</b> · TVA : <b>{tnd(tot.tva)}</b>{timbre ? <> · Timbre : <b>{tnd(timbre)}</b></> : null}</div>
-        <span className="at-total">{avoir ? "Total avoir" : "Net à payer"} : {tnd(tot.net)}</span>
+        <span className="at-total">{avoir ? "Montant" : "Net à payer"} : {tnd(tot.net)}</span>
       </div>
       {f.type === "FACTURE" && (
         <div className="form-check form-switch mb-3">

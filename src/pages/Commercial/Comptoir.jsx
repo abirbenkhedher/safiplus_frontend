@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { FaCashRegister, FaTrash, FaPlus, FaMinus, FaPrint, FaCheckCircle, FaReceipt, FaCoins, FaPen, FaUndo, FaWallet } from "react-icons/fa";
+import { FaCashRegister, FaTrash, FaPlus, FaMinus, FaPrint, FaCheckCircle, FaReceipt, FaCoins, FaPen, FaUndo, FaWallet, FaLockOpen } from "react-icons/fa";
+import { Link } from "react-router-dom";
 import {
-  getArticlesComptoir, venteComptoir, getComptoirJour, getParametresVente, nouvelleCleVente, MODES_REGLEMENT, MODE_CREDIT, modeLabel, getSolde,
+  getArticlesComptoir, getFavorisComptoir, venteComptoir, getComptoirJour, getParametresVente, nouvelleCleVente, MODES_REGLEMENT, MODE_CREDIT, modeLabel, getSolde,
 } from "../../api/ventes";
 import { getStockReferentiels } from "../../api/stock";
 import ProduitForm from "../Stock/ProduitForm";
 import RetourClientModal from "../../components/commercial/RetourClientModal";
-import { getCaisseCourante } from "../../api/caisse";
+import { getCaisseCourante, ouvrirCaisse } from "../../api/caisse";
+import BienDemarrer from "../../components/commercial/BienDemarrer";
 import { useAuth } from "../../context/AuthContext";
 import { isGlobalView } from "../../utils/boutiqueStorage";
 import { Page, PageHeader, Alert, Card, Table, Kpi, IconBtn } from "../../components/atelier/ui";
@@ -60,9 +62,28 @@ const Comptoir = () => {
   const manque = r3(Math.max(0, tot.net - recuTotal));
 
   const [caisse, setCaisse] = useState(undefined); // undefined = inconnu, null = fermée
+  const [caisseInfo, setCaisseInfo] = useState({ fondPropose: 0, dejaFermee: false });
+  const [fond, setFond] = useState("");
+  const [favoris, setFavoris] = useState(null); // ✅ grille de la caisse
+  const peutCaisse = hasPermission("caisse");
   const loadJour = () => {
     getComptoirJour().then((r) => setJour(r.data.data)).catch(() => {});
-    getCaisseCourante().then((r) => setCaisse(r.data.data ? { numero: r.data.data.numero, theorique: r.data.data.calcul?.theorique } : null)).catch(() => {});
+    getFavorisComptoir().then((r) => setFavoris(r.data.data || [])).catch(() => setFavoris([]));
+    getCaisseCourante().then((r) => {
+      setCaisse(r.data.data ? { numero: r.data.data.numero, theorique: r.data.data.calcul?.theorique } : null);
+      setCaisseInfo({ fondPropose: Number(r.data.derniere?.fondLaisse) || 0, dejaFermee: !!r.data.dejaFermee });
+    }).catch(() => {});
+  };
+  // ✅ Ouverture de la caisse sans quitter l'écran (fond proposé = fond laissé à la dernière fermeture)
+  const ouvrirLaCaisse = async () => {
+    setBusy(true);
+    try {
+      await ouvrirCaisse({ fondInitial: fond === "" ? caisseInfo.fondPropose : Number(fond) || 0 });
+      setMsg({ type: "success", text: "Caisse ouverte" });
+      setFond("");
+      loadJour();
+    } catch (e) { setMsg({ text: errMsg(e) }); }
+    setBusy(false);
   };
   useEffect(() => {
     getParametresVente().then((r) => setParams(r.data.data)).catch((e) => setMsg({ text: errMsg(e) }));
@@ -123,6 +144,7 @@ const Comptoir = () => {
   // Produit créé depuis le comptoir : ajouté directement au panier
   const produitCree = (st) => {
     setCreation(null);
+    getFavorisComptoir().then((r) => setFavoris(r.data.data || [])).catch(() => {});
     if (st) ajouter({ _id: st._id, designation: nomArticle(st), code: st.code || "", quantite: st.quantite, prix: Number(st.prixVente ?? st.prixIndicatif) || 0, tauxTVA: st.tauxTVA ?? null });
   };
 
@@ -169,16 +191,37 @@ const Comptoir = () => {
 
   return (
     <Page>
-      <PageHeader icon={<FaCashRegister />} title="Vente comptoir" subtitle="Accessoires et services : le stock et la caisse sont mis à jour à l'encaissement">
+      <PageHeader icon={<FaCashRegister />} title="Vente comptoir" subtitle="Ajoutez les articles, encaissez : le stock et la caisse se mettent à jour tout seuls">
         {!lectureSeule && <button type="button" className="btn-modern btn-modern-outline" onClick={() => setRetour(true)}><FaUndo /> Retour client</button>}
       </PageHeader>
       <Alert msg={msg?.text} type={msg?.type || "danger"} onClose={() => setMsg(null)} />
       {lectureSeule && <Alert type="warning" msg="Vue « Toutes les boutiques » : choisissez une boutique pour vendre." />}
       {!lectureSeule && caisse === null && (
-        <Alert type={params?.commerce?.caisseObligatoire ? "danger" : "warning"}
-          msg={params?.commerce?.caisseObligatoire
-            ? "Caisse fermée : les paiements en espèces sont refusés. Ouvrez la caisse (menu Fin de journée → Caisse)."
-            : "Caisse fermée : les ventes en espèces ne seront rattachées à aucune caisse."} />
+        <div className={`at-alert ${params?.commerce?.caisseObligatoire ? "at-alert-danger" : "at-alert-warning"} mb-3`} role="status">
+          <span>
+            {params?.commerce?.caisseObligatoire
+              ? "Caisse fermée : les paiements en espèces sont refusés."
+              : "Caisse fermée : les espèces ne seront comptées dans aucune caisse."}
+          </span>
+          {peutCaisse ? (
+            <span className="d-flex align-items-center gap-2 flex-wrap">
+              <label htmlFor="fond-caisse" className="at-muted" style={{ fontSize: 13 }}>Fond de caisse</label>
+              <input id="fond-caisse" type="number" min="0" step="0.001" className="form-control-modern" style={{ width: 110, height: 34 }}
+                placeholder={String(caisseInfo.fondPropose)} value={fond} onChange={(e) => setFond(e.target.value)} />
+              <button type="button" className="btn-modern btn-modern-primary btn-sm" disabled={busy} onClick={ouvrirLaCaisse}><FaLockOpen /> Ouvrir la caisse</button>
+            </span>
+          ) : <span className="at-muted" style={{ fontSize: 13 }}>Demandez au responsable d'ouvrir la caisse.</span>}
+        </div>
+      )}
+      {!lectureSeule && favoris && jour && (
+        <BienDemarrer
+          produits={favoris.length}
+          ventes={favoris.some((a) => a.vendu) || Number(jour.totaux?.nombre) > 0}
+          caisseFermee={caisseInfo.dejaFermee}
+          avecCaisse={peutCaisse}
+          onProduit={peutCreer ? () => creerProduit("") : null}
+          onVente={() => searchRef.current?.focus()}
+        />
       )}
       {caisse && <div className="at-muted mb-2">Caisse <b>{caisse.numero}</b> ouverte · espèces théoriques {tnd(caisse.theorique)}</div>}
 
@@ -223,12 +266,30 @@ const Comptoir = () => {
                 </span>
               </div>
             )}
-            {panier.length === 0 && <div className="at-muted mb-2">Panier vide : scannez ou recherchez un article.</div>}
+            {!terme && !lectureSeule && favoris && favoris.length > 0 && (
+              <div className="comptoir-grille mb-3" aria-label="Produits les plus vendus">
+                {favoris.map((a) => (
+                  <button key={a._id} type="button" className="comptoir-tuile" onClick={() => ajouter(a)}
+                    title={`${a.designation} — stock ${a.quantite}`}>
+                    <span className="comptoir-tuile-nom">{a.designation}</span>
+                    <span className="comptoir-tuile-prix">{tnd(prixDe(a))}</span>
+                    <span className="comptoir-tuile-stock" style={{ color: Number(a.quantite) > 0 ? undefined : "#ef4444" }}>Stock {a.quantite}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {!terme && !lectureSeule && favoris && favoris.length === 0 && (
+              <div className="at-muted mb-2">
+                Aucun produit à vendre pour l'instant.{" "}
+                {peutCreer ? <button type="button" className="at-link" onClick={() => creerProduit("")}>Ajouter un produit</button> : <Link to="/stock">Voir les produits</Link>}
+              </div>
+            )}
+            {panier.length === 0 && favoris?.length > 0 && <div className="at-muted mb-2">Touchez un produit, ou scannez / recherchez un article.</div>}
             {panier.map((l, i) => {
               const total = calcLigne(l, prixSaisis).ttc;
               const depasse = l.type === "article" && Number(l.quantite) > Number(l.dispo);
               return (
-                <div key={i} className="at-line" style={{ gridTemplateColumns: "minmax(160px, 3fr) 130px 100px 80px 110px 32px", alignItems: "center" }}>
+                <div key={i} className="at-line" style={{ gridTemplateColumns: "minmax(120px, 1fr) auto 86px 64px 96px 32px", alignItems: "center" }}>
                   <div>
                     {l.type === "libre"
                       ? <input className="form-control-modern" placeholder="Désignation (service…)" value={l.designation} onChange={(e) => setLigne(i, { designation: e.target.value })} />
@@ -350,6 +411,18 @@ const Comptoir = () => {
           ]} />
         </>
       )}
+      <style>{`
+        .comptoir-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+        .comptoir-tuile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 86px; padding: 10px 12px;
+          border: 1px solid var(--border, #e2e8f0); border-radius: 12px; background: var(--surface, #fff); color: inherit; text-align: left;
+          cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .05s; }
+        .comptoir-tuile:hover { border-color: var(--primary, #0f766e); box-shadow: 0 2px 8px rgba(15, 23, 42, .08); }
+        .comptoir-tuile:active { transform: scale(.98); }
+        .comptoir-tuile:focus-visible { outline: 2px solid var(--primary, #0f766e); outline-offset: 2px; }
+        .comptoir-tuile-nom { font-weight: 600; font-size: 13.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
+        .comptoir-tuile-prix { font-weight: 700; font-size: 15px; margin-top: auto; }
+        .comptoir-tuile-stock { font-size: 11.5px; opacity: .7; }
+      `}</style>
       {creation && (
         <ProduitForm
           referentiels={creation.referentiels}

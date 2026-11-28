@@ -1,12 +1,17 @@
 import { useState, useEffect } from 'react';
 import { Modal } from 'react-bootstrap';
-import { FaPlus, FaBuilding, FaToggleOn, FaToggleOff, FaStore, FaSignInAlt } from 'react-icons/fa';
+import {
+  FaPlus, FaBuilding, FaToggleOn, FaToggleOff, FaStore, FaSignInAlt,
+  FaCheck, FaTimes, FaPhoneAlt, FaWhatsapp, FaHourglassHalf, FaCopy,
+} from 'react-icons/fa';
 import DataTable from '../../components/common/DataTable';
 import {
   getOrganisations,
   createOrganisation,
   updateOrganisation,
   toggleOrganisationStatus,
+  validerOrganisation,
+  refuserOrganisation,
 } from '../../api/organisations';
 import { createBoutique } from '../../api/boutiques';
 import { useAuth } from '../../context/AuthContext';
@@ -20,6 +25,7 @@ import { useAuth } from '../../context/AuthContext';
 const EMPTY = {
   nom: '', telephone: '', email: '', adresse: '', maxBoutiques: 0, maxUtilisateurs: 0,
   modules: { atelier: true, commercial: true, achats: true }, // ✅ formule : modules souscrits
+  smsActif: true, // ✅ SMS automatiques aux clients (désactivés pour les inscriptions en ligne)
   abonnement: { offre: 'atelier_commerce', dateFin: '', note: '' },
   boutique: { nom: '', code: '' },
   owner: { username: '', password: '', firstName: '', lastName: '', email: '', phone: '' },
@@ -106,6 +112,50 @@ const SectionTitle = ({ children }) => (
   </div>
 );
 
+/** Numéro tunisien → lien wa.me (8 chiffres = +216). */
+const whatsappDe = (tel) => {
+  const c = String(tel || '').replace(/\D/g, '');
+  if (!c) return null;
+  return `https://wa.me/${c.length === 8 ? `216${c}` : c.replace(/^00/, '')}`;
+};
+const depuis = (d) => {
+  const min = Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000));
+  if (min < 60) return `il y a ${min} min`;
+  if (min < 48 * 60) return `il y a ${Math.round(min / 60)} h`;
+  return `il y a ${Math.round(min / 1440)} jours`;
+};
+
+// ✅ Inscription en ligne à valider : coordonnées pour appeler le prospect + Valider / Refuser
+const CarteDemande = ({ org, enCours, onValider, onRefuser }) => {
+  const owner = (org.owners || [])[0];
+  const tel = owner?.phone || org.telephone;
+  const wa = whatsappDe(tel);
+  return (
+    <div className="demande-carte">
+      <div className="demande-entete">
+        <strong>{org.nom}</strong>
+        <span className="demande-quand"><FaHourglassHalf size={10} /> {depuis(org.inscription?.date || org.createdAt)}</span>
+      </div>
+      <div className="demande-infos">
+        {owner && <div>{owner.firstName} {owner.lastName} · identifiant <code>{owner.username}</code></div>}
+        <div>{[org.adresse, org.email].filter(Boolean).join(' · ')}</div>
+      </div>
+      <div className="demande-actions">
+        {tel && <a className="btn-modern btn-modern-outline" href={`tel:${tel}`}><FaPhoneAlt size={11} /> {tel}</a>}
+        {wa && <a className="btn-modern btn-modern-outline" href={wa} target="_blank" rel="noreferrer" title="WhatsApp"><FaWhatsapp color="#25d366" /></a>}
+        <div className="demande-decision">
+          <button type="button" className="btn-modern btn-modern-outline demande-refuser" disabled={enCours} onClick={onRefuser}>
+            <FaTimes size={11} /> Refuser
+          </button>
+          <button type="button" className="btn-modern btn-modern-primary demande-valider" disabled={enCours} onClick={onValider}>
+            {enCours ? <span className="spinner-border spinner-border-sm" role="status" /> : <FaCheck size={11} />} Valider
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const OrganisationsCRUD = () => {
   const { activeBoutique, changeBoutique } = useAuth();
   const [orgs, setOrgs] = useState([]);
@@ -167,6 +217,7 @@ const OrganisationsCRUD = () => {
       maxBoutiques: row.maxBoutiques || 0,
       maxUtilisateurs: row.maxUtilisateurs || 0,
       modules: { atelier: row.modules?.atelier !== false, commercial: row.modules?.commercial !== false, achats: row.modules?.achats !== false },
+      smsActif: row.sms?.actif !== false,
       abonnement: {
         offre: row.abonnement?.offre || 'atelier_commerce',
         dateFin: isoLocal(row.abonnement?.dateFin),
@@ -190,6 +241,7 @@ const OrganisationsCRUD = () => {
         maxBoutiques: Number(form.maxBoutiques) || 0,
         maxUtilisateurs: Number(form.maxUtilisateurs) || 0,
         modules: { ...form.modules },
+        smsActif: !!form.smsActif,
         abonnement: {
           offre: form.abonnement.offre,
           dateFin: form.abonnement.dateFin || null,
@@ -219,6 +271,51 @@ const OrganisationsCRUD = () => {
       loadData();
     } catch (err) {
       setError(err.response?.data?.message || 'Erreur');
+    }
+  };
+
+  // ✅ Inscriptions en ligne : validation / refus
+  const [enCours, setEnCours] = useState(null);
+  const [refusPour, setRefusPour] = useState(null);
+  // ✅ Compte activé : message à envoyer au client (WhatsApp / copier), même si le SMS est parti
+  const [activation, setActivation] = useState(null);
+  const [motif, setMotif] = useState('');
+  const demandes = orgs.filter((o) => o.validation?.statut === 'en_attente');
+  const apresDecision = () => {
+    loadData();
+    window.dispatchEvent(new Event('demandes-maj')); // badge du menu
+  };
+
+  const handleValider = async (row) => {
+    if (!window.confirm(`Valider « ${row.nom} » ?\n\nLe kit de démarrage est installé, l'essai gratuit de 14 jours commence aujourd'hui et un message d'activation est préparé pour le client (SMS + WhatsApp).`)) return;
+    setEnCours(row._id);
+    try {
+      const res = await validerOrganisation(row._id);
+      if (res.data?.smsEnvoye) flash(res.message);
+      else { setSuccess(''); setError(res.message); }
+      setActivation({ nom: row.nom, smsEnvoye: !!res.data?.smsEnvoye, ...(res.data?.messageClient || {}) });
+      apresDecision();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Erreur lors de la validation');
+    } finally {
+      setEnCours(null);
+    }
+  };
+
+  const handleRefuser = async (e) => {
+    e.preventDefault();
+    const row = refusPour;
+    setEnCours(row._id);
+    try {
+      const res = await refuserOrganisation(row._id, motif);
+      flash(res.message);
+      setRefusPour(null);
+      apresDecision();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Erreur lors du refus');
+      setRefusPour(null);
+    } finally {
+      setEnCours(null);
     }
   };
 
@@ -254,9 +351,23 @@ const OrganisationsCRUD = () => {
       grow: 2,
       minWidth: '200px',
       cell: (row) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <FaBuilding style={{ color: 'var(--primary)' }} />
-          <strong>{row.nom}</strong>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '6px 0' }}>
+          <FaBuilding style={{ color: 'var(--primary)', marginTop: 3, flexShrink: 0 }} />
+          <div style={{ lineHeight: 1.35, minWidth: 0 }}>
+            <strong>{row.nom}</strong>
+            {/* ✅ Origine : inscription en ligne (prospect à rappeler) */}
+            {row.origine === 'inscription' && (
+              <span className="badge-modern badge-modern-primary" style={{ marginLeft: 6 }}
+                title={`Inscrite en ligne le ${new Date(row.inscription?.date || row.createdAt).toLocaleString('fr-FR')}`}>
+                En ligne
+              </span>
+            )}
+            {(row.telephone || row.email) && (
+              <div style={{ fontSize: '11.5px', color: 'var(--gray-500)', overflowWrap: 'break-word' }}>
+                {[row.telephone, row.email].filter(Boolean).join(' · ')}
+              </div>
+            )}
+          </div>
         </div>
       ),
     },
@@ -315,12 +426,24 @@ const OrganisationsCRUD = () => {
       minWidth: '170px',
       sortable: true,
       selector: (row) => (row.abonnement?.dateFin ? new Date(row.abonnement.dateFin).getTime() : Infinity),
-      cell: (row) => <AbonnementBadge e={row.etatAbonnement} />,
+      cell: (row) => (row.validation?.statut && row.validation.statut !== 'validee'
+        ? <span style={{ fontSize: '11.5px', color: 'var(--gray-500)' }}>Essai non démarré</span>
+        : <AbonnementBadge e={row.etatAbonnement} />),
     },
     {
       name: 'Statut',
       width: '140px',
-      cell: (row) => (
+      cell: (row) => (row.validation?.statut === 'en_attente' ? (
+        <span className="badge-modern badge-modern-warning" title="Inscription en ligne à valider (en haut de la page)">
+          <FaHourglassHalf size={10} /> À valider
+        </span>
+      ) : row.validation?.statut === 'refusee' ? (
+        <div style={{ lineHeight: 1.3 }}>
+          <span className="badge-modern badge-modern-danger">Refusée</span>
+          <button type="button" className="btn-link" style={{ fontSize: 11.5, padding: 0, border: 'none', background: 'none', color: 'var(--primary)', display: 'block' }}
+            onClick={() => handleValider(row)}>Valider quand même</button>
+        </div>
+      ) : (
         <button
           type="button"
           onClick={() => handleToggle(row)}
@@ -330,7 +453,7 @@ const OrganisationsCRUD = () => {
           {row.isActive ? <FaToggleOn /> : <FaToggleOff />}
           {row.isActive ? 'Active' : 'Suspendue'}
         </button>
-      ),
+      )),
     },
   ];
 
@@ -352,6 +475,89 @@ const OrganisationsCRUD = () => {
 
       {success && <Message>{success}</Message>}
       {error && <Message type="error">{error}</Message>}
+
+      {/* ✅ Inscriptions en ligne à valider : appelez le prospect, puis validez */}
+      {demandes.length > 0 && (
+        <section className="demandes">
+          <h2 className="demandes-titre">
+            <FaHourglassHalf /> {demandes.length} demande{demandes.length > 1 ? 's' : ''} d'essai à valider
+            <span>Appelez le prospect, puis validez : l'essai démarre et il reçoit un SMS.</span>
+          </h2>
+          <div className="demandes-grille">
+            {demandes.map((o) => (
+              <CarteDemande key={o._id} org={o} enCours={enCours === o._id}
+                onValider={() => handleValider(o)}
+                onRefuser={() => { setMotif(''); setRefusPour(o); }} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ✅ Compte activé : message prêt à envoyer au client */}
+      <Modal show={!!activation} onHide={() => setActivation(null)} centered>
+        <Modal.Header closeButton>
+          <Modal.Title style={{ fontSize: '18px' }}>Compte activé : « {activation?.nom} »</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <p style={{ fontSize: 13.5, marginTop: 0 }}>
+            L'essai gratuit commence aujourd'hui. {activation?.smsEnvoye ? 'Le SMS est parti ; vous pouvez aussi envoyer ce message par WhatsApp.' : "Le SMS n'a pas pu partir : envoyez ce message vous-même."}
+          </p>
+          <textarea className="form-control-modern" rows={5} readOnly value={activation?.texte || ''} style={{ width: '100%', fontSize: 13.5 }} />
+        </Modal.Body>
+        <Modal.Footer>
+          <button type="button" className="btn-modern btn-modern-outline" onClick={() => { try { navigator.clipboard.writeText(activation?.texte || ''); flash('Message copié'); } catch { /* presse-papiers indisponible */ } }}>
+            <FaCopy /> Copier
+          </button>
+          {whatsappDe(activation?.telephone) && (
+            <a className="btn-modern btn-modern-primary" target="_blank" rel="noreferrer"
+              href={`${whatsappDe(activation.telephone)}?text=${encodeURIComponent(activation.texte || '')}`}>
+              <FaWhatsapp /> Envoyer par WhatsApp
+            </a>
+          )}
+        </Modal.Footer>
+      </Modal>
+
+      <Modal show={!!refusPour} onHide={() => setRefusPour(null)} centered>
+        <form onSubmit={handleRefuser}>
+          <Modal.Header closeButton>
+            <Modal.Title style={{ fontSize: '18px' }}>Refuser « {refusPour?.nom} »</Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            <p style={{ fontSize: 13, color: 'var(--gray-600)' }}>
+              La personne ne pourra pas se connecter. La demande sera supprimée automatiquement dans 30 jours
+              (vous pouvez encore la valider d'ici là).
+            </p>
+            <label className="form-label" htmlFor="refus-motif" style={{ fontSize: '13px', fontWeight: 600 }}>Motif (pour vous, facultatif)</label>
+            <input id="refus-motif" className="form-control-modern" style={{ width: '100%' }} value={motif}
+              onChange={(e) => setMotif(e.target.value)} placeholder="Ex. : faux numéro, doublon, concurrent…" maxLength={300} autoFocus />
+          </Modal.Body>
+          <Modal.Footer>
+            <button type="button" className="btn-modern btn-modern-outline" onClick={() => setRefusPour(null)}>Annuler</button>
+            <button type="submit" className="btn-modern btn-modern-danger" disabled={!!enCours}><FaTimes /> Refuser la demande</button>
+          </Modal.Footer>
+        </form>
+      </Modal>
+
+      <style>{`
+        .demandes { background: var(--warning-light, #fffbeb); border: 1px solid #fde68a; border-radius: 14px; padding: 16px; margin-bottom: 20px; }
+        .demandes-titre { font-size: 15px; font-weight: 700; color: #92400e; margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .demandes-titre span { font-size: 12.5px; font-weight: 500; color: #a16207; }
+        .demandes-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+        .demande-carte { background: #fff; border: 1px solid var(--gray-200, #e5e7eb); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; min-width: 0; }
+        .demande-entete { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+        .demande-entete strong { font-size: 15px; overflow-wrap: anywhere; }
+        .demande-quand { font-size: 11.5px; color: var(--gray-500); white-space: nowrap; display: inline-flex; gap: 4px; align-items: center; }
+        .demande-infos { font-size: 12.5px; color: var(--gray-600, #4b5563); line-height: 1.5; overflow-wrap: anywhere; }
+        .demande-infos code { background: #eef2ff; color: #3730a3; padding: 0 5px; border-radius: 5px; }
+        .demande-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .demande-actions .btn-modern { padding: 5px 11px; font-size: 12.5px; text-decoration: none; }
+        .demande-refuser { color: var(--danger) !important; }
+        .demande-decision { display: flex; gap: 6px; margin-left: auto; }
+        @media (max-width: 520px) {
+          .demandes { padding: 12px; }
+          .demandes-grille { grid-template-columns: 1fr; }
+        }
+      `}</style>
 
       <DataTable
         columns={columns}
@@ -449,6 +655,13 @@ const OrganisationsCRUD = () => {
                 ))}
                 <div style={{ fontSize: '12px', color: 'var(--gray-500)', marginBottom: 12 }}>
                   Toujours inclus : clients, stock, catalogue, dépenses, utilisateurs. Au moins Atelier ou Ventes.
+                </div>
+                <div className="form-check form-switch mb-2">
+                  <input id="org-sms" type="checkbox" role="switch" className="form-check-input"
+                    checked={form.smsActif !== false} onChange={(e) => set('smsActif', e.target.checked)} />
+                  <label htmlFor="org-sms" className="form-check-label">
+                    <b>SMS automatiques</b> <span style={{ color: 'var(--gray-500)', fontSize: 12 }}>— avis « réparé / non réparé » envoyés aux clients (passerelle de la plateforme)</span>
+                  </label>
                 </div>
               </div>
               {!editing && (

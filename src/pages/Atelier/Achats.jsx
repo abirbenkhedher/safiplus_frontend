@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { blockInGlobalView } from "../../utils/boutiqueStorage";
 import {
-  FaPlus, FaCheck, FaBan, FaEdit, FaPaperclip, FaEye, FaFileInvoice, FaTrash, FaHourglassHalf, FaCheckCircle, FaFilePdf,
+  FaPlus, FaCheck, FaBan, FaEdit, FaPaperclip, FaEye, FaFileInvoice, FaTrash, FaHourglassHalf, FaCheckCircle, FaFilePdf, FaPrint,
 } from "react-icons/fa";
 import { getDepenses, createDepense, updateDepense } from "../../api/depenses";
 import { getFournisseurs, getParametresAtelier, validerDepense, annulerDepense, uploadPieceJointe, openPieceJointe } from "../../api/atelier";
@@ -13,6 +13,7 @@ import { useArticles } from "../../hooks/useAtelierRefs";
 import { useFamilles } from "../../hooks/useFamilles";
 import { Page, PageHeader, Alert, Table, FormModal, Field, StatutBadge, PeriodeFilter, IconBtn, Kpi, Tabs } from "../../components/atelier/ui";
 import CommandesFournisseur from "./CommandesFournisseur";
+import { imprimerFactureAchat } from "../../components/commercial/imprimer";
 import { usePeriode, tnd, dateFr, errMsg, askMotif, isoDay, articleLabel } from "../../utils/atelier";
 import { confirmer } from "../../utils/dialog";
 const LIGNE = { stock: "", designation: "", quantite: 1, prixUnitaire: 0, prixSaisis: "HT", remiseType: "montant", remise: 0, remisePct: 0, tauxTVA: 19, fraisImputables: 0 };
@@ -73,6 +74,7 @@ const Achats = () => {
   const [busy, setBusy] = useState(false);
   const [tvaDefaut, setTvaDefaut] = useState(19);
   const [tauxProposes, setTauxProposes] = useState([7, 19]);
+  const [paramsImpression, setParamsImpression] = useState({}); // en-tête de la boutique (impression)
   // ✅ Onglets : factures d'achat | bons de commande fournisseur
   const [onglet, setOnglet] = useState("factures");
 
@@ -86,6 +88,7 @@ const Achats = () => {
     getParametresAtelier().then((r) => {
       const t = Number(r.data?.data?.tauxTVA); if (t >= 0) setTvaDefaut(t);
       if (Array.isArray(r.data?.data?.tauxTVAAutorises)) setTauxProposes(r.data.data.tauxTVAAutorises);
+      setParamsImpression({ commerce: r.data?.data?.commerce || {} });
     }).catch(() => {});
   }, []);
   const nouvelleLigne = () => ({ ...LIGNE, tauxTVA: tvaDefaut });
@@ -183,6 +186,7 @@ const Achats = () => {
             label: "", render: (r) => (
               <div className="at-actions">
                 <IconBtn title="Détail" onClick={() => setView(r)}><FaEye /></IconBtn>
+                <IconBtn title="Imprimer / PDF" onClick={() => imprimerFactureAchat(r, paramsImpression)}><FaPrint /></IconBtn>
                 {r.statut === "brouillon" && (
                   <IconBtn title="Modifier" onClick={() => setEdit({ ...r, famille: r.famille?._id || r.famille || "", fournisseurRef: r.fournisseurRef?._id || "", dateDepense: isoDay(new Date(r.dateDepense)), remiseGlobaleType: r.remiseGlobaleType || "pct", remiseGlobaleValeur: r.remiseGlobaleValeur || "", lignes: r.lignes.map((l) => ({ ...l, prixSaisis: l.prixSaisis || r.prixSaisis || "HT", tauxTVA: l.tauxTVA ?? 0, stock: l.stock || "", remiseType: l.remiseType || "montant" })) })}>
                     <FaEdit />
@@ -244,7 +248,7 @@ const Achats = () => {
                             <span className="at-chip">Stock : <b>{a.quantite ?? 0}</b> {a.unite || ""}</span>
                             <span className="at-chip doc-champ-gris">TVA {tvaA.toLocaleString("fr-FR")} % 🔒</span>
                             {a.dernierCoutAchat != null && <span className="at-chip">Dernier achat {tnd(a.dernierCoutAchat)} HT · {tnd(r3(a.dernierCoutAchat * (1 + tvaA / 100)))} TTC</span>}
-                            {a.cmp != null && <span className="at-chip">CMP {tnd(a.cmp)} HT</span>}
+                            {a.cmp != null && <span className="at-chip">Prix d'achat moyen {tnd(a.cmp)} HT</span>}
                           </div>
                         )}
                         {!l.stock && <input className="form-control-modern mt-2" placeholder="Désignation (ligne libre)" value={l.designation} onChange={(e) => setLigne(i, "designation", e.target.value)} />}
@@ -331,6 +335,9 @@ const Achats = () => {
               <div className="col-6 col-md-3"><div className="at-stat-label">Total TTC</div><div className="at-stat-value">{tnd(view.montant)}</div></div>
               <div className="col-6 col-md-3"><div className="at-stat-label">Total HT</div><div className="at-stat-value">{tnd(view.montantHT ?? view.montant)}</div></div>
               <div className="col-6 col-md-3"><div className="at-stat-label">TVA</div><div className="at-stat-value">{tnd(view.montantTVA || 0)}</div></div>
+            </div>
+            <div className="mb-3">
+              <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => imprimerFactureAchat(view, paramsImpression)}><FaPrint /> Imprimer / PDF</button>
             </div>
             {view.modeStockApplique && <div className="at-muted mb-2">Mode de stock appliqué à la validation : <b>{view.modeStockApplique}</b></div>}
             {view.motifAnnulation && <Alert type="warning" msg={`Annulée : ${view.motifAnnulation}`} />}

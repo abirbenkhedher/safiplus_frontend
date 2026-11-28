@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   FaSun, FaMoon, FaDesktop, FaChevronDown, 
-  FaUser, FaSignOutAlt, FaKeyboard,
+  FaSignOutAlt, FaKeyboard,
 } from 'react-icons/fa';
 import { useAuth } from '../../context/AuthContext';
 import AlertesRetard from "./AlertesRetard";
@@ -10,6 +10,7 @@ import AlertesStock from "./AlertesStock";
 import TeamMessages from "./TeamMessages";
 import BoutiqueSelector from "./BoutiqueSelector";
 import GlobalViewNotice from "./GlobalViewNotice";
+import NouveauMenu from "./NouveauMenu";
 
 const Header = ({ onToggleSidebar }) => {
   const { user, logout, isSuperAdmin, activeBoutique } = useAuth();
@@ -167,6 +168,8 @@ const Header = ({ onToggleSidebar }) => {
 
       {/* ACTIONS */}
       <div className="header-actions">
+        {/* ✅ Créer depuis n'importe quel écran */}
+        <NouveauMenu />
         
         {/* ✅ ALERTES DE DÉLAI (+48h) — Cloche clignotante */}
         {(!isSuperAdmin() || activeBoutique) && <AlertesRetard />}
@@ -318,18 +321,7 @@ const Header = ({ onToggleSidebar }) => {
               </div>
 
               <div className="header-dropdown-list">
-                <div 
-                  className="header-dropdown-item"
-                  onClick={() => {
-                    navigate('/profile');
-                    setShowUserMenu(false);
-                  }}
-                >
-                  <FaUser size={13} />
-                  <span>Mon profil</span>
-                </div>
-
-                <div 
+                <div
                   className="header-dropdown-item header-dropdown-item-danger"
                   onClick={handleLogout}
                 >

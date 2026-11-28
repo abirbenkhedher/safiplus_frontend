@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { 
   FaUser, FaLock, FaEye, FaEyeSlash, 
-  FaExclamationCircle 
+  FaExclamationCircle, FaRocket, FaHourglassHalf, FaWhatsapp
 } from 'react-icons/fa';
 import { useAuth } from '../../context/AuthContext';
-import logo from '../../assets/logo.png';
+import logoComplet from '../../assets/logo-complet.png';
+import { APP_NAME, CONTACT_TELEPHONE, lienWhatsApp } from '../../utils/contact';
 
 const Login = () => {
   const [username, setUsername] = useState('');
@@ -15,6 +16,9 @@ const Login = () => {
   const [touched, setTouched] = useState({ username: false, password: false });
   const [fieldErrors, setFieldErrors] = useState({ username: '', password: '' });
   const [globalError, setGlobalError] = useState('');
+  // Compte inscrit en ligne pas encore validé / refusé : message dédié (pas « identifiants incorrects »)
+  const [codeErreur, setCodeErreur] = useState('');
+  const compteBloque = ['COMPTE_EN_ATTENTE', 'COMPTE_REFUSE'].includes(codeErreur);
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
@@ -82,6 +86,7 @@ const Login = () => {
         // ✅ "/" → page d'accueil selon le rôle et les permissions (HomeRedirect)
         navigate('/');
       } else {
+        setCodeErreur(result.code || '');
         setGlobalError(result.message || 'Nom d\'utilisateur ou mot de passe incorrect');
       }
     } catch {
@@ -101,18 +106,31 @@ const Login = () => {
       {/* Card de login */}
       <div className="login-card">
         <div className="login-header">
-          <div className="login-logo">
-            <img 
-              src={logo} 
-              alt="Safi Info +" 
-              className="login-logo-img" 
-            />
-          </div>
-          <h1 className="login-title">Safi Info +</h1>
+          {/* ✅ Logo complet (symbole + nom + « Réparer · Vendre · Gérer ») */}
+          <img src={logoComplet} alt={APP_NAME} className="login-logo-complet" />
+          <h1 className="visually-hidden">{APP_NAME}</h1>
         </div>
 
         {/* Message d'erreur global */}
-        {globalError && (
+        {globalError && compteBloque && (
+          <div className={`login-alert ${codeErreur === 'COMPTE_EN_ATTENTE' ? 'login-alert-attente' : 'login-alert-error'}`} role="alert">
+            {codeErreur === 'COMPTE_EN_ATTENTE' ? <FaHourglassHalf /> : <FaExclamationCircle />}
+            <div>
+              <strong>{codeErreur === 'COMPTE_EN_ATTENTE' ? "Compte en cours d'activation" : 'Demande non acceptée'}</strong>
+              <div style={{ fontSize: '12px', marginTop: '2px', opacity: 0.9 }}>{globalError}</div>
+              {lienWhatsApp() ? (
+                <a className="login-alert-contact" target="_blank" rel="noreferrer"
+                  href={lienWhatsApp(`Bonjour, mon identifiant est « ${username.trim()} » : pouvez-vous activer mon compte ?`)}>
+                  <FaWhatsapp /> Nous écrire sur WhatsApp
+                </a>
+              ) : CONTACT_TELEPHONE ? (
+                <div className="login-alert-contact">☎ {CONTACT_TELEPHONE}</div>
+              ) : null}
+            </div>
+          </div>
+        )}
+
+        {globalError && !compteBloque && (
           <div className="login-alert login-alert-error">
             <FaExclamationCircle />
             <div>
@@ -201,6 +219,14 @@ const Login = () => {
             )}
           </button>
         </form>
+
+        {/* ✅ Nouveaux visiteurs : essai gratuit */}
+        <div className="login-separateur"><span>Pas encore de compte ?</span></div>
+        <div className="login-nouveau">
+          <Link to="/inscription" className="login-nouveau-btn login-nouveau-essai">
+            <FaRocket /> Essai gratuit 14 jours
+          </Link>
+        </div>
       </div>
 
       <style>{`
@@ -260,7 +286,8 @@ const Login = () => {
           margin-bottom: 32px;
         }
 
-        /* ✅ Logo bien centré et proprement affiché */
+        .login-logo-complet { display: block; width: 230px; max-width: 80%; height: auto; margin: -6px auto 18px; }
+        /* (ancien logo carré, conservé pour compatibilité) */
         .login-logo {
           width: 88px;
           height: 88px;
@@ -322,6 +349,23 @@ const Login = () => {
         .login-alert-error svg {
           color: #ef4444;
         }
+
+        .login-alert-attente {
+          background: #fffbeb;
+          border-left: 4px solid #f59e0b;
+          color: #92400e;
+        }
+
+        .login-alert-attente svg {
+          color: #f59e0b;
+        }
+
+        .login-alert-contact {
+          display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
+          font-size: 12.5px; font-weight: 700; color: #047857; text-decoration: none;
+        }
+
+        .login-alert-contact svg { color: #25d366; }
 
         @keyframes shake {
           0%, 100% { transform: translateX(0); }
@@ -412,6 +456,23 @@ const Login = () => {
         .login-input-toggle:hover {
           color: #4361ee;
         }
+
+        .login-separateur {
+          display: flex; align-items: center; gap: 10px; margin: 22px 0 14px;
+          font-size: 12px; color: #9ca3af;
+        }
+        .login-separateur::before, .login-separateur::after {
+          content: ''; flex: 1; height: 1px; background: #e5e7eb;
+        }
+        .login-nouveau { display: grid; grid-template-columns: 1fr; gap: 10px; }
+        .login-nouveau-btn {
+          display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+          height: 42px; border-radius: 10px; font-size: 13px; font-weight: 600;
+          border: 1.5px solid #e5e7eb; background: #fff; color: #374151;
+          text-decoration: none; cursor: pointer; transition: all 150ms ease;
+        }
+        .login-nouveau-btn:hover:not(:disabled) { border-color: #4361ee; color: #4361ee; }
+        .login-nouveau-essai { border-color: #c7d2fe; background: #eef2ff; color: #3730a3; }
 
         .login-submit-btn {
           width: 100%;

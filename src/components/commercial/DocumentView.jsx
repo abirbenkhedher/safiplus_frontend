@@ -15,6 +15,7 @@ import { calcLigne, montantEnLettres, remiseLabel } from "./calculs";
 import { imprimerDocument, imprimerTicket } from "./imprimer";
 import ReglementModal from "./ReglementModal";
 import AvoirRapideModal from "./AvoirRapideModal";
+import PaiementRapideModal from "./PaiementRapideModal";
 
 // ============================================================
 // ✅ Détail d'un document de vente + actions selon type / statut
@@ -26,7 +27,8 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
   const [doc, setDoc] = useState(null);
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [encaisser, setEncaisser] = useState(false);
+  const [encaisser, setEncaisser] = useState(false); // encaissement complet (plusieurs factures, traite…)
+  const [payer, setPayer] = useState(false); // ✅ « Marquer payée » (un écran)
   const [rembourser, setRembourser] = useState(false);
   const [validationAvoir, setValidationAvoir] = useState(null); // { mode } : avoir / bon de retour
   const [avoirRapide, setAvoirRapide] = useState(null); // { tout } : retour / avoir rapide
@@ -51,6 +53,8 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
   const t = doc ? typeDocDe(doc) : null;
   const s = doc?.statut;
   const brouillon = s === "brouillon";
+  // ✅ Mode simple : pas de BC / BL ni de facture en brouillon proposés
+  const modeComplet = !!params?.commerce?.modeComplet;
   const ouvrirNouveau = (d) => { if (d) onEdit?.(d); };
 
   // ✅ Validation d'un brouillon : puis impression directe (plus besoin de repasser par la liste)
@@ -64,8 +68,8 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
   const factureDirecte = async () => {
     const ok = await confirmer({
       title: "Créer la facture",
-      message: "La facture est créée avec les mêmes lignes, validée (numéro définitif) et imprimée.\nPour la modifier avant, utilisez « → Facture (brouillon) ».",
-      confirmText: "Créer et valider",
+      message: `La facture est créée avec les mêmes lignes, reçoit son numéro définitif et s'imprime.${modeComplet ? "\nPour la modifier avant, utilisez « → Facture (brouillon) »." : ""}`,
+      confirmText: "Créer la facture",
     });
     if (!ok) return;
     setBusy(true);
@@ -95,11 +99,11 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
             if (doc.type === "AVOIR") { setValidationAvoir({ mode: "ESPECES" }); return; }
             const stock = ["BL", "FACTURE"].includes(doc.type) && doc.lignes.some((l) => l.type === "article" && !l.stockSorti);
             const ok = await confirmer({
-              title: `Valider ${t.label.toLowerCase()}`, confirmText: "Valider",
+              title: `Finaliser ${t.label.toLowerCase()}`, confirmText: "Finaliser",
               message: `Le document recevra son numéro définitif${["FACTURE", "AVOIR"].includes(doc.type) ? " et ne sera plus modifiable" : ""}.${stock ? "\nLes articles sortiront du stock." : ""}${doc.type === "AVOIR" && doc.lignes.some((l) => l.retourStock) ? "\nLes articles cochés reviendront en stock." : ""}`,
             });
-            if (ok) validerEtImprimer(doc._id, "Document validé");
-          }}><FaCheck /> Valider</button>
+            if (ok) validerEtImprimer(doc._id, "Document finalisé");
+          }}><FaCheck /> Finaliser</button>
           <button type="button" className="btn-modern btn-modern-outline btn-sm" disabled={busy} onClick={async () => {
             if (await confirmer({ message: "Supprimer ce brouillon ?", variant: "danger", confirmText: "Supprimer" })) {
               run(() => deleteDocument(doc._id), "Brouillon supprimé", () => onClose());
@@ -118,23 +122,23 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
       )}
       {canWrite && doc.type === "DEVIS" && ["valide", "accepte"].includes(s) && (
         <>
-          <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => run(() => transformerDocument(doc._id, "BC"), "Bon de commande créé (brouillon)", ouvrirNouveau)}><FaExchangeAlt /> → Bon de commande</button>
-          <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => run(() => transformerDocument(doc._id, "BL"), "Bon de livraison créé (brouillon)", ouvrirNouveau)}><FaExchangeAlt /> → Bon de livraison</button>
-          <button type="button" className="btn-modern btn-modern-primary btn-sm" disabled={busy} onClick={factureDirecte}><FaFileInvoice /> → Facture</button>
-          <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => run(() => transformerDocument(doc._id, "FACTURE"), "Facture créée (brouillon)", ouvrirNouveau)}><FaFileInvoice /> → Facture (brouillon)</button>
+          {modeComplet && <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => run(() => transformerDocument(doc._id, "BC"), "Bon de commande créé (brouillon)", ouvrirNouveau)}><FaExchangeAlt /> → Bon de commande</button>}
+          {modeComplet && <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => run(() => transformerDocument(doc._id, "BL"), "Bon de livraison créé (brouillon)", ouvrirNouveau)}><FaExchangeAlt /> → Bon de livraison</button>}
+          <button type="button" className="btn-modern btn-modern-primary btn-sm" disabled={busy} onClick={factureDirecte}><FaFileInvoice /> Créer la facture</button>
+          {modeComplet && <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => run(() => transformerDocument(doc._id, "FACTURE"), "Facture créée (brouillon)", ouvrirNouveau)}><FaFileInvoice /> → Facture (brouillon)</button>}
         </>
       )}
       {canWrite && doc.type === "BC" && s === "valide" && (
         <>
-          <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => run(() => transformerDocument(doc._id, "BL"), "Bon de livraison créé (brouillon)", ouvrirNouveau)}><FaExchangeAlt /> → Bon de livraison</button>
-          <button type="button" className="btn-modern btn-modern-primary btn-sm" disabled={busy} onClick={factureDirecte}><FaFileInvoice /> → Facture</button>
-          <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => run(() => transformerDocument(doc._id, "FACTURE"), "Facture créée (brouillon)", ouvrirNouveau)}><FaFileInvoice /> → Facture (brouillon)</button>
+          {modeComplet && <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => run(() => transformerDocument(doc._id, "BL"), "Bon de livraison créé (brouillon)", ouvrirNouveau)}><FaExchangeAlt /> → Bon de livraison</button>}
+          <button type="button" className="btn-modern btn-modern-primary btn-sm" disabled={busy} onClick={factureDirecte}><FaFileInvoice /> Créer la facture</button>
+          {modeComplet && <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => run(() => transformerDocument(doc._id, "FACTURE"), "Facture créée (brouillon)", ouvrirNouveau)}><FaFileInvoice /> → Facture (brouillon)</button>}
         </>
       )}
       {canWrite && doc.type === "BL" && s === "valide" && (
         <>
-          <button type="button" className="btn-modern btn-modern-primary btn-sm" disabled={busy} onClick={factureDirecte}><FaFileInvoice /> → Facture</button>
-          <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => run(() => transformerDocument(doc._id, "FACTURE"), "Facture créée (brouillon)", ouvrirNouveau)}><FaFileInvoice /> → Facture (brouillon)</button>
+          <button type="button" className="btn-modern btn-modern-primary btn-sm" disabled={busy} onClick={factureDirecte}><FaFileInvoice /> Créer la facture</button>
+          {modeComplet && <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => run(() => transformerDocument(doc._id, "FACTURE"), "Facture créée (brouillon)", ouvrirNouveau)}><FaFileInvoice /> → Facture (brouillon)</button>}
         </>
       )}
       {canWrite && ["DEVIS", "BC", "BL"].includes(doc.type) && ["valide", "accepte", "refuse"].includes(s) && (
@@ -152,16 +156,16 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
       {["FACTURE", "TICKET"].includes(doc.type) && s === "valide" && (
         <>
           {canPay && doc.paiement?.reste > 0 && (
-            <button type="button" className="btn-modern btn-modern-primary btn-sm" onClick={() => setEncaisser(true)}><FaMoneyBillWave /> Encaisser</button>
+            <button type="button" className="btn-modern btn-modern-primary btn-sm" onClick={() => setPayer(true)}><FaMoneyBillWave /> {doc.type === "TICKET" ? "Encaisser le reste" : "Marquer payée"}</button>
           )}
           {canWrite && Number(doc.montantAvoirs || 0) < Number(doc.netAPayer) && (
             <>
               {/* ✅ Retour / avoir en un seul écran : lignes cochées, remboursement, validé tout de suite */}
-              <button type="button" className="btn-modern btn-modern-outline btn-sm" title="Cochez ce qui revient : retour en stock ou avoir, puis remboursement"
-                onClick={() => setAvoirRapide({ tout: false })}><FaUndo /> Retour / avoir</button>
+              <button type="button" className="btn-modern btn-modern-outline btn-sm" title="Cochez ce qui revient (en stock ou non), puis le remboursement"
+                onClick={() => setAvoirRapide({ tout: false })}><FaUndo /> Retour / remboursement</button>
               {/* Une facture validée ne se supprime jamais : on l'annule par un avoir total */}
-              <button type="button" className="btn-modern btn-modern-outline btn-sm" title="Avoir sur toutes les lignes (la facture est annulée comptablement)"
-                onClick={() => setAvoirRapide({ tout: true })}><FaBan /> Annuler par avoir</button>
+              <button type="button" className="btn-modern btn-modern-outline btn-sm" title="Toutes les lignes sont annulées et le client est remboursé (un avoir est imprimé)"
+                onClick={() => setAvoirRapide({ tout: true })}><FaBan /> {doc.type === "TICKET" ? "Annuler le ticket" : "Annuler la facture"}</button>
             </>
           )}
         </>
@@ -172,16 +176,16 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
   return (
     <>
       {validationAvoir && doc && (
-        <FormModal show title={`Valider ${t.label.toLowerCase()}`} submitLabel="Valider" busy={busy} onClose={() => setValidationAvoir(null)}
+        <FormModal show title={`Finaliser ${t.label.toLowerCase()}`} submitLabel="Finaliser" busy={busy} onClose={() => setValidationAvoir(null)}
           onSubmit={() => {
             const body = validationAvoir.mode ? { remboursement: { mode: validationAvoir.mode } } : {};
             setValidationAvoir(null);
-            run(() => validerDocument(doc._id, body), `${t.label} validé`);
+            run(() => validerDocument(doc._id, body), `${t.label} finalisé`);
           }}>
           <div className="at-alert at-alert-info">
             {doc.nature === "retour"
-              ? "Bon de retour : les articles reviennent en stock et l'argent est rendu au client."
-              : "Avoir : l'argent est rendu au client, les articles ne reviennent PAS en stock."}
+              ? "Retour produit : les articles reviennent en stock et l'argent est rendu au client."
+              : "Remboursement : l'argent est rendu au client, les articles ne reviennent PAS en stock."}
             {" "}Le numéro devient définitif.
           </div>
           <label className="form-label">Rendre l'argent</label>
@@ -190,7 +194,7 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
             <option value="">Ne pas rembourser : garder en crédit client</option>
           </select>
           <div className="at-hint mt-2" style={{ fontStyle: "normal" }}>
-            Seule la part déjà payée de la facture est remboursée ; si la facture n'était pas payée, l'avoir diminue simplement ce que le client doit.
+            Seule la part déjà payée de la facture est remboursée ; si la facture n'était pas payée, ce que le client doit diminue simplement.
           </div>
         </FormModal>
       )}
@@ -207,7 +211,7 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
                 {doc.modePaiement && <div className="at-muted">Paiement : <b>{modeLabel(doc.modePaiement)}</b></div>}
                 {doc.dateValidite && doc.type === "DEVIS" && <div className="at-muted">Valable jusqu'au {dateFr(doc.dateValidite)}</div>}
               </div>
-              <div className="col-6 col-md-3"><div className="at-stat-label">{doc.type === "AVOIR" ? "Total avoir" : "Net à payer"}</div><div className="at-stat-value">{tnd(doc.netAPayer)}</div></div>
+              <div className="col-6 col-md-3"><div className="at-stat-label">{doc.type === "AVOIR" ? "Montant" : "Net à payer"}</div><div className="at-stat-value">{tnd(doc.netAPayer)}</div></div>
             </div>
             {doc.motifAnnulation && <Alert type="warning" msg={`Annulé : ${doc.motifAnnulation}`} />}
             {(doc.origines?.length > 0 || doc.factureOrigine || doc.derives?.length > 0 || doc.avoirs?.length > 0) && (
@@ -246,7 +250,7 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
                   <div key={x.taux} className="d-flex justify-content-between at-muted"><span>TVA {x.taux} % (base {tnd(x.base)})</span><span>{tnd(x.montant)}</span></div>
                 ))}
                 {Number(doc.timbreFiscal) > 0 && <div className="d-flex justify-content-between"><span>Timbre fiscal</span><b>{tnd(doc.timbreFiscal)}</b></div>}
-                <div className="d-flex justify-content-between at-total"><span>{doc.type === "AVOIR" ? "Total avoir" : "Net à payer"}</span><span>{tnd(doc.netAPayer)}</span></div>
+                <div className="d-flex justify-content-between at-total"><span>{doc.type === "AVOIR" ? "Montant" : "Net à payer"}</span><span>{tnd(doc.netAPayer)}</span></div>
               </div>
             </div>
             <div className="at-muted mt-1" style={{ textAlign: "right", fontStyle: "italic" }}>{montantEnLettres(doc.netAPayer)}</div>
@@ -255,7 +259,7 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
               <>
                 <div className="at-card-title mt-4">Paiement</div>
                 <div className="row g-3 mb-2">
-                  <div className="col-6 col-md-3"><div className="at-stat-label">Dû (après avoirs)</div><div className="at-stat-value">{tnd(doc.paiement.du)}</div></div>
+                  <div className="col-6 col-md-3"><div className="at-stat-label">Dû (après remboursements)</div><div className="at-stat-value">{tnd(doc.paiement.du)}</div></div>
                   <div className="col-6 col-md-3"><div className="at-stat-label">Réglé</div><div className="at-stat-value" style={{ color: "#10b981" }}>{tnd(doc.paiement.regle)}</div></div>
                   <div className="col-6 col-md-3"><div className="at-stat-label">Reste à payer</div><div className="at-stat-value" style={{ color: doc.paiement.reste > 0 ? "#ef4444" : undefined }}>{tnd(doc.paiement.reste)}</div></div>
                   {doc.paiement.credit > 0 && <div className="col-6 col-md-3"><div className="at-stat-label">Trop-perçu (crédit)</div><div className="at-stat-value">{tnd(doc.paiement.credit)}</div></div>}
@@ -274,7 +278,7 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
             )}
             {doc.observation && <div className="at-muted mt-3">Observation : {doc.observation}</div>}
             <div className="at-muted mt-2" style={{ fontSize: 12 }}>
-              Créé par {userName(doc.createdBy)}{doc.validePar ? ` · validé par ${userName(doc.validePar)} le ${dateFr(doc.valideLe)}` : ""}
+              Créé par {userName(doc.createdBy)}{doc.validePar ? ` · finalisé par ${userName(doc.validePar)} le ${dateFr(doc.valideLe)}` : ""}
             </div>
           </>
         )}
@@ -286,6 +290,14 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
           tout={avoirRapide.tout}
           onClose={() => setAvoirRapide(null)}
           onDone={(r) => { setAvoirRapide(null); setMsg({ type: "success", text: r.message }); onChanged?.(); load(); }}
+        />
+      )}
+      {payer && doc && (
+        <PaiementRapideModal
+          doc={doc}
+          onClose={() => setPayer(false)}
+          onPlusOptions={() => { setPayer(false); setEncaisser(true); }}
+          onSaved={(r) => { setPayer(false); setMsg({ type: "success", text: `Paiement ${r.numero} enregistré` }); onChanged?.(); load(); }}
         />
       )}
       {encaisser && doc && (

@@ -75,7 +75,7 @@ const StockOperations = () => {
           cols={[
             { label: "Article", render: (a) => articleLabel(a) },
             { label: "Stock théorique", right: true, render: (a) => <b>{a.quantite}</b> },
-            { label: "CMP", right: true, render: (a) => tnd(a.cmp) },
+            { label: "Prix d'achat moyen", right: true, render: (a) => tnd(a.cmp) },
             { label: "Quantité comptée", right: true, render: (a) => {
               const v = counts[a._id] ?? "";
               const ecart = v === "" ? null : Number(v) - a.quantite;

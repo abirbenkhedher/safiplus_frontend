@@ -7,7 +7,7 @@ import { clientLabel } from "./calculs";
 // ============================================================
 const STATUTS = {
   brouillon: ["gray", "Brouillon"],
-  valide: ["primary", "Validé"],
+  valide: ["primary", "Finalisé"],
   accepte: ["success", "Accepté"],
   refuse: ["danger", "Refusé"],
   transforme: ["info", "Transformé"],
@@ -15,7 +15,7 @@ const STATUTS = {
 };
 export const StatutDoc = ({ statut, type }) => {
   const [c, l] = STATUTS[statut] || ["gray", statut];
-  const label = statut === "valide" && ["FACTURE", "AVOIR"].includes(type) ? "Validée" : l;
+  const label = statut === "valide" && type === "FACTURE" ? "Finalisée" : l;
   return <span className={`badge-modern badge-modern-${c}`}>{label}</span>;
 };
 

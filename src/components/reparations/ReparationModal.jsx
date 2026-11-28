@@ -60,6 +60,26 @@ const STATUTS_NON_REPARE = [
   "NON REPARE", "SAV NON REPARE", "SORTIE NON REPARE", "SAV SORTIE NON REPARE",
 ];
 
+// ✅ Réparation en retard : statut « en cours » depuis plus de 48 h
+const RETARD_HEURES = 48;
+const OBSERVATION_RETARD_MIN = 10;
+
+const estEnRetard = (rep) => {
+  if (!rep || !normalizeStatusLabel(rep.status?.label).includes("COURS")) return false;
+  const depuis = rep.dateReception || rep.createdAt;
+  return Boolean(depuis) && (Date.now() - new Date(depuis).getTime()) / 3600000 >= RETARD_HEURES;
+};
+
+// Statut qui laisse la réparation « bloquée » : en cours ou non réparé
+const statutGardeRetard = (label) => label.includes("COURS") || STATUTS_NON_REPARE.includes(label);
+
+// Nouvelle observation valable : pas déjà enregistrée, au moins 10 caractères
+const aNouvelleObservation = (observations, textesInitiaux) =>
+  (observations || []).some((o) => {
+    const t = (o.text || "").trim();
+    return t.length >= OBSERVATION_RETARD_MIN && !textesInitiaux.has(t);
+  });
+
 const STATUTS_SANS_REPARATEUR_OBLIGATOIRE = [
   "EN COURS", "EN ATTENTE", "NOUVEAU", "NOUVELLE", "ATTENTE",
 ];
@@ -215,6 +235,16 @@ const ReparationModal = ({
   show, onClose, onSuccess, reparation = null, initialClientId = null,
 }) => {
   const isEdit = Boolean(reparation);
+
+  // ✅ Réparation EN RETARD (même règle que la cloche / la popup : statut « en cours »
+  //    depuis plus de 48 h) → une nouvelle observation est obligatoire si elle reste
+  //    « en cours » ou passe « non réparé ».
+  const isEnRetard = useMemo(() => isEdit && estEnRetard(reparation), [isEdit, reparation]);
+  const textesObservationsInitiaux = useMemo(
+    () => new Set((reparation?.observations || []).map((o) => (o.text || "").trim())),
+    [reparation]
+  );
+
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -416,7 +446,11 @@ const ReparationModal = ({
         reparateur: reparation.reparateur?._id || "",
         reparateurSAV: reparation.reparateurSAV?._id || "",
         paymentType: reparation.paymentType || "unpaid",
-        observations: reparation.observations?.length > 0 ? reparation.observations : [{ text: "", date: new Date().toISOString() }],
+        // ✅ En retard : un champ vide est ajouté pour la nouvelle observation obligatoire
+        observations: [
+          ...(reparation.observations || []),
+          ...((reparation.observations?.length || 0) === 0 || isEnRetard ? [{ text: "", date: new Date().toISOString() }] : []),
+        ],
         diagnosticImprevus: reparation.diagnosticImprevus || { constat: "", imprevus: [], decisionClient: { statut: "en_attente", note: "" } },
       });
 
@@ -473,7 +507,7 @@ const ReparationModal = ({
       setDateCloture("");
       setDateClotureInitial("");
     }
-  }, [show, reparation, isEdit, initialClientId, isAdmin]);
+  }, [show, reparation, isEdit, initialClientId, isAdmin, isEnRetard]);
 
   useEffect(() => {
     if (statuses.length === 0 || isEdit || formData.status) return;
@@ -585,6 +619,12 @@ const ReparationModal = ({
 
     if (statutRequiertReparateur(statusLabel) && !fd.reparateur) {
       return setError(`Le réparateur est obligatoire pour le statut "${statusLabel}"`);
+    }
+
+    // ✅ Réparation en retard qui reste « en cours » / « non réparé » : observation obligatoire
+    if (isEnRetard && statutGardeRetard(normalizeStatusLabel(statusLabel))
+        && !aNouvelleObservation(fd.observations, textesObservationsInitiaux)) {
+      return setError(`Réparation en retard : écrivez une nouvelle observation (au moins ${OBSERVATION_RETARD_MIN} caractères) expliquant la cause du retard et le problème.`);
     }
 
     const needsSAV = STATUTS_SAV_TERMINES.includes(statusLabel);
@@ -703,7 +743,7 @@ const ReparationModal = ({
     } finally {
       setSaving(false);
     }
-  }, [isEdit, reparation, envoyerSMS, printTicket, onSuccess, onClose, statuses, pendingPieces, originalPieces, isAdmin, dateCloture, dateClotureInitial]);
+  }, [isEdit, reparation, envoyerSMS, printTicket, onSuccess, onClose, statuses, pendingPieces, originalPieces, isAdmin, dateCloture, dateClotureInitial, isEnRetard, textesObservationsInitiaux]);
 
   useEffect(() => {
     if (!show) return;
@@ -805,6 +845,13 @@ const ReparationModal = ({
     const s = statuses.find((st) => String(st._id) === String(formData.status));
     return normalizeStatusLabel(s?.label); // ✅ "Sortie réparée" → "SORTIE REPARE"
   }, [formData.status, statuses]);
+
+  // ✅ Retard : observation requise tant que le statut reste « en cours » / « non réparé »
+  const observationRetardRequise = isEnRetard && statutGardeRetard(statusLabelCurrent);
+  const observationRetardOk = useMemo(
+    () => aNouvelleObservation(formData.observations, textesObservationsInitiaux),
+    [formData.observations, textesObservationsInitiaux]
+  );
 
   const reparateurRequis = useMemo(() => {
     return statutRequiertReparateur(statusLabelCurrent);
@@ -1671,7 +1718,19 @@ const ReparationModal = ({
                 )}
               </SectionBlock>
 
-              <SectionBlock icon={<FaCommentAlt size={12} />} title="Observations" color="var(--gray-600)">
+              <SectionBlock icon={<FaCommentAlt size={12} />} title="Observations" color={observationRetardRequise ? "var(--danger)" : "var(--gray-600)"}>
+                {observationRetardRequise && (
+                  <div style={{
+                    padding: "10px 14px", marginBottom: "10px", borderRadius: "10px", fontSize: "12.5px", fontWeight: 600,
+                    background: observationRetardOk ? "var(--success-light)" : "var(--danger-light)",
+                    color: observationRetardOk ? "var(--success)" : "var(--danger)",
+                    border: `1px solid ${observationRetardOk ? "rgba(16,185,129,0.25)" : "rgba(239,68,68,0.25)"}`,
+                  }}>
+                    {observationRetardOk
+                      ? "✅ Observation de retard saisie."
+                      : `⚠️ Réparation en retard : observation OBLIGATOIRE (au moins ${OBSERVATION_RETARD_MIN} caractères). Expliquez pourquoi ce retard et quel est le problème.`}
+                  </div>
+                )}
                 <ObservationsList
                   observations={formData.observations}
                   onChange={(obs) => handleFieldChange("observations", obs)}

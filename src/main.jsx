@@ -5,6 +5,9 @@ import 'bootstrap/dist/css/bootstrap.min.css'
 import './index.css'
 import './styles/theme.css';
 import './styles/design-system.css';
+import { APP_NAME } from './utils/contact';
+
+document.title = APP_NAME; // ✅ nom commercial (VITE_APP_NAME)
 
 // ✅ Nouvelle version mise en ligne pendant qu'un onglet était ouvert : les anciens fichiers
 //    de pages n'existent plus → on recharge une fois pour récupérer la nouvelle version.

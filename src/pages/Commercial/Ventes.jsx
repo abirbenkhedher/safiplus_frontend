@@ -16,18 +16,20 @@ import FacturerModal from "../../components/commercial/FacturerModal";
 // ============================================================
 // ✅ Gestion commerciale : devis, bons de livraison, factures, avoirs
 // ============================================================
-const ONGLETS = [["FACTURE", "Factures"], ["DEVIS", "Devis"], ["BC", "Bons de commande"], ["BL", "Bons de livraison"], ["TICKET", "Tickets comptoir"], ["AVOIR", "Avoirs & retours"]];
+// ✅ Mode simple (défaut) : Factures, Devis, Tickets, Retours. Mode complet (Paramètres) : + BC et BL.
+const ONGLETS = [["FACTURE", "Factures"], ["DEVIS", "Devis"], ["BC", "Bons de commande"], ["BL", "Bons de livraison"], ["TICKET", "Tickets de caisse"], ["AVOIR", "Retours & remboursements"]];
+const MODE_COMPLET_SEULEMENT = ["BC", "BL"];
 const STATUTS = {
-  FACTURE: [["brouillon", "Brouillon"], ["valide", "Validée"]],
-  AVOIR: [["brouillon", "Brouillon"], ["valide", "Validé"]],
-  TICKET: [["valide", "Validé"]],
-  DEVIS: [["brouillon", "Brouillon"], ["valide", "Validé"], ["accepte", "Accepté"], ["refuse", "Refusé"], ["transforme", "Transformé"], ["annule", "Annulé"]],
-  BL: [["brouillon", "Brouillon"], ["valide", "Validé"], ["transforme", "Facturé"], ["annule", "Annulé"]],
-  BC: [["brouillon", "Brouillon"], ["valide", "Validé"], ["transforme", "Livré / facturé"], ["annule", "Annulé"]],
+  FACTURE: [["brouillon", "Brouillon"], ["valide", "Finalisée"]],
+  AVOIR: [["brouillon", "Brouillon"], ["valide", "Finalisé"]],
+  TICKET: [["valide", "Finalisé"]],
+  DEVIS: [["brouillon", "Brouillon"], ["valide", "Finalisé"], ["accepte", "Accepté"], ["refuse", "Refusé"], ["transforme", "Transformé"], ["annule", "Annulé"]],
+  BL: [["brouillon", "Brouillon"], ["valide", "Finalisé"], ["transforme", "Facturé"], ["annule", "Annulé"]],
+  BC: [["brouillon", "Brouillon"], ["valide", "Finalisé"], ["transforme", "Livré / facturé"], ["annule", "Annulé"]],
 };
 
 const Ventes = () => {
-  const { hasPermission } = useAuth();
+  const { hasPermission, hasModule } = useAuth();
   const canWrite = hasPermission("ventes");
   const [sp, setSp] = useSearchParams();
   const [type, setTypeRaw] = useState(ONGLETS.some(([k]) => k === sp.get("type")) ? sp.get("type") : "FACTURE");
@@ -42,6 +44,14 @@ const Ventes = () => {
   const [msg, setMsg] = useState(null);
   const [edit, setEditRaw] = useState(null);
   const [viewId, setViewId] = useState(() => sp.get("doc")); // lien direct depuis un dossier de réparation
+  // ✅ Lien direct « Nouvelle facture » (menu) : /ventes?nouveau=FACTURE
+  useEffect(() => {
+    const n = sp.get("nouveau");
+    if (!n || !canWrite || !["FACTURE", "DEVIS"].includes(n)) return;
+    setSp(n === "FACTURE" ? {} : { type: n }, { replace: true });
+    setTypeRaw(n);
+    if (!blockInGlobalView()) setEditRaw({ type: n, lignes: [] });
+  }, [sp]); // eslint-disable-line react-hooks/exhaustive-deps
   const [facturer, setFacturer] = useState(false);
   // ✅ Vue globale = consultation
   const setEdit = (v) => { if (v && blockInGlobalView()) return; setEditRaw(v); };
@@ -61,7 +71,7 @@ const Ventes = () => {
   // ✅ Validé depuis le formulaire : imprimé tout de suite ; brouillon : ouvert pour la suite
   const ouvrirApresEnregistrement = async (d, info = {}) => {
     setEditRaw(null);
-    setMsg({ type: "success", text: info.valide ? `${d.numero} validé(e)` : "Brouillon enregistré" });
+    setMsg({ type: "success", text: info.valide ? `${d.numero} finalisé(e)` : "Brouillon enregistré" });
     load();
     if (info.valide) {
       try { imprimerDocument((await getDocument(d._id)).data.data, params); } catch { /* impression facultative */ }
@@ -69,18 +79,21 @@ const Ventes = () => {
     setViewId(d._id);
   };
   const label = TYPES_DOC[type];
+  const modeComplet = !!params?.commerce?.modeComplet;
+  // L'onglet affiché reste visible (lien direct vers un BC / BL en mode simple)
+  const onglets = ONGLETS.filter(([k]) => modeComplet || !MODE_COMPLET_SEULEMENT.includes(k) || k === type);
 
   const cols = [
     { label: "N°", render: (r) => (
       <div>
         <b>{r.numero || <span className="at-muted">brouillon</span>}</b>
-        {r.type === "AVOIR" && <div className="at-muted" style={{ fontSize: 11.5 }}>{r.nature === "retour" ? "↩ Bon de retour (stock + argent)" : "Avoir (argent seul)"}</div>}
+        {r.type === "AVOIR" && <div className="at-muted" style={{ fontSize: 11.5 }}>{r.nature === "retour" ? "↩ Retour produit (revient en stock)" : "Remboursement (sans retour en stock)"}</div>}
       </div>
     ) },
     { label: "Date", render: (r) => dateFr(r.date) },
     { label: "Client", render: (r) => r.clientSnapshot?.nom || r.client?.nom || "—" },
     { label: "Total HT", right: true, render: (r) => tnd(r.totalHT) },
-    { label: type === "AVOIR" ? "Total avoir" : "Net à payer", right: true, render: (r) => <b>{tnd(r.netAPayer)}</b> },
+    { label: type === "AVOIR" ? "Montant" : "Net à payer", right: true, render: (r) => <b>{tnd(r.netAPayer)}</b> },
   ];
   if (type === "FACTURE" || type === "TICKET") {
     cols.push({ label: "Reste", right: true, render: (r) => (r.paiement ? <span style={{ color: r.paiement.reste > 0 ? "#ef4444" : undefined }}>{tnd(r.paiement.reste)}</span> : "—") });
@@ -92,10 +105,12 @@ const Ventes = () => {
 
   return (
     <Page>
-      <PageHeader icon={<FaFileInvoiceDollar />} title="Devis & factures" subtitle="Devis, bons de livraison, factures et avoirs de la boutique">
+      <PageHeader icon={<FaFileInvoiceDollar />} title="Factures & devis" subtitle={modeComplet ? "Devis, commandes, livraisons, factures et retours" : "Devis, factures, tickets et retours"}>
         {canWrite && (
           <>
-            <button className="btn-modern btn-modern-outline" onClick={() => { if (!blockInGlobalView()) setFacturer(true); }}><FaTools /> Facturer des réparations</button>
+            {hasModule("atelier") && (
+              <button className="btn-modern btn-modern-outline" onClick={() => { if (!blockInGlobalView()) setFacturer(true); }}><FaTools /> Facturer des réparations</button>
+            )}
             {type === "TICKET" && (
               <Link className="btn-modern btn-modern-primary" to="/comptoir"><FaPlus /> Vente comptoir</Link>
             )}
@@ -110,16 +125,16 @@ const Ventes = () => {
       {synthese && (
         <div className="row g-3 mb-3">
           <div className="col-6 col-lg-3"><Kpi icon={<FaCheckCircle />} tone="primary" label="Facturé TTC (période)" value={tnd(synthese.factures.ttc)} hint={`${synthese.factures.nombre} facture(s) · comptoir ${tnd(synthese.tickets?.ttc || 0)}`} /></div>
-          <div className="col-6 col-lg-3"><Kpi icon={<FaUndo />} tone="warning" label="Avoirs (période)" value={tnd(synthese.avoirs.ttc)} hint={`CA net HT ${tnd(synthese.caNetHT)}`} /></div>
+          <div className="col-6 col-lg-3"><Kpi icon={<FaUndo />} tone="warning" label="Remboursements (période)" value={tnd(synthese.avoirs.ttc)} hint={`CA net HT ${tnd(synthese.caNetHT)}`} /></div>
           <div className="col-6 col-lg-3"><Kpi icon={<FaMoneyBillWave />} tone="success" label="Encaissé (période)" value={tnd(synthese.encaissements.net)} /></div>
-          <div className="col-6 col-lg-3"><Kpi icon={<FaExclamationTriangle />} tone="danger" label="Créances clients (total)" value={tnd(synthese.creancesClients)} /></div>
+          <div className="col-6 col-lg-3"><Kpi icon={<FaExclamationTriangle />} tone="danger" label="Reste à encaisser (clients)" value={tnd(synthese.creancesClients)} /></div>
         </div>
       )}
 
-      <Tabs value={type} onChange={setType} tabs={ONGLETS.map(([k, l]) => [k, brouillons[k] > 0 ? (
+      <Tabs value={type} onChange={setType} tabs={onglets.map(([k, l]) => [k, brouillons[k] > 0 ? (
         <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
           {l}
-          <span className="nav-link-badge" style={{ marginLeft: 0 }} title={`${brouillons[k]} brouillon(s) à valider`}>{brouillons[k]}</span>
+          <span className="nav-link-badge" style={{ marginLeft: 0 }} title={`${brouillons[k]} brouillon(s) à finaliser`}>{brouillons[k]}</span>
         </span>
       ) : l])} />
       <PeriodeFilter range={range} onChange={setRange}>
@@ -144,8 +159,8 @@ const Ventes = () => {
           <input className="form-control-modern" placeholder="N°, client, désignation…" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
       </PeriodeFilter>
-      {type === "AVOIR" && <div className="at-hint mb-2" style={{ fontStyle: "normal" }}>Retour d'un client au comptoir : bouton « Retour client » de la vente comptoir. Depuis une facture ou un ticket validé : « Retour / avoir » (cochez ce qui revient, choisissez le remboursement : c'est validé tout de suite).</div>}
-      {type === "BC" && <div className="at-hint mb-2" style={{ fontStyle: "normal" }}>Bon de commande client : ni stock ni argent. Une fois validé, transformez-le en bon de livraison ou en facture.</div>}
+      {type === "AVOIR" && <div className="at-hint mb-2" style={{ fontStyle: "normal" }}>Un client rapporte un article : ouvrez sa facture ou son ticket, puis « Retour / remboursement ». Au comptoir : bouton « Retour client ».</div>}
+      {type === "BC" && <div className="at-hint mb-2" style={{ fontStyle: "normal" }}>Bon de commande client : ni stock ni argent. Une fois finalisé, transformez-le en bon de livraison ou en facture.</div>}
 
       <Table rows={rows} cols={cols} empty={`Aucun(e) ${label.label.toLowerCase()} sur cette période`} />
 

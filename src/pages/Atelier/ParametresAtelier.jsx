@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { FaSlidersH, FaBoxes, FaPercent, FaHistory, FaSave, FaClone, FaFileInvoiceDollar } from "react-icons/fa";
 import { getParametresAtelier, updateParametresAtelier } from "../../api/atelier";
+import { getParametresVente } from "../../api/ventes";
 import { useAuth } from "../../context/AuthContext";
 import { Page, PageHeader, Card, Alert, Field, Tabs } from "../../components/atelier/ui";
 import { useSearchParams } from "react-router-dom";
@@ -40,8 +41,16 @@ const ParametresAtelier = () => {
   const load = async () => {
     try {
       const r = await getParametresAtelier();
-      setForm(r.data.data);
-      setInitialMode(r.data.data.modeStock);
+      const data = r.data.data;
+      // ✅ Mode complet jamais réglé : valeur effective (complet si la boutique a déjà des BC / BL)
+      if (hasModule("commercial") && typeof data.commerce?.modeComplet !== "boolean") {
+        try {
+          const v = await getParametresVente();
+          data.commerce = { ...(data.commerce || {}), modeComplet: !!v.data.data?.commerce?.modeComplet };
+        } catch { /* valeur par défaut : simple */ }
+      }
+      setForm(data);
+      setInitialMode(data.modeStock);
     } catch (e) { setMsg({ type: "danger", text: errMsg(e) }); }
   };
   useEffect(() => { load(); }, []);
@@ -160,6 +169,12 @@ const ParametresAtelier = () => {
                       onChange={(e) => set("commerce", { ...(form.commerce || {}), [k]: e.target.value })} />
                   </Field>
                 ))}
+                <div className="col-12">
+                  <Toggle id="mode-complet" label="Mode complet : bons de commande et bons de livraison"
+                    hint="Désactivé (recommandé pour une boutique) : seulement les tickets, devis, factures et retours. Rien n'est supprimé, ces documents sont juste masqués."
+                    checked={form.commerce?.modeComplet} disabled={!canEdit}
+                    onChange={(v) => set("commerce", { ...(form.commerce || {}), modeComplet: v })} />
+                </div>
                 <div className="col-12">
                   <Toggle id="commerce-ttc" label="Prix commerce (caisse, devis, factures) saisis TTC"
                     checked={form.commerce?.prixTTC !== false} disabled={!canEdit}

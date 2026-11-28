@@ -105,16 +105,16 @@ const EntreeStockModal = ({ stock, onClose, onSaved }) => {
         </Field>
       </div>
 
-      <div className="at-card-title">Coût moyen (CMUP)</div>
+      <div className="at-card-title">Prix d'achat moyen</div>
       <div style={{ display: "flex", alignItems: "stretch", gap: 12, flexWrap: "wrap" }}>
         <div style={{ flex: "1 1 200px", padding: "12px 16px", borderRadius: 12, background: "var(--gray-50)", border: "1px solid var(--gray-200)" }}>
-          <div className="at-stat-label">CMUP actuel</div>
+          <div className="at-stat-label">Actuel</div>
           <div style={{ fontWeight: 700, fontSize: 16, color: "var(--gray-800)" }}>{cmpActuel === null ? "non valorisé" : `${f3(cmpActuel)} HT`}</div>
           <div className="at-muted" style={{ fontSize: 12 }}>{cmpActuel === null ? "" : `${f3(versTTC(cmpActuel, tva))} TTC · sur ${Q} unité(s)`}</div>
         </div>
         <div style={{ display: "flex", alignItems: "center", color: "var(--gray-400)" }}><FaArrowRight /></div>
         <div style={{ flex: "1 1 200px", padding: "12px 16px", borderRadius: 12, background: "rgba(16, 185, 129, 0.08)", border: "1px solid rgba(16, 185, 129, 0.35)" }}>
-          <div className="at-stat-label">Nouveau CMUP</div>
+          <div className="at-stat-label">Après cette entrée</div>
           <div style={{ fontWeight: 700, fontSize: 16, color: "#047857" }}>{nouveauCmp === null ? "—" : `${f3(nouveauCmp)} HT`}</div>
           <div className="at-muted" style={{ fontSize: 12 }}>
             {nouveauCmp === null ? "Saisissez quantité et prix" : `${f3(versTTC(nouveauCmp, tva))} TTC · ${Q + q} unité(s)`}

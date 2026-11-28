@@ -41,7 +41,7 @@ const deconnecter = (cible) => {
   localStorage.removeItem('refreshToken');
   // Rediriger seulement si on n'est pas déjà sur une page publique / de connexion
   const currentPath = window.location.pathname;
-  const isOnPublicPage = currentPath.startsWith('/suivi/') || currentPath.startsWith('/s/');
+  const isOnPublicPage = currentPath.startsWith('/suivi/') || currentPath.startsWith('/s/') || currentPath === '/inscription';
   if (!isOnPublicPage && currentPath !== '/login' && currentPath !== '/') {
     window.location.href = cible;
   }
@@ -80,6 +80,19 @@ apiClient.interceptors.response.use(
 
     // ✅ NOUVELLE LIGNE : Routes publiques (ne PAS rediriger)
     const isPublicRoute = requestUrl.includes('/reparations/public/');
+
+    // 🔒 Essai gratuit terminé pendant la session : on recharge pour afficher « Passer à un abonnement »
+    //    (le profil relu indique l'état « essai_termine » ; une seule fois par minute, pas de boucle)
+    if (error.response?.status === 402 && error.response?.data?.code === 'ESSAI_TERMINE') {
+      try {
+        const dernier = Number(sessionStorage.getItem('essaiTermineRecharge') || 0);
+        if (Date.now() - dernier > 60 * 1000) {
+          sessionStorage.setItem('essaiTermineRecharge', String(Date.now()));
+          window.location.reload();
+        }
+      } catch { /* stockage indisponible : l'erreur s'affiche normalement */ }
+      return Promise.reject(error);
+    }
 
     // 🔴 Déconnexion pour inactivité décidée par le serveur : pas de renouvellement
     if (error.response?.status === 401 && error.response?.data?.code === 'INACTIVITY_TIMEOUT') {

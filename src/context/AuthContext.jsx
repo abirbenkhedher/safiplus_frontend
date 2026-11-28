@@ -1,5 +1,5 @@
 import { createContext, useState, useContext, useEffect, useCallback } from 'react';
-import { login as loginApi, logout as logoutApi, getMe } from '../api/auth';
+import { login as loginApi, logout as logoutApi, getMe, inscription as inscriptionApi } from '../api/auth';
 import { clearFilters } from '../utils/filterStorage';
 import {
   getActiveBoutique,
@@ -95,7 +95,37 @@ export const AuthProvider = ({ children }) => {
     } catch (err) {
       const message = err.response?.data?.message || 'Erreur de connexion';
       setError(message);
-      return { success: false, message };
+      return { success: false, message, code: err.response?.data?.code };
+    }
+  };
+
+  // ============================================================
+  // ✅ Session ouverte directement par le serveur (inscription)
+  // ============================================================
+  const demarrerSession = ({ user: u, accessToken, refreshToken }) => {
+    localStorage.setItem('accessToken', accessToken);
+    localStorage.setItem('refreshToken', refreshToken);
+    clearFilters();
+    clearActiveBoutique();
+    applyUser(u);
+    return u;
+  };
+
+  // ✅ Inscription en libre-service : compte créé et connecté
+  const inscrire = async (form) => {
+    try {
+      const response = await inscriptionApi(form);
+      // ✅ Validation manuelle : demande enregistrée, pas de session avant l'accord du super admin
+      if (response.data?.enAttente) return { success: true, enAttente: true, demande: response.data, message: response.message };
+      return { success: true, user: demarrerSession(response.data), message: response.message };
+    } catch (err) {
+      const data = err.response?.data || {};
+      return {
+        success: false,
+        message: data.message || (err.response ? "Erreur lors de l'inscription" : 'Serveur injoignable. Vérifiez votre connexion.'),
+        erreurs: data.erreurs || {},
+        suggestions: data.suggestions || [],
+      };
     }
   };
 
@@ -173,8 +203,10 @@ export const AuthProvider = ({ children }) => {
     [['depenses'], '/depenses'],
     [['statistiques'], '/statistiques'],
   ];
-  // Accueil de l'espace Commerce
+  // Accueil de l'espace Commerce : la caisse (« Vendre »), comme un logiciel de caisse
   const homeCommerce = () => {
+    // (vue « toutes les boutiques » : consultation → tableau de bord)
+    if (activeBoutique !== ALL_BOUTIQUES && hasAnyPermission(['comptoir', 'ventes'])) return '/comptoir';
     if (hasAnyPermission(['ventes', 'ventes:read', 'rapport_commercial'])) return '/commerce';
     if (hasPermission('comptoir')) return '/comptoir';
     if (hasPermission('caisse')) return '/fin-de-journee?onglet=caisse';
@@ -212,6 +244,7 @@ export const AuthProvider = ({ children }) => {
     error,
     login,
     logout,
+    inscrire,
     hasRole,
     hasAnyRole,
     hasPermission,

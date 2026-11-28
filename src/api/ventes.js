@@ -33,6 +33,8 @@ export const getDocumentsReparation = (id) => apiClient.get(`/ventes/reparation/
 
 // Vente comptoir (la clé d'idempotence est fixée par vente : un double clic ne crée pas deux tickets)
 export const getArticlesComptoir = (search) => apiClient.get("/ventes/comptoir/articles", { params: { search } });
+// ✅ Grille de la caisse : articles les plus vendus (complétée par les autres articles en stock)
+export const getFavorisComptoir = () => apiClient.get("/ventes/comptoir/favoris");
 export const venteComptoir = (data, key) => apiClient.post("/ventes/comptoir", data, idem(key));
 export const getComptoirJour = (params) => apiClient.get("/ventes/comptoir/jour", { params });
 export const nouvelleCleVente = () => newKey();
@@ -55,9 +57,10 @@ export const TYPES_DOC = {
   BC: { label: "Bon de commande", pluriel: "Bons de commande", titre: "BON DE COMMANDE" },
   BL: { label: "Bon de livraison", pluriel: "Bons de livraison", titre: "BON DE LIVRAISON" },
   FACTURE: { label: "Facture", pluriel: "Factures", titre: "FACTURE" },
-  AVOIR: { label: "Avoir", pluriel: "Avoirs", titre: "AVOIR" },
+  // ✅ Écran : mots du commerçant ; impression (titre) : mots légaux inchangés
+  AVOIR: { label: "Remboursement", pluriel: "Remboursements", titre: "AVOIR" },
   TICKET: { label: "Ticket", pluriel: "Tickets comptoir", titre: "TICKET DE CAISSE" },
-  RETOUR: { label: "Bon de retour", pluriel: "Bons de retour", titre: "BON DE RETOUR" },
+  RETOUR: { label: "Retour produit", pluriel: "Retours produits", titre: "BON DE RETOUR" },
 };
 /** Libellés d'un document (un avoir de nature « retour » = bon de retour). */
 export const typeDocDe = (doc) => (doc?.type === "AVOIR" && doc?.nature === "retour" ? TYPES_DOC.RETOUR : TYPES_DOC[doc?.type]) || { label: doc?.type || "", titre: doc?.type || "" };

@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "../../context/AuthContext";
+import { useSearchParams } from "react-router-dom";
 import { withBoutiqueColumn } from "../../components/common/boutiqueColumn";
 import {
   FaPlus, FaSearch, FaTimes, FaTrash, FaFilter,
@@ -122,6 +123,17 @@ const StockList = () => {
     load();
     // eslint-disable-next-line
   }, [filters, usage]);
+
+  // ✅ Bouton « + Nouveau → Produit » de l'en-tête : /stock?nouveau=1
+  const [sp, setSp] = useSearchParams();
+  useEffect(() => {
+    if (!sp.get("nouveau")) return;
+    const n = new URLSearchParams(sp); n.delete("nouveau"); setSp(n, { replace: true });
+    if (!canWrite || blockInGlobalView()) return;
+    setEditing(null);
+    setFormulaireProduit(ficheProduitPour(null));
+    setShowForm(true);
+  }, [sp]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ============================================================
   // Handlers
@@ -495,7 +507,7 @@ const StockList = () => {
       },
       {
         // ✅ Coût moyen d'achat : HT (TVA récupérable) et TTC
-        name: "CMP HT / TTC",
+        name: "Achat moyen HT / TTC",
         selector: (row) => row.cmp ?? -1,
         sortable: true,
         right: true,

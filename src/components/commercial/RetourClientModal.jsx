@@ -38,7 +38,7 @@ const RetourClientModal = ({ params, onClose, onDone }) => {
     setLignes((ls) => {
       const i = ls.findIndex((l) => l.stock === a._id);
       if (i >= 0) return ls.map((l, j) => (j === i ? { ...l, quantite: Number(l.quantite) + 1 } : l));
-      return [...ls, { stock: a._id, designation: a.designation, code: a.code, quantite: 1 }];
+      return [...ls, { stock: a._id, designation: a.designation, code: a.code, quantite: 1, prix: "" }];
     });
     setSearch(""); setResultats([]);
     searchRef.current?.focus();
@@ -62,7 +62,8 @@ const RetourClientModal = ({ params, onClose, onDone }) => {
     try {
       const r = await retourRapide({
         client: client?.id || undefined, numero: numero.trim() || undefined, nature,
-        lignes: lignes.map((l) => ({ stock: l.stock, quantite: Number(l.quantite) })),
+        // prix vide = prix payé lors de la vente (retrouvée par le serveur)
+        lignes: lignes.map((l) => ({ stock: l.stock, quantite: Number(l.quantite), ...(String(l.prix).trim() !== "" ? { prix: Number(l.prix) } : {}) })),
         ...(mode ? { remboursement: { mode } } : {}),
       }, cle);
       (r.data.data || []).forEach((a) => imprimerDocument(a, params));
@@ -106,6 +107,10 @@ const RetourClientModal = ({ params, onClose, onDone }) => {
           <div style={{ flex: 1, minWidth: 0 }}><b>{l.designation}</b>{l.code ? <span className="at-muted"> · {l.code}</span> : null}</div>
           <input type="number" min="1" step="1" className="form-control-modern" style={{ width: 70, textAlign: "center" }} aria-label={`Quantité : ${l.designation}`}
             value={l.quantite} onChange={(e) => setLignes((ls) => ls.map((x, j) => (j === i ? { ...x, quantite: e.target.value } : x)))} />
+          {/* ✅ Prix remboursé TTC / unité : vide = prix payé à la vente ; on peut le baisser */}
+          <input type="number" min="0" step="0.001" className="form-control-modern" style={{ width: 120, textAlign: "right" }}
+            placeholder="Prix payé" title="Prix remboursé par unité (TTC). Vide : le prix payé lors de la vente." aria-label={`Prix remboursé : ${l.designation}`}
+            value={l.prix} onChange={(e) => setLignes((ls) => ls.map((x, j) => (j === i ? { ...x, prix: e.target.value } : x)))} />
           <IconBtn title="Retirer" tone="danger" onClick={() => setLignes((ls) => ls.filter((_, j) => j !== i))}><FaTrash /></IconBtn>
         </div>
       ))}
@@ -126,6 +131,7 @@ const RetourClientModal = ({ params, onClose, onDone }) => {
       </div>
       <div className="at-hint mt-2" style={{ fontStyle: "normal" }}>
         <FaUndo /> Le retour est rattaché à la dernière vente de cet article (au client choisi, ou au comptoir), jamais au-delà de la quantité vendue.
+        Prix : laissé vide, c'est le prix réellement payé (ex. vendu 20 au lieu de 22 → 20 remboursés) ; vous pouvez le baisser, pas le dépasser.
         Il est validé tout de suite et le bon est imprimé.
       </div>
     </FormModal>

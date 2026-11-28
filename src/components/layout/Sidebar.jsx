@@ -13,11 +13,16 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useReparationModal } from '../../context/ReparationModalContext';
 import { getNombreAValider } from '../../api/ventes';
+import { getNombreDemandes } from '../../api/organisations';
 import EspaceSwitch from './EspaceSwitch';
 import logo from '../../assets/logo.png';
+import { APP_NAME } from '../../utils/contact';
 
 // Sections repliées (préférence locale du navigateur)
 const SECTIONS_KEY = 'sidebarSections.v2';
+// Espace Commerce : entrées principales (dans cet ordre), tout le reste va dans « Plus »
+// (la vente comptoir n'est pas dans le menu : c'est le bouton d'action en haut)
+const PRINCIPAL_COMMERCE = ['/ventes', '/clients', '/stock'];
 const normaliser = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 // ============================================================
@@ -48,6 +53,19 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
     const t = setInterval(charger, 2 * 60 * 1000);
     return () => { actif = false; clearInterval(t); };
   }, [suitVentes, activeBoutique, location.pathname]);
+
+  // ✅ Super admin : inscriptions en ligne en attente de validation (badge sur « Backoffice »)
+  const [demandes, setDemandes] = useState(0);
+  const superAdmin = isSuperAdmin();
+  useEffect(() => {
+    if (!superAdmin) return undefined;
+    let actif = true;
+    const charger = () => getNombreDemandes().then((r) => { if (actif) setDemandes(Number(r.data?.enAttente) || 0); }).catch(() => {});
+    charger();
+    const t = setInterval(charger, 60 * 1000);
+    window.addEventListener('demandes-maj', charger);
+    return () => { actif = false; clearInterval(t); window.removeEventListener('demandes-maj', charger); };
+  }, [superAdmin, location.pathname]);
   const rechercheRef = useRef(null);
   const fermerSiMobile = () => { if (window.innerWidth <= 992) onClose(); };
 
@@ -59,11 +77,10 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
       items: [
         { path: '/dashboard', icon: <FaHome />, label: 'Accueil atelier', module: 'dashboard', espace: 'atelier' },
         { path: '/mon-tableau-de-bord', icon: <FaUserClock />, label: 'Mon tableau de bord', module: 'mon_dashboard', employeOnly: true, espace: 'atelier' },
-        { path: '/commerce', icon: <FaHome />, label: 'Accueil commerce', anyModule: ['rapport_commercial', 'rapports', 'ventes', 'ventes:read'], espace: 'commerce' },
+        { path: '/commerce', icon: <FaHome />, label: 'Tableau de bord', anyModule: ['rapport_commercial', 'rapports', 'ventes', 'ventes:read'], espace: 'commerce' },
         { path: '/reparations', icon: <FaTools />, label: 'Réparations', module: 'reparations', espace: 'atelier' },
-        { path: '/comptoir', icon: <FaCashRegister />, label: 'Vente comptoir', anyModule: ['comptoir', 'ventes'], espace: 'commerce' },
-        { path: '/ventes', icon: <FaFileInvoiceDollar />, label: 'Devis & factures', anyModule: ['ventes', 'ventes:read'], espace: 'commerce', badge: 'aValider' },
-        { path: '/reglements', icon: <FaHandHoldingUsd />, label: 'Règlements & créances', anyModule: ['reglements', 'ventes', 'ventes:read'], espace: 'commerce' },
+        { path: '/ventes', icon: <FaFileInvoiceDollar />, label: 'Factures & devis', anyModule: ['ventes', 'ventes:read'], espace: 'commerce', badge: 'aValider' },
+        { path: '/reglements', icon: <FaHandHoldingUsd />, label: 'Paiements & créances', anyModule: ['reglements', 'ventes', 'ventes:read'], espace: 'commerce' },
         { path: '/clients', icon: <FaUsers />, label: 'Clients', module: 'clients' },
       ],
     },
@@ -115,7 +132,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
       id: 'plateforme',
       title: 'Plateforme',
       items: [
-        { path: '/organisations', icon: <FaBuilding />, label: 'Backoffice (sociétés)', superAdmin: true },
+        { path: '/organisations', icon: <FaBuilding />, label: 'Backoffice (sociétés)', superAdmin: true, badge: 'demandes' },
       ],
     },
   ];
@@ -138,9 +155,20 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
     return true;
   };
 
-  const sections = menuSections
+  const sectionsVisibles = menuSections
     .map((s) => ({ ...s, items: s.items.filter(isVisible) }))
     .filter((s) => s.items.length > 0);
+  // ✅ Espace Commerce : 3 entrées (Factures & devis, Clients, Produits), le reste dans « Plus » (replié) ; vente comptoir = bouton d'action
+  const sections = espaceActif === 'commerce' ? (() => {
+    const tous = sectionsVisibles.filter((x) => x.id !== 'plateforme').flatMap((x) => x.items);
+    const principal = PRINCIPAL_COMMERCE.map((path) => tous.find((i) => i.path === path)).filter(Boolean);
+    const plus = tous.filter((i) => !PRINCIPAL_COMMERCE.includes(i.path));
+    return [
+      { id: 'principal', items: principal },
+      { id: 'commerce-plus', title: 'Plus', collapsible: true, defaultClosed: true, items: plus },
+      ...sectionsVisibles.filter((x) => x.id === 'plateforme'),
+    ].filter((x) => x.items.length > 0);
+  })() : sectionsVisibles;
 
   // ✅ Recherche de page
   const q = normaliser(recherche.trim());
@@ -169,7 +197,8 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
   });
   const toggleSection = (id) => {
     setClosed((prev) => {
-      const next = { ...prev, [id]: !prev[id] };
+      const section = sections.find((x) => x.id === id);
+      const next = { ...prev, [id]: !(prev[id] ?? !!section?.defaultClosed) };
       try { localStorage.setItem(SECTIONS_KEY, JSON.stringify(next)); } catch { /* ignoré */ }
       return next;
     });
@@ -203,7 +232,10 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
       <span className="nav-link-icon">{item.icon}</span>
       <span className="nav-link-text">{item.label}</span>
       {item.badge === 'aValider' && aValider > 0 && !isCollapsed && (
-        <span className="nav-link-badge" title={`${aValider} brouillon(s) à valider`}>{aValider > 99 ? '99+' : aValider}</span>
+        <span className="nav-link-badge" title={`${aValider} brouillon(s) à finaliser`}>{aValider > 99 ? '99+' : aValider}</span>
+      )}
+      {item.badge === 'demandes' && demandes > 0 && (
+        <span className="nav-link-badge" title={`${demandes} inscription(s) à valider`}>{demandes > 99 ? '99+' : demandes}</span>
       )}
       {isCollapsed && <span className="nav-link-tooltip">{item.label}</span>}
     </NavLink>
@@ -217,10 +249,10 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
         {/* ---------- En-tête ---------- */}
         <div className="sidebar-header">
           <div className="sidebar-logo">
-            <img src={logo} alt="Safi Info +" className="sidebar-logo-img" />
+            <img src={logo} alt={APP_NAME} className="sidebar-logo-img" />
           </div>
           <div className="sidebar-brand">
-            <h5>Safi Info +</h5>
+            <h5>{APP_NAME}</h5>
             <small>{isAllBoutiques ? 'Toutes les boutiques' : currentBoutique?.nom || 'Gestion'}</small>
           </div>
           <button className="sidebar-close-btn" onClick={onClose} aria-label="Fermer le menu">×</button>
@@ -267,7 +299,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
           ) : sections.map((section) => {
             // Section de la page affichée : toujours ouverte. Menu replié : tout visible.
             const hasActive = section.items.some((i) => isActive(i.path));
-            const isClosed = section.collapsible && !!closed[section.id] && !hasActive && !isCollapsed;
+            const isClosed = section.collapsible && (closed[section.id] ?? !!section.defaultClosed) && !hasActive && !isCollapsed;
             const listId = `nav-section-${section.id}`;
             return (
               <div className={`nav-section ${section.title ? '' : 'no-title'}`} key={section.id}>
@@ -351,10 +383,11 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
         }
         .sidebar-logo {
           width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; overflow: hidden;
-          background: linear-gradient(135deg, var(--accent), var(--accent-2));
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+          /* Logo bleu / vert sur pastille blanche (lisible sur le menu sombre) */
+          background: #fff; padding: 3px;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 -3px 0 var(--accent);
           display: flex; align-items: center; justify-content: center;
-          transition: background 200ms ease;
+          transition: box-shadow 200ms ease;
         }
         .sidebar-logo-img { width: 100%; height: 100%; object-fit: contain; display: block; }
         .sidebar-brand { flex: 1; min-width: 0; white-space: nowrap; }

@@ -192,7 +192,7 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
       <div className="at-card-title">Prix</div>
       <div className="row g-3 mb-2">
         {isEdit ? (
-          <Field label="Coût moyen (CMP) HT / TTC" col="col-12 col-md-6" hint="Mis à jour par les entrées en stock et factures d'achat">
+          <Field label="Prix d'achat moyen HT / TTC" col="col-12 col-md-6" hint="Mis à jour par les entrées en stock et factures d'achat">
             <input className="form-control-modern" disabled value={stock.cmp !== null && stock.cmp !== undefined ? `${tnd(stock.cmp)} / ${tnd(ttcDe(stock.cmp))}` : "non valorisé"} />
           </Field>
         ) : (

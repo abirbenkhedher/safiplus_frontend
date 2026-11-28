@@ -26,7 +26,7 @@ const DashboardCommerce = () => {
   const ventesMois = d ? d.mois.factures.ttc + d.mois.tickets.ttc - d.mois.avoirs.ttc : 0;
   const raccourcis = [
     ["comptoir", "/comptoir", <FaCashRegister key="c" />, "Vente comptoir", ["comptoir", "ventes"]],
-    ["facture", "/ventes", <FaFileInvoiceDollar key="f" />, "Devis & factures", ["ventes", "ventes:read"]],
+    ["facture", "/ventes", <FaFileInvoiceDollar key="f" />, "Factures & devis", ["ventes", "ventes:read"]],
     ["reglement", "/reglements", <FaMoneyBillWave key="r" />, "Encaisser un client", ["reglements"]],
     ["caisse", "/fin-de-journee?onglet=caisse", <FaLock key="k" />, "Caisse", ["caisse"]],
   ].filter(([, , , , perms]) => perms.some((p) => hasPermission(p)));

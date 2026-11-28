@@ -5,8 +5,15 @@ import AbonnementBanner from './AbonnementBanner';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import useAutoLogout from '../../hooks/useAutoLogout'; // ✅ AJOUT
+import EssaiTermine from './EssaiTermine';
+import RappelRetards from './RappelRetards';
+import NotificationsPush from './NotificationsPush';
+import { useAuth } from '../../context/AuthContext';
 
 const Layout = () => {
+  const { user, isSuperAdmin } = useAuth();
+  // ✅ Essai gratuit terminé : seul l'écran « Passer à un abonnement » est accessible
+  const essaiTermine = user?.organisation?.abonnement?.statut === 'essai_termine' && !isSuperAdmin();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     if (window.innerWidth <= 992) return false;
@@ -42,6 +49,8 @@ const Layout = () => {
   const closeSidebar = () => setSidebarOpen(false);
   const toggleCollapse = () => setSidebarCollapsed(!sidebarCollapsed);
 
+  if (essaiTermine) return <EssaiTermine />;
+
   return (
     <div className="app-layout">
       <Sidebar
@@ -53,10 +62,14 @@ const Layout = () => {
 
       <div className={`app-main ${sidebarCollapsed && !isMobile ? 'collapsed' : ''}`}>
         <Header onToggleSidebar={toggleSidebar} />
+        {/* ✅ Rappel sonore des réparations en retard (commercial + réparateur) */}
+        <RappelRetards />
 
         <main className="app-content">
           <div className="fade-in-up">
             <AbonnementBanner />
+            {/* ✅ Activation des notifications push (rappel des retards, application fermée) */}
+            <NotificationsPush />
             {/* Le menu et l'en-tête restent affichés pendant le chargement d'une page */}
             <Suspense fallback={<ChargementPage />}>
               <Outlet />

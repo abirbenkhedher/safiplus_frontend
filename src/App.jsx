@@ -23,6 +23,8 @@ import { setupRefreshDetection } from "./utils/filterStorage";
 
 // ✅ Pages chargées à la demande : le premier chargement ne télécharge que la page affichée
 const Login = lazy(() => import("./pages/Login/Login"));
+const Inscription = lazy(() => import("./pages/Login/Inscription"));
+const Conditions = lazy(() => import("./pages/Login/Conditions"));
 const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard"));
 const StatusesCRUD = lazy(() => import("./pages/Statuses/StatusesCRUD"));
 const ClientsList = lazy(() => import("./pages/Clients/ClientsList"));
@@ -64,6 +66,8 @@ function App() {
           <Routes>
             {/* ✅ ROUTES PUBLIQUES */}
             <Route path="/login" element={<Login />} />
+            <Route path="/inscription" element={<Inscription />} />
+            <Route path="/conditions" element={<Conditions />} />
             <Route path="/suivi/:numero" element={<SuiviPublic />} />
             <Route path="/s/:token" element={<SuiviPublic />} />
 

@@ -171,3 +171,90 @@ ${v.piedPage ? `<div class="pied">${esc(v.piedPage)}</div>` : ""}
   w.document.close();
   return true;
 };
+
+// ============================================================
+// ✅ Facture d'achat (fournisseur) en A4 → imprimante ou « Enregistrer au format PDF ».
+//    dep : dépense de type ACHAT (lignes, totaux HT / TVA / TTC calculés par le serveur)
+// ============================================================
+const MODES_ACHAT = { ESPECES: "Espèces", CHEQUE: "Chèque", TRAITE: "Traite", VIREMENT: "Virement", CARTE: "Carte" };
+export const imprimerFactureAchat = (dep, params = {}) => {
+  const v = params.commerce || {};
+  const f = dep.fournisseurRef || { nom: dep.fournisseur || "" };
+  const puHT = (l) => (l.prixSaisis === "TTC" ? Number(l.prixUnitaire || 0) / (1 + (Number(l.tauxTVA) || 0) / 100) : Number(l.prixUnitaire || 0));
+  const lignes = (dep.lignes || []).map((l) => `<tr>
+      <td>${esc(l.designation)}</td>
+      <td class="r">${esc(l.quantite)}</td>
+      <td class="r">${m3(puHT(l))}</td>
+      <td class="r">${Number(l.remise) ? m3(l.remise) : ""}</td>
+      <td class="r">${esc(l.tauxTVA ?? 0)} %</td>
+      <td class="r">${m3(l.montantHT)}</td>
+      <td class="r">${m3(l.montant)}</td>
+    </tr>`).join("");
+  const parTaux = new Map();
+  (dep.lignes || []).forEach((l) => {
+    const t = Number(l.tauxTVA) || 0;
+    const p = parTaux.get(t) || { base: 0, montant: 0 };
+    p.base += Number(l.montantHT || 0); p.montant += Number(l.montantTVA || 0);
+    parTaux.set(t, p);
+  });
+  const tva = [...parTaux.entries()].sort((a, b) => a[0] - b[0])
+    .map(([t, p]) => `<tr><td>${esc(t)} %</td><td class="r">${m3(p.base)}</td><td class="r">${m3(p.montant)}</td></tr>`).join("");
+  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"/>
+<title>Facture d'achat ${esc(dep.numero || "")}</title>
+<style>
+  @page { size: A4; margin: 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 11.5px; color: #111; margin: 0; }
+  .head { display: flex; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
+  .titre { text-align: right; } .titre h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: 1px; }
+  .box { border: 1px solid #999; border-radius: 4px; padding: 8px 10px; width: 48%; margin-left: auto; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 1px solid #bbb; padding: 5px 6px; vertical-align: top; }
+  th { background: #f1f1f1; text-align: left; } .r { text-align: right; white-space: nowrap; }
+  .bas { display: flex; justify-content: space-between; gap: 16px; margin-top: 14px; align-items: flex-start; }
+  .tva { width: 45%; } .tot { width: 42%; } .tot td:first-child { font-weight: bold; }
+  .net td { font-size: 14px; font-weight: bold; background: #f1f1f1; }
+  .info { margin-top: 12px; }
+  .wm { position: fixed; top: 40%; left: 0; right: 0; text-align: center; font-size: 90px; color: rgba(200,0,0,.12); transform: rotate(-25deg); z-index: -1; }
+</style></head><body>
+${dep.statut === "brouillon" ? '<div class="wm">BROUILLON</div>' : ""}
+${dep.statut === "annulee" ? '<div class="wm">ANNULÉE</div>' : ""}
+<div class="head">
+  <div><b style="font-size:15px">${esc(v.raisonSociale || "")}</b><br/>
+    ${v.adresse ? `${esc(v.adresse)}<br/>` : ""}${v.telephone ? `Tél : ${esc(v.telephone)}<br/>` : ""}${v.matriculeFiscal ? `MF : ${esc(v.matriculeFiscal)}` : ""}</div>
+  <div class="titre">
+    <h1>FACTURE D'ACHAT</h1>
+    <div>N° interne <b>${esc(dep.numero || "—")}</b></div>
+    ${dep.factureNumero ? `<div>N° facture fournisseur : <b>${esc(dep.factureNumero)}</b></div>` : ""}
+    <div>Date : ${d(dep.dateDepense)}</div>
+  </div>
+</div>
+<div class="box">
+  <b>Fournisseur :</b> ${esc(f.nom || "—")}<br/>
+  ${f.adresse ? `${esc(f.adresse)}<br/>` : ""}${f.telephone ? `Tél : ${esc(f.telephone)}<br/>` : ""}${f.matriculeFiscal ? `MF : ${esc(f.matriculeFiscal)}` : ""}
+</div>
+<table>
+  <thead><tr><th>Désignation</th><th class="r">Qté</th><th class="r">PU HT</th><th class="r">Remise HT</th><th class="r">TVA</th><th class="r">Total HT</th><th class="r">Total TTC</th></tr></thead>
+  <tbody>${lignes}</tbody>
+</table>
+<div class="bas">
+  <table class="tva"><thead><tr><th>Taux TVA</th><th class="r">Base HT</th><th class="r">Montant TVA</th></tr></thead><tbody>${tva}</tbody></table>
+  <table class="tot">
+    ${Number(dep.remiseGlobaleMontant) > 0 ? `<tr><td>Remise globale</td><td class="r">− ${m3(dep.remiseGlobaleMontant)}</td></tr>` : ""}
+    <tr><td>Total HT</td><td class="r">${m3(dep.montantHT)}</td></tr>
+    <tr><td>Total TVA</td><td class="r">${m3(dep.montantTVA)}</td></tr>
+    <tr class="net"><td>Total TTC</td><td class="r">${m3(dep.montant)} TND</td></tr>
+  </table>
+</div>
+<div class="info">Arrêtée la présente facture d'achat à la somme de : <b>${esc(montantEnLettres(dep.montant))}</b>.</div>
+${dep.modePaiement ? `<div class="info">Mode de paiement : <b>${esc(MODES_ACHAT[dep.modePaiement] || dep.modePaiement)}</b></div>` : ""}
+${dep.observation ? `<div class="info">${esc(dep.observation)}</div>` : ""}
+<script>window.onload = function () { window.print(); };</script>
+</body></html>`;
+  const w = window.open("", "_blank", "width=900,height=1000");
+  if (!w) return false;
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  return true;
+};

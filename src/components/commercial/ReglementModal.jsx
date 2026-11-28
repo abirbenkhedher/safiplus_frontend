@@ -11,7 +11,8 @@ import { ClientPicker } from "./commun";
 // ============================================================
 const r3 = (v) => Math.round((Number(v) || 0) * 1000) / 1000;
 
-const ReglementModal = ({ client: clientInit, factureId, remboursement = false, modeInitial, echeanceInitiale, onClose, onSaved }) => {
+// toutCocher : toutes les factures impayées du client sont cochées (encaissement depuis « Qui me doit »)
+const ReglementModal = ({ client: clientInit, factureId, toutCocher = false, remboursement = false, modeInitial, echeanceInitiale, onClose, onSaved }) => {
   const [client, setClient] = useState(clientInit || null);
   const [factures, setFactures] = useState([]);
   const [choix, setChoix] = useState({}); // id → montant
@@ -35,9 +36,13 @@ const ReglementModal = ({ client: clientInit, factureId, remboursement = false, 
           setChoix({ [fa._id]: fa.paiement.reste });
           setF((x) => ({ ...x, montant: fa.paiement.reste }));
         }
+      } else if (toutCocher && list.length) {
+        const n = Object.fromEntries(list.map((fa) => [fa._id, fa.paiement.reste]));
+        setChoix(n);
+        setF((x) => ({ ...x, montant: r3(Object.values(n).reduce((s, v) => s + (Number(v) || 0), 0)) }));
       }
     }).catch((e) => setErr(errMsg(e)));
-  }, [client?.id, factureId, remboursement]);
+  }, [client?.id, factureId, remboursement, toutCocher]);
 
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   // ✅ Le montant suit le total affecté tant qu'il n'a pas été saisi à la main

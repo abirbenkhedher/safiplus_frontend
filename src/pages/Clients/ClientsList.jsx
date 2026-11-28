@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   FaPlus,
   FaSearch,
@@ -29,6 +29,8 @@ import DataTable from '../../components/common/DataTable';
 import ClientFormModal from './ClientFormModal';
 import { useAuth } from '../../context/AuthContext';
 import StatCard from "../../components/common/StatCard";
+import QuiMeDoit from "../../components/commercial/QuiMeDoit";
+import { isGlobalView } from "../../utils/boutiqueStorage";
 
 // ============================================================
 // ✅ Constantes
@@ -45,7 +47,10 @@ const DEFAULT_FILTERS = {
 
 const ClientsList = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, espaceActif, hasModule, hasPermission } = useAuth();
+  // ✅ Espace Commerce : « Qui me doit de l'argent » en tête de la liste
+  const voirDettes = espaceActif === "commerce" && hasModule("commercial") && !isGlobalView()
+    && ["reglements", "ventes", "ventes:read"].some((m) => hasPermission(m));
   const canDelete = ['ADMIN', 'SUPER_ADMIN'].includes(user?.role);
 
   // ============================================================
@@ -251,6 +256,14 @@ const ClientsList = () => {
     setEditingClient(client);
     setShowFormModal(true);
   };
+
+  // ✅ Bouton « + Nouveau → Client » de l'en-tête : /clients?nouveau=1
+  const [sp, setSp] = useSearchParams();
+  useEffect(() => {
+    if (!sp.get('nouveau')) return;
+    setSp({}, { replace: true });
+    openFormModal(null);
+  }, [sp]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ============================================================
   // Colonnes
@@ -552,14 +565,16 @@ const ClientsList = () => {
         </div>
       )}
 
+      {voirDettes && <QuiMeDoit canPay={hasPermission("reglements")} />}
+
       {/* ==================== STATS ==================== */}
       <div className="row g-3 mb-4">
         {[
           { label: 'Total clients', value: stats.totalClients, icon: <FaUsers />, color: 'var(--primary)', bg: 'rgba(var(--primary-rgb), 0.1)' },
           { label: 'Actifs (page)', value: stats.activeClients, icon: <FaUserCheck />, color: '#10b981', bg: 'rgba(16, 185, 129, 0.1)' },
-          { label: 'Impayés (page)', value: stats.unpaidClients, icon: <FaWallet />, color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.1)' },
-          { label: 'À recevoir (page)', value: `${stats.totalRestant.toFixed(2)} DT`, icon: <FaMoneyBillWave />, color: '#ef4444', bg: 'rgba(239, 68, 68, 0.1)', isText: true },
-        ].map((stat, i) => (
+          { reparations: true, label: 'Impayés (page)', value: stats.unpaidClients, icon: <FaWallet />, color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.1)' },
+          { reparations: true, label: 'À recevoir (page)', value: `${stats.totalRestant.toFixed(2)} DT`, icon: <FaMoneyBillWave />, color: '#ef4444', bg: 'rgba(239, 68, 68, 0.1)', isText: true },
+        ].filter((stat) => !(voirDettes && stat.reparations)).map((stat, i) => (
           <div key={i} className="col-6 col-lg-3">
             <StatCard icon={stat.icon} label={stat.label} value={stat.value} color={stat.color} bg={stat.bg} />
           </div>
@@ -654,7 +669,7 @@ const ClientsList = () => {
 
       {/* ==================== TABLEAU (PAGINATION SERVEUR) ==================== */}
       <DataTable
-        columns={columns}
+        columns={voirDettes ? columns.filter((c) => !["Réparations", "Payé", "Restant"].includes(c.name)) : columns}
         data={clients}
         loading={loading}
         onRowClicked={selectedRows.length > 0 ? undefined : (row) => navigate(`/clients/${row._id}`)}

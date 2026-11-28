@@ -738,7 +738,7 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
                     <div>
                       <FieldLabel>Prix d'achat initial HT</FieldLabel>
                       <input type="number" min="0" step="0.001" value={form.coutUnitaire} onChange={(e) => setCoutHT(e.target.value)} style={inputStyle} />
-                      <div style={hintStyle}>Valorise la quantité initiale (CMP)</div>
+                      <div style={hintStyle}>Valorise la quantité initiale (prix d'achat moyen)</div>
                     </div>
                     <div>
                       <FieldLabel>Prix d'achat initial TTC</FieldLabel>
@@ -748,7 +748,7 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
                 )}
                 {isEdit && (
                   <div>
-                    <FieldLabel>CMP HT / TTC</FieldLabel>
+                    <FieldLabel>Prix d'achat moyen HT / TTC</FieldLabel>
                     <input value={stock?.cmp != null ? `${Number(stock.cmp).toFixed(3)} / ${Number(versTTC(stock.cmp, tvaNum)).toFixed(3)} DT` : "non valorisé"} disabled style={inputStyle} />
                     <div style={hintStyle}>Mis à jour par les entrées en stock et factures d'achat</div>
                   </div>

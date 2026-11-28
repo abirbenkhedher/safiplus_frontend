@@ -18,7 +18,8 @@ import DocumentView from "../../components/commercial/DocumentView";
 // ============================================================
 // ✅ Règlements clients : journal, chèques, créances, relevé
 // ============================================================
-const ONGLETS = [["journal", "Encaissements"], ["cheques", "Chèques & traites en portefeuille"], ["creances", "Créances clients"], ["releve", "Relevé client"]];
+// ✅ « Qui me doit » en premier (onglet par défaut)
+const ONGLETS = [["creances", "Qui me doit"], ["journal", "Paiements reçus"], ["cheques", "Chèques & traites"], ["releve", "Relevé client"]];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const imprimerReleve = (r) => {
@@ -41,7 +42,7 @@ const Reglements = () => {
   const canPay = hasPermission("reglements");
   const canCancel = hasPermission("operations_annuler");
   const [sp, setSp] = useSearchParams();
-  const [tab, setTab] = useState(ONGLETS.some(([k]) => k === sp.get("tab")) ? sp.get("tab") : "journal");
+  const [tab, setTab] = useState(ONGLETS.some(([k]) => k === sp.get("tab")) ? sp.get("tab") : "creances");
   const [range, setRange] = usePeriode();
   const [mode, setMode] = useState("");
   const [journal, setJournal] = useState(null);
@@ -65,7 +66,7 @@ const Reglements = () => {
 
   useEffect(() => { reload(); }, [tab, range, client?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { getParametresVente().then((r) => setParams(r.data.data)).catch(() => {}); }, []);
-  const changeTab = (t) => { setTab(t); setSp(t === "journal" ? {} : { tab: t, ...(t === "releve" && client?.id ? { client: client.id } : {}) }, { replace: true }); };
+  const changeTab = (t) => { setTab(t); setSp(t === "creances" ? {} : { tab: t, ...(t === "releve" && client?.id ? { client: client.id } : {}) }, { replace: true }); };
   const voirReleve = (id, label) => { setReleve(null); setClient({ id, label }); setTab("releve"); setSp({ tab: "releve", client: id }, { replace: true }); };
 
   const act = async (fn, ok) => { try { await fn(); setMsg({ type: "success", text: ok }); reload(); } catch (e) { setMsg({ text: errMsg(e) }); } };
@@ -84,7 +85,7 @@ const Reglements = () => {
 
   return (
     <Page>
-      <PageHeader icon={<FaHandHoldingUsd />} title="Règlements & créances" subtitle="Encaissements clients, chèques, soldes et relevés">
+      <PageHeader icon={<FaHandHoldingUsd />} title="Paiements & créances" subtitle="Qui me doit de l'argent, paiements reçus, chèques">
         {canPay && (
           <>
             <button className="btn-modern btn-modern-outline" onClick={() => ouvrirNouveau({ remboursement: true, client: tab === "releve" ? client : null })}><FaUndoAlt /> Remboursement</button>
@@ -165,7 +166,7 @@ const Reglements = () => {
             { label: "Avances", right: true, render: (c) => tnd(c.avance) },
             { label: "Solde", right: true, render: (c) => <b style={{ color: c.solde > 0 ? "#ef4444" : "#10b981" }}>{tnd(c.solde)}</b> },
             { label: "Factures impayées", right: true, render: (c) => (c.nbImpayees ? `${c.nbImpayees} (depuis ${dateFr(c.plusAncienne)})` : "—") },
-            { label: "", render: (c) => <div className="at-actions"><IconBtn title="Relevé" onClick={() => voirReleve(c.client, clientLabel(c.clientInfo))}><FaEye /></IconBtn></div> },
+            { label: "", render: (c) => <div className="at-actions"><IconBtn title="Relevé" onClick={() => voirReleve(c.client, clientLabel(c.clientInfo))}><FaEye /></IconBtn>{canPay && c.solde > 0 && <button type="button" className="btn-modern btn-modern-primary btn-sm" onClick={() => ouvrirNouveau({ remboursement: false, toutCocher: true, client: { id: c.client, label: clientLabel(c.clientInfo) } })}>Encaisser</button>}</div> },
           ]} />
         </>
       )}
@@ -230,6 +231,7 @@ const Reglements = () => {
       {nouveau && (
         <ReglementModal
           client={nouveau.client?.id ? nouveau.client : null}
+          toutCocher={!!nouveau.toutCocher}
           remboursement={nouveau.remboursement}
           onClose={() => setNouveau(null)}
           onSaved={(r) => { setNouveau(null); setMsg({ type: "success", text: `${r.sens === "REMBOURSEMENT" ? "Remboursement" : "Règlement"} ${r.numero} enregistré` }); reload(); }}
@@ -237,7 +239,7 @@ const Reglements = () => {
       )}
       {viewId && (
         <DocumentView key={viewId} id={viewId} params={params} onClose={() => { setViewId(null); reload(); }} onChanged={reload} onOpen={setViewId}
-          onEdit={() => setMsg({ type: "info", text: "Ouvrez « Devis & factures » pour modifier un brouillon." })} />
+          onEdit={() => setMsg({ type: "info", text: "Ouvrez « Factures & devis » pour modifier un brouillon." })} />
       )}
     </Page>
   );
