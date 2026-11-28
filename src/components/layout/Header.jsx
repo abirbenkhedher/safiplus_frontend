@@ -11,6 +11,7 @@ import TeamMessages from "./TeamMessages";
 import BoutiqueSelector from "./BoutiqueSelector";
 import GlobalViewNotice from "./GlobalViewNotice";
 import NouveauMenu from "./NouveauMenu";
+import AideVideo from "./AideVideo";
 
 const Header = ({ onToggleSidebar }) => {
   const { user, logout, isSuperAdmin, activeBoutique } = useAuth();
@@ -177,6 +178,8 @@ const Header = ({ onToggleSidebar }) => {
         {(!isSuperAdmin() || activeBoutique) && <AlertesStock />}
         {/* ✅ Messages d'équipe */}
         {(!isSuperAdmin() || activeBoutique) && <TeamMessages />}
+        {/* ✅ Vidéos d'aide de la page affichée */}
+        {(!isSuperAdmin() || activeBoutique) && <AideVideo />}
 
         {/* Raccourcis clavier */}
         <div ref={shortcutsRef} style={{ position: 'relative' }} className="d-none d-md-block">

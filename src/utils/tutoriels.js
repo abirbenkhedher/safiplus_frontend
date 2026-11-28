@@ -1,0 +1,63 @@
+// ============================================================
+// ✅ Vidéos d'aide (tutoriels)
+// Fichiers servis par nginx hors du build : /var/www/safiteck-videos → https://…/videos/
+// (préparés par videos/outils/publication.mjs ; mêmes chemins que `fichier`).
+// En local : VITE_VIDEOS_URL=https://safiteck.com/videos (ou un autre serveur).
+// pages : écrans où la vidéo est proposée par le bouton « Vidéos d'aide » de l'en-tête.
+// espace : 'atelier' | 'commerce' → n'apparaît qu'avec le module souscrit.
+// ============================================================
+export const VIDEOS_URL = String(import.meta.env.VITE_VIDEOS_URL || "/videos").replace(/\/+$/, "");
+
+export const videoSrc = (t) => `${VIDEOS_URL}/${t.fichier}`;
+export const posterSrc = (t) => `${VIDEOS_URL}/${t.fichier.replace(/\.mp4$/, ".jpg")}`;
+
+export const THEMES = [
+  { id: "decouvrir", titre: "Découvrir l'application" },
+  { id: "vendre", titre: "Vendre" },
+  { id: "stock", titre: "Produits, stock & achats" },
+  { id: "pages", titre: "Les pages, une par une" },
+];
+
+export const TUTORIELS = [
+  // --- Présentations complètes ---
+  { id: "presentation-vente", theme: "decouvrir", espace: "commerce", fichier: "presentation/vente.mp4", duree: "7:17",
+    titre: "L'espace Vente", resume: "Chaque page et ses boutons, expliqués.", pages: ["/commerce"] },
+  { id: "presentation-atelier", theme: "decouvrir", espace: "atelier", fichier: "presentation/atelier.mp4", duree: "5:14",
+    titre: "L'espace Atelier", resume: "Chaque page et ses boutons, expliqués.", pages: ["/dashboard", "/reparations"] },
+
+  // --- Série Commerce ---
+  { id: "vente-comptant", theme: "vendre", espace: "commerce", fichier: "commerce/05-vente-comptant.mp4", duree: "0:39",
+    titre: "Vente payée comptant", resume: "Le stock et la caisse se mettent à jour.", pages: ["/comptoir", "/fin-de-journee"] },
+  { id: "vente-credit", theme: "vendre", espace: "commerce", fichier: "commerce/06-vente-a-credit.mp4", duree: "0:39",
+    titre: "Vente à crédit", resume: "Le client paiera plus tard : rien ne se perd.", pages: ["/comptoir", "/clients", "/reglements"] },
+  { id: "vente-acompte", theme: "vendre", espace: "commerce", fichier: "commerce/07-vente-avec-acompte.mp4", duree: "0:42",
+    titre: "Vente avec acompte", resume: "Le client paie une partie maintenant.", pages: ["/comptoir", "/clients", "/reglements"] },
+  { id: "retour-produit", theme: "vendre", espace: "commerce", fichier: "commerce/08-retour-produit.mp4", duree: "0:32",
+    titre: "Retour de produit", resume: "Le client rapporte un article.", pages: ["/comptoir", "/ventes"] },
+  { id: "ajout-produit", theme: "stock", espace: "commerce", fichier: "commerce/04-ajout-produit.mp4", duree: "0:43",
+    titre: "Ajouter un produit de vente", resume: "Nom, prix, stock de départ : 30 secondes.", pages: ["/stock"] },
+  { id: "entree-stock", theme: "stock", fichier: "commerce/09-entree-stock.mp4", duree: "0:39",
+    titre: "Entrée en stock", resume: "Réception de marchandise, coût moyen recalculé.", pages: ["/stock", "/achats"] },
+  { id: "facture-achat", theme: "stock", fichier: "commerce/10-facture-achat-pdf.mp4", duree: "0:55",
+    titre: "Facture d'achat", resume: "Du fournisseur jusqu'au PDF.", pages: ["/achats"] },
+
+  // --- Visites des pages (espace Vente, administrateur) ---
+  { id: "page-comptoir", theme: "pages", espace: "commerce", fichier: "pages/01-vente-comptoir.mp4", duree: "0:41",
+    titre: "La page Vente comptoir", resume: "Encaisser vite, au comptoir.", pages: ["/comptoir"] },
+  { id: "page-ventes", theme: "pages", espace: "commerce", fichier: "pages/02-factures-devis.mp4", duree: "0:56",
+    titre: "La page Factures & devis", resume: "Suivre, modifier et imprimer vos documents.", pages: ["/ventes"] },
+  { id: "page-clients", theme: "pages", fichier: "pages/03-clients.mp4", duree: "0:35",
+    titre: "La page Clients", resume: "Fiches, historique et ce que chacun vous doit.", pages: ["/clients"] },
+  { id: "page-produits", theme: "pages", espace: "commerce", fichier: "pages/04-produits.mp4", duree: "0:37",
+    titre: "La page Produits", resume: "Catalogue, prix et quantités.", pages: ["/stock"] },
+  { id: "page-tableau-de-bord", theme: "pages", espace: "commerce", fichier: "pages/05-tableau-de-bord.mp4", duree: "0:26",
+    titre: "Le tableau de bord Vente", resume: "Votre journée en un coup d'œil.", pages: ["/commerce"] },
+];
+
+// Tutoriels autorisés pour cette société (module atelier / commercial souscrit)
+export const tutorielsVisibles = (hasModule) =>
+  TUTORIELS.filter((t) => !t.espace || hasModule(t.espace === "commerce" ? "commercial" : "atelier"));
+
+// Tutoriels de la page affichée (/clients/123 → /clients)
+export const tutorielsDeLaPage = (liste, pathname) =>
+  liste.filter((t) => (t.pages || []).some((p) => pathname === p || pathname.startsWith(`${p}/`)));

@@ -54,6 +54,8 @@ const AchatsHub = lazy(() => import("./pages/Hubs/Hubs").then((m) => ({ default:
 const StatistiquesHub = lazy(() => import("./pages/Hubs/Hubs").then((m) => ({ default: m.StatistiquesHub })));
 const CatalogueHub = lazy(() => import("./pages/Hubs/Hubs").then((m) => ({ default: m.CatalogueHub })));
 const FinDeJourneeHub = lazy(() => import("./pages/Hubs/Hubs").then((m) => ({ default: m.FinDeJourneeHub })));
+// ✅ Vidéos d'aide
+const Aide = lazy(() => import("./pages/Aide/Aide"));
 
 setupRefreshDetection();
 
@@ -260,6 +262,8 @@ function App() {
               <Route path="comptoir" element={<ProtectedRoute module="commercial" anyPermission={["comptoir", "ventes"]}><Comptoir /></ProtectedRoute>} />
               <Route path="ventes" element={<ProtectedRoute module="commercial" anyPermission={["ventes", "ventes:read"]}><Ventes /></ProtectedRoute>} />
               <Route path="reglements" element={<ProtectedRoute module="commercial" anyPermission={["reglements", "ventes", "ventes:read"]}><Reglements /></ProtectedRoute>} />
+
+              <Route path="aide" element={<ProtectedRoute><Aide /></ProtectedRoute>} />
 
               <Route
                 path="history"

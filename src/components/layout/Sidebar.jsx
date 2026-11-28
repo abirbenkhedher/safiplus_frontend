@@ -8,7 +8,7 @@ import {
   FaChartLine, FaMapMarkerAlt, FaWarehouse, FaReceipt, FaStore, FaBuilding,
   FaTruck, FaWallet, FaLock, FaSlidersH,
   FaFileInvoiceDollar, FaHandHoldingUsd, FaCashRegister,
-  FaSearch, FaTimes,
+  FaSearch, FaTimes, FaPlayCircle,
 } from 'react-icons/fa';
 import { useAuth } from '../../context/AuthContext';
 import { useReparationModal } from '../../context/ReparationModalContext';
@@ -129,6 +129,12 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
       ],
     },
     {
+      id: 'aide',
+      items: [
+        { path: '/aide', icon: <FaPlayCircle />, label: 'Aide & vidéos' },
+      ],
+    },
+    {
       id: 'plateforme',
       title: 'Plateforme',
       items: [
@@ -160,13 +166,14 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
     .filter((s) => s.items.length > 0);
   // ✅ Espace Commerce : 3 entrées (Factures & devis, Clients, Produits), le reste dans « Plus » (replié) ; vente comptoir = bouton d'action
   const sections = espaceActif === 'commerce' ? (() => {
-    const tous = sectionsVisibles.filter((x) => x.id !== 'plateforme').flatMap((x) => x.items);
+    const aPart = ['aide', 'plateforme'];
+    const tous = sectionsVisibles.filter((x) => !aPart.includes(x.id)).flatMap((x) => x.items);
     const principal = PRINCIPAL_COMMERCE.map((path) => tous.find((i) => i.path === path)).filter(Boolean);
     const plus = tous.filter((i) => !PRINCIPAL_COMMERCE.includes(i.path));
     return [
       { id: 'principal', items: principal },
       { id: 'commerce-plus', title: 'Plus', collapsible: true, defaultClosed: true, items: plus },
-      ...sectionsVisibles.filter((x) => x.id === 'plateforme'),
+      ...sectionsVisibles.filter((x) => aPart.includes(x.id)),
     ].filter((x) => x.items.length > 0);
   })() : sectionsVisibles;
 
