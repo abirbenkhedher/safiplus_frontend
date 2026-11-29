@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FaCashRegister, FaTrash, FaPlus, FaMinus, FaPrint, FaCheckCircle, FaReceipt, FaCoins, FaPen, FaUndo, FaWallet, FaLockOpen } from "react-icons/fa";
+import { FaCashRegister, FaTrash, FaPlus, FaMinus, FaPrint, FaCheckCircle, FaReceipt, FaCoins, FaPen, FaUndo, FaWallet, FaLockOpen, FaSlidersH } from "react-icons/fa";
 import { Link } from "react-router-dom";
 import {
   getArticlesComptoir, getFavorisComptoir, venteComptoir, getComptoirJour, getParametresVente, nouvelleCleVente, MODES_REGLEMENT, MODE_CREDIT, modeLabel, getSolde,
@@ -7,6 +7,7 @@ import {
 import { getStockReferentiels } from "../../api/stock";
 import ProduitForm from "../Stock/ProduitForm";
 import RetourClientModal from "../../components/commercial/RetourClientModal";
+import GrilleComptoirModal from "../../components/commercial/GrilleComptoirModal";
 import { getCaisseCourante, ouvrirCaisse } from "../../api/caisse";
 import BienDemarrer from "../../components/commercial/BienDemarrer";
 import { useAuth } from "../../context/AuthContext";
@@ -65,10 +66,16 @@ const Comptoir = () => {
   const [caisseInfo, setCaisseInfo] = useState({ fondPropose: 0, dejaFermee: false });
   const [fond, setFond] = useState("");
   const [favoris, setFavoris] = useState(null); // ✅ grille de la caisse
+  const [grillePerso, setGrillePerso] = useState(false); // grille choisie par la boutique (sinon : plus vendus)
+  const [configGrille, setConfigGrille] = useState(false);
+  const peutConfigGrille = hasPermission("ventes");
+  const chargerFavoris = (videSiErreur = false) => getFavorisComptoir()
+    .then((r) => { setFavoris(r.data.data || []); setGrillePerso(!!r.data.perso); })
+    .catch(() => { if (videSiErreur) setFavoris([]); });
   const peutCaisse = hasPermission("caisse");
   const loadJour = () => {
     getComptoirJour().then((r) => setJour(r.data.data)).catch(() => {});
-    getFavorisComptoir().then((r) => setFavoris(r.data.data || [])).catch(() => setFavoris([]));
+    chargerFavoris(true);
     getCaisseCourante().then((r) => {
       setCaisse(r.data.data ? { numero: r.data.data.numero, theorique: r.data.data.calcul?.theorique } : null);
       setCaisseInfo({ fondPropose: Number(r.data.derniere?.fondLaisse) || 0, dejaFermee: !!r.data.dejaFermee });
@@ -144,7 +151,7 @@ const Comptoir = () => {
   // Produit créé depuis le comptoir : ajouté directement au panier
   const produitCree = (st) => {
     setCreation(null);
-    getFavorisComptoir().then((r) => setFavoris(r.data.data || [])).catch(() => {});
+    chargerFavoris();
     if (st) ajouter({ _id: st._id, designation: nomArticle(st), code: st.code || "", quantite: st.quantite, prix: Number(st.prixVente ?? st.prixIndicatif) || 0, tauxTVA: st.tauxTVA ?? null });
   };
 
@@ -266,6 +273,12 @@ const Comptoir = () => {
                 </span>
               </div>
             )}
+            {!terme && !lectureSeule && favoris && peutConfigGrille && (
+              <div className="d-flex justify-content-between align-items-center mb-2" style={{ fontSize: 12 }}>
+                <span className="at-muted">{grillePerso ? "Produits choisis" : "Produits les plus vendus"}</span>
+                <button type="button" className="at-link" onClick={() => setConfigGrille(true)}><FaSlidersH /> Personnaliser</button>
+              </div>
+            )}
             {!terme && !lectureSeule && favoris && favoris.length > 0 && (
               <div className="comptoir-grille mb-3" aria-label="Produits les plus vendus">
                 {favoris.map((a) => (
@@ -321,6 +334,7 @@ const Comptoir = () => {
               <label className="form-label">Client (facultatif — obligatoire pour une vente à crédit)</label>
               <ClientPicker value={client?.id} label={client?.label} onChange={(id, label) => {
                 setClient(id ? { id, label } : null);
+                if (id === client?.id) return; // simple modification de la fiche : on garde crédit et mode
                 setCredit(0);
                 if (mode === "AVOIR") setMode("ESPECES");
               }} />
@@ -430,6 +444,10 @@ const Comptoir = () => {
           onClose={() => setCreation(null)}
           onSaved={produitCree}
         />
+      )}
+      {configGrille && (
+        <GrilleComptoirModal actuels={favoris || []} perso={grillePerso} onClose={() => setConfigGrille(false)}
+          onSaved={() => { setConfigGrille(false); chargerFavoris(); }} />
       )}
       {retour && (
         <RetourClientModal

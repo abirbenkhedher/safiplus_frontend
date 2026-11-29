@@ -1,5 +1,8 @@
-import { useEffect, useState } from "react";
-import { getClients } from "../../api/clients";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { FaPen, FaPlus } from "react-icons/fa";
+import { getClient, getClients } from "../../api/clients";
+import { useAuth } from "../../context/AuthContext";
 import { clientLabel } from "./calculs";
 
 // ============================================================
@@ -26,11 +29,50 @@ export const PaiementBadge = ({ paiement }) => {
   return <span className={`badge-modern badge-modern-${c}`}>{l}</span>;
 };
 
-/** Recherche d'un client (nom, téléphone, code). */
+const ClientFormModal = lazy(() => import("../../pages/Clients/ClientFormModal"));
+
+/** Modal client ouvert depuis un picker : rendu dans le modal parent s'il y en a un (focus + pas de <form> imbriqué). */
+const ClientModalPicker = ({ ancre, ...props }) => {
+  const cible = ancre?.closest(".modal") || document.body;
+  const stop = (e) => e.stopPropagation(); // ne pas déclencher le formulaire / l'Échap du modal parent
+  return createPortal(
+    <div onSubmit={stop} onKeyDown={stop}>
+      <Suspense fallback={null}><ClientFormModal show {...props} /></Suspense>
+    </div>,
+    cible,
+  );
+};
+
+/** Recherche d'un client (nom, téléphone, code) + création / modification rapide. */
 export const ClientPicker = ({ value, label, onChange, disabled }) => {
+  const { hasPermission } = useAuth();
+  const peutGerer = !disabled && hasPermission("clients");
   const [q, setQ] = useState("");
   const [results, setResults] = useState([]);
+  const [modal, setModal] = useState(null); // { client?: objet complet (modif), initial?: préremplissage (création) }
+  const [chargement, setChargement] = useState(false);
   const terme = q.trim();
+
+  const choisir = (c) => { if (c?._id) onChange(c._id, clientLabel(c), c); setQ(""); setResults([]); };
+  const ouvrirCreation = (e) => {
+    const ancre = e.currentTarget;
+    const initial = !terme ? {} : /^[\d\s+]+$/.test(terme) ? { phone: terme } : { nom: terme };
+    setModal({ initial, ancre });
+  };
+  const ouvrirModification = async (e) => {
+    const ancre = e.currentTarget;
+    setChargement(true);
+    try {
+      const r = await getClient(value);
+      const fiche = r?.data?.client || r?.data; // /clients/:id renvoie { client, reparations, ventes, stats }
+      if (fiche?._id) setModal({ client: fiche, ancre });
+    } catch { /* client introuvable : on ne fait rien */ }
+    setChargement(false);
+  };
+  const fenetre = modal && (
+    <ClientModalPicker ancre={modal.ancre} client={modal.client || null} initial={modal.initial}
+      onClose={() => setModal(null)} onSuccess={choisir} onUseExisting={choisir} />
+  );
   useEffect(() => {
     if (terme.length < 2) return undefined;
     const t = setTimeout(() => {
@@ -44,17 +86,29 @@ export const ClientPicker = ({ value, label, onChange, disabled }) => {
     return (
       <div className="d-flex gap-2 align-items-center flex-wrap" style={{ minHeight: 42 }}>
         <span className="badge-modern badge-modern-primary">👤 {label || "Client choisi"}</span>
+        {peutGerer && (
+          <button type="button" className="btn-modern btn-modern-outline btn-sm" title="Modifier ce client"
+            aria-label="Modifier ce client" disabled={chargement} onClick={ouvrirModification}><FaPen size={11} /></button>
+        )}
         {!disabled && <button type="button" className="at-link" onClick={() => onChange(null, null)}>Changer</button>}
+        {fenetre}
       </div>
     );
   }
   return (
     <div className="at-picker">
-      <input className="form-control-modern" placeholder="Rechercher un client (nom, téléphone, code)…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="d-flex gap-2">
+        <input className="form-control-modern flex-grow-1" style={{ minWidth: 0 }} placeholder="Rechercher un client (nom, téléphone, code)…" value={q} onChange={(e) => setQ(e.target.value)} />
+        {peutGerer && (
+          <button type="button" className="btn-modern btn-modern-primary" style={{ flexShrink: 0 }}
+            title="Nouveau client" aria-label="Nouveau client" onClick={ouvrirCreation}><FaPlus /></button>
+        )}
+      </div>
+      {fenetre}
       {visibles.length > 0 && (
         <div className="at-picker-list">
           {visibles.map((c) => (
-            <div key={c._id} role="button" className="at-picker-item" onClick={() => { onChange(c._id, clientLabel(c), c); setQ(""); setResults([]); }}>
+            <div key={c._id} role="button" className="at-picker-item" onClick={() => choisir(c)}>
               <b>{c.nom}</b> — {c.phone}{c.code ? ` · ${c.code}` : ""}
             </div>
           ))}

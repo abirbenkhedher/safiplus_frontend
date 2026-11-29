@@ -375,3 +375,11 @@
 .doc-remise-globale { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: flex-end; margin-bottom: 8px; }
 .doc-remise-globale .doc-champ { width: 200px; }
 [data-theme="dark"] .doc-ligne:nth-child(even) { background: #20242f; }
+
+/* ✅ Configuration de la grille du comptoir (ordre par glisser-déposer) */
+.grille-config { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; }
+.grille-config-ligne {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-size: 13px;
+  background: var(--at-surface); border: 1px solid var(--at-border); border-radius: var(--radius-sm);
+}
+.grille-config-glisse { opacity: .5; border-style: dashed; }

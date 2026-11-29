@@ -53,7 +53,8 @@ const handlePhoneKeyDown = (e) => {
   }
 };
 
-const ClientFormModal = ({ show, onClose, onSuccess, client = null }) => {
+// onSuccess(clientEnregistré) · initial : préremplissage en création · onUseExisting(client) : choisir le doublon trouvé
+const ClientFormModal = ({ show, onClose, onSuccess, client = null, initial = null, onUseExisting = null }) => {
   const isEdit = Boolean(client);
 
   const [formData, setFormData] = useState({
@@ -113,12 +114,13 @@ const ClientFormModal = ({ show, onClose, onSuccess, client = null }) => {
               zone: "",
               codeFidelite: "",
               isActive: true,
+              ...(initial || {}),
             },
       );
       setError("");
       setExistingClient(null);
     }
-  }, [show, client]);
+  }, [show, client]); // eslint-disable-line react-hooks/exhaustive-deps -- initial lu à l'ouverture
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -165,6 +167,11 @@ const ClientFormModal = ({ show, onClose, onSuccess, client = null }) => {
   };
 
   const handleUseExistingClient = () => {
+    if (existingClient && onUseExisting) {
+      onUseExisting(existingClient);
+      onClose();
+      return;
+    }
     if (existingClient) {
       setFormData({
         nom: existingClient.nom,
@@ -219,12 +226,10 @@ const ClientFormModal = ({ show, onClose, onSuccess, client = null }) => {
         dataToSend.codeFidelite = dataToSend.codeFidelite.trim().toUpperCase();
       }
 
-      if (isEdit) {
-        await updateClient(client._id, dataToSend);
-      } else {
-        await createClient(dataToSend);
-      }
-      onSuccess();
+      const res = isEdit
+        ? await updateClient(client._id, dataToSend)
+        : await createClient(dataToSend);
+      onSuccess?.(res?.data);
       onClose();
     } catch (err) {
       setError(

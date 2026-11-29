@@ -92,9 +92,17 @@ const Ventes = () => {
     ) },
     { label: "Date", render: (r) => dateFr(r.date) },
     { label: "Client", render: (r) => r.clientSnapshot?.nom || r.client?.nom || "—" },
-    { label: "Total HT", right: true, render: (r) => tnd(r.totalHT) },
-    { label: type === "AVOIR" ? "Montant" : "Net à payer", right: true, render: (r) => <b>{tnd(r.netAPayer)}</b> },
   ];
+  // ✅ Total TTC ; « Net à payer » seulement sur les factures (TTC + timbre fiscal), ailleurs il est égal au TTC
+  const ttc = (r) => r.totalTTC ?? (Number(r.totalHT) || 0) + (Number(r.totalTVA) || 0);
+  if (type === "FACTURE") {
+    cols.push(
+      { label: "Total TTC", right: true, render: (r) => tnd(ttc(r)) },
+      { label: "Net à payer", right: true, render: (r) => <b>{tnd(r.netAPayer)}</b> },
+    );
+  } else {
+    cols.push({ label: type === "AVOIR" ? "Montant TTC" : "Total TTC", right: true, render: (r) => <b>{tnd(r.netAPayer ?? ttc(r))}</b> });
+  }
   if (type === "FACTURE" || type === "TICKET") {
     cols.push({ label: "Reste", right: true, render: (r) => (r.paiement ? <span style={{ color: r.paiement.reste > 0 ? "#ef4444" : undefined }}>{tnd(r.paiement.reste)}</span> : "—") });
   }
