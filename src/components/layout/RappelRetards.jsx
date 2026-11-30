@@ -1,18 +1,24 @@
 import { useEffect, useState } from "react";
 import { FaExclamationTriangle, FaTimes, FaEdit, FaVolumeUp } from "react-icons/fa";
-import { getReparationsEnRetard, getReparation } from "../../api/reparations";
+import { getReparationsEnRetard, getReparation, getRappelConfig } from "../../api/reparations";
 import { useAuth } from "../../context/AuthContext";
 import { useReparationModal } from "../../context/ReparationModalContext";
+import ClientImpatient from "./ClientImpatient";
 
 // ============================================================
-// ✅ Rappel des réparations en retard (COMMERCIAL + RÉPARATEUR)
-// - s'affiche à la connexion puis toutes les 5 minutes tant qu'il y a des retards
+// ✅ Rappel des réparations en retard
+// - employés et délai réglés par l'admin (Paramètres → Atelier ; par défaut : tous les
+//   commerciaux et réparateurs, toutes les 5 minutes, jamais moins de 5 minutes)
+// - s'affiche à la connexion puis à chaque délai tant qu'il y a des retards
 // - son en boucle tant que la popup est ouverte (fermeture par la croix)
-// - toutes les réparations en retard de la boutique, avec un bouton « Modifier »
+// - réparations en retard de la boutique SANS observation écrite depuis le retard, avec un
+//   bouton « Modifier » ; dès que chacune a son observation, la popup ne s'affiche plus
+//   (elle revient quand une nouvelle réparation passe en retard)
 // ============================================================
 const DELAI_HEURES = 48;
-const INTERVALLE_MS = 5 * 60 * 1000;
-const ROLES_CONCERNES = ["COMMERCIAL", "REPARATEUR"];
+const INTERVALLE_DEFAUT_MIN = 5;
+// Agacement du client animé selon le plus ancien retard : < 3 j, 3 à 5 j, ≥ 5 j
+const niveauAgacement = (heuresMax) => (heuresMax >= 120 ? 3 : heuresMax >= 72 ? 2 : 1);
 
 const nom = (v) => (v && typeof v === "object" ? v.nom : v) || "";
 
@@ -24,6 +30,7 @@ const versLigne = (rep) => {
     numero: rep.numero,
     client: nom(rep.client) || "—",
     appareil: [nom(rep.marque), nom(rep.modele)].filter(Boolean).join(" ") || "—",
+    heures: h,
     duree: h >= 24 ? `${Math.floor(h / 24)}j ${h % 24}h` : `${h}h`,
   };
 };
@@ -69,36 +76,48 @@ const demarrerAlarme = () => {
 const RappelRetards = () => {
   const { user } = useAuth();
   const { openEditReparation, show: modalOuvert } = useReparationModal();
-  const actif = ROLES_CONCERNES.includes(user?.role);
+  const userId = user?._id;
 
   const [liste, setListe] = useState([]);
   const [total, setTotal] = useState(0);
   const [demande, setDemande] = useState(false); // un rappel est dû
   const [ouverture, setOuverture] = useState(null); // id en cours d'ouverture
 
-  // Vérification à la connexion puis toutes les 5 minutes
+  // Vérification à la connexion puis selon le délai réglé par l'admin (Paramètres → Atelier),
+  // uniquement pour les employés choisis. Le réglage est relu à chaque tour.
   useEffect(() => {
-    if (!actif) return undefined;
+    if (!userId) return undefined;
     let vivant = true;
+    let minuteur = null;
     const verifier = async () => {
+      let delaiMin = INTERVALLE_DEFAUT_MIN;
       try {
-        const res = await getReparationsEnRetard(DELAI_HEURES);
+        const cfg = (await getRappelConfig())?.data || {};
+        delaiMin = Math.max(5, Number(cfg.intervalleMinutes) || INTERVALLE_DEFAUT_MIN);
         if (!vivant) return;
-        const lignes = (res.data || []).map(versLigne);
-        setListe(lignes);
-        setTotal(res.total ?? lignes.length);
-        setDemande(lignes.length > 0);
+        if (cfg.concerne) {
+          // Seulement les retards sans observation : une réparation justifiée ne relance plus la popup
+          const res = await getReparationsEnRetard(DELAI_HEURES, { sansObservation: true });
+          if (!vivant) return;
+          const lignes = (res.data || []).map(versLigne);
+          setListe(lignes);
+          setTotal(res.total ?? lignes.length);
+          setDemande(lignes.length > 0);
+        } else {
+          setListe([]);
+          setDemande(false);
+        }
       } catch {
         /* silencieux : la cloche du header reste disponible */
       }
+      if (vivant) minuteur = setTimeout(verifier, delaiMin * 60 * 1000);
     };
     verifier();
-    const id = setInterval(verifier, INTERVALLE_MS);
-    return () => { vivant = false; clearInterval(id); };
-  }, [actif]);
+    return () => { vivant = false; clearTimeout(minuteur); };
+  }, [userId]);
 
   // Pas par-dessus le modal de réparation : le rappel attend sa fermeture
-  const visible = actif && demande && liste.length > 0 && !modalOuvert;
+  const visible = demande && liste.length > 0 && !modalOuvert;
 
   useEffect(() => (visible ? demarrerAlarme() : undefined), [visible]);
 
@@ -131,13 +150,17 @@ const RappelRetards = () => {
           <div className="rr-icone"><FaExclamationTriangle /></div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div id="rr-titre" className="rr-titre">
-              {total} réparation{total > 1 ? "s" : ""} en retard
+              {total} réparation{total > 1 ? "s" : ""} en retard sans observation
             </div>
             <div className="rr-sous">En cours depuis plus de {DELAI_HEURES} h <FaVolumeUp size={11} /></div>
           </div>
           <button type="button" className="rr-fermer" onClick={() => setDemande(false)} title="Fermer" aria-label="Fermer">
             <FaTimes />
           </button>
+        </div>
+
+        <div className="rr-scene">
+          <ClientImpatient niveau={niveauAgacement(Math.max(0, ...liste.map((r) => r.heures || 0)))} />
         </div>
 
         <div className="rr-consigne">
@@ -208,6 +231,9 @@ const RappelRetards = () => {
           display: flex; align-items: center; justify-content: center;
         }
         .rr-fermer:hover { background: rgba(255,255,255,0.35); }
+        .rr-scene {
+          padding: 12px 16px 0; flex-shrink: 0;
+        }
         .rr-consigne {
           margin: 12px 16px 4px; padding: 10px 12px; border-radius: 10px; flex-shrink: 0;
           background: var(--danger-light, #fee2e2); color: var(--danger, #b91c1c);

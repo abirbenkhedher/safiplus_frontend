@@ -6,8 +6,17 @@ export const getReparations = async (params = {}) => {
 };
 
 // ✅ Alerte retards : liste légère filtrée par le serveur ({ data, total })
-export const getReparationsEnRetard = async (heures = 48) => {
-  const response = await apiClient.get('/reparations/en-retard', { params: { heures } });
+// sansObservation : uniquement les retards pas encore justifiés par une observation (popup de rappel)
+export const getReparationsEnRetard = async (heures = 48, { sansObservation = false } = {}) => {
+  const response = await apiClient.get('/reparations/en-retard', {
+    params: { heures, ...(sansObservation ? { sansObservation: 1 } : {}) },
+  });
+  return response.data;
+};
+
+// ✅ Rappel des retards pour l'utilisateur connecté : { concerne, intervalleMinutes }
+export const getRappelConfig = async () => {
+  const response = await apiClient.get('/reparations/rappel-config');
   return response.data;
 };
 

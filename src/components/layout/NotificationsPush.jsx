@@ -2,17 +2,17 @@ import { useCallback, useEffect, useState } from "react";
 import { FaBell, FaBellSlash, FaMobileAlt } from "react-icons/fa";
 import { useAuth } from "../../context/AuthContext";
 import { getClePublique, enregistrerAbonnement } from "../../api/push";
+import { getRappelConfig } from "../../api/reparations";
 
 // ============================================================
-// ✅ Notifications push des réparations en retard (COMMERCIAL + RÉPARATEUR)
+// ✅ Notifications push des réparations en retard (employés choisis par l'admin dans
+// Paramètres → Atelier ; par défaut tous les commerciaux et réparateurs)
 // Reçues même application fermée, de 9 h à 18 h (envoyées par le serveur).
 // - autorisées   → abonnement synchronisé en silence (rattaché à l'utilisateur connecté)
 // - pas encore   → bandeau « Activer les notifications »
 // - bloquées     → bandeau expliquant comment les débloquer
 // - iPhone       → bandeau « Ajouter à l'écran d'accueil » (obligatoire chez Apple)
 // ============================================================
-const ROLES_CONCERNES = ["COMMERCIAL", "REPARATEUR"];
-
 const supportePush = () =>
   typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
@@ -48,7 +48,17 @@ const abonner = async (cle) => {
 
 const NotificationsPush = () => {
   const { user } = useAuth();
-  const concerne = ROLES_CONCERNES.includes(user?.role);
+  const userId = user?._id;
+  // ✅ Employés choisis par l'admin (Paramètres → Atelier → Rappel des réparations en retard)
+  const [concerne, setConcerne] = useState(false);
+  useEffect(() => {
+    if (!userId) return undefined;
+    let vivant = true;
+    getRappelConfig()
+      .then((r) => { if (vivant) setConcerne(!!r?.data?.concerne); })
+      .catch(() => { if (vivant) setConcerne(false); });
+    return () => { vivant = false; };
+  }, [userId]);
   const [cle, setCle] = useState(null);
   const [etat, setEtat] = useState(() => (supportePush() ? Notification.permission : "non-supporte"));
   const [enCours, setEnCours] = useState(false);
@@ -66,7 +76,7 @@ const NotificationsPush = () => {
       })
       .catch(() => {});
     return () => { vivant = false; };
-  }, [concerne, user?._id]);
+  }, [concerne, userId]);
 
   const activer = useCallback(async () => {
     if (!cle) return;

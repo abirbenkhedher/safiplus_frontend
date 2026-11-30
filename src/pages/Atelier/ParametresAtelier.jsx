@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { FaSlidersH, FaBoxes, FaPercent, FaHistory, FaSave, FaClone, FaFileInvoiceDollar } from "react-icons/fa";
+import { FaSlidersH, FaBoxes, FaPercent, FaHistory, FaSave, FaClone, FaFileInvoiceDollar, FaBell } from "react-icons/fa";
 import { getParametresAtelier, updateParametresAtelier } from "../../api/atelier";
+import { getUsers } from "../../api/users";
 import { getParametresVente } from "../../api/ventes";
 import { useAuth } from "../../context/AuthContext";
 import { Page, PageHeader, Card, Alert, Field, Tabs } from "../../components/atelier/ui";
@@ -11,6 +12,10 @@ const LABELS = {
   modeStock: { desactive: "Désactivé — dépenses et coûts déclarés", simplifie: "Simplifié — entrées / consommations, solde théorique", detaille: "Détaillé — mouvements, transferts, inventaires" },
   methodeValorisation: { CMP: "Coût moyen pondéré (recommandé)", FIFO: "FIFO — premier entré, premier sorti", MANUEL: "Coût manuel" },
 };
+
+const ROLE_LABEL = { ADMIN: "Admin", COMMERCIAL: "Commercial", REPARATEUR: "Réparateur" };
+const RAPPEL_DEFAUT = { actif: true, intervalleMinutes: 5, tous: true, utilisateurs: [] };
+const idDe = (u) => String(u?._id || u);
 
 const Toggle = ({ id, label, hint, checked, disabled, onChange }) => (
   <div className="form-check form-switch mb-3">
@@ -55,10 +60,37 @@ const ParametresAtelier = () => {
   };
   useEffect(() => { load(); }, []);
 
+  // ✅ Employés de la boutique (choix des destinataires du rappel des retards)
+  const [employes, setEmployes] = useState([]);
+  useEffect(() => {
+    if (!canEdit || !hasPermission("users")) return;
+    getUsers()
+      .then((r) => setEmployes((r?.data || []).filter((u) => u.isActive !== false && u.role !== "SUPER_ADMIN"
+        && (!currentBoutique?._id || u.isOwner || (u.boutiques || []).some((b) => idDe(b) === String(currentBoutique._id))))))
+      .catch(() => setEmployes([]));
+  }, [canEdit, currentBoutique?._id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const rappel = { ...RAPPEL_DEFAUT, ...(form?.rappelRetard || {}) };
+  const setRappel = (patch) => setForm((f) => ({ ...f, rappelRetard: { ...RAPPEL_DEFAUT, ...(f.rappelRetard || {}), ...patch } }));
+  const rappelChoisis = (rappel.utilisateurs || []).map(idDe);
+  const toggleEmploye = (id) => setRappel({
+    utilisateurs: rappelChoisis.includes(id) ? rappelChoisis.filter((x) => x !== id) : [...rappelChoisis, id],
+  });
 
   const save = async () => {
     const body = { ...form };
+    // ✅ Rappel des retards : délai entier ≥ 5 min ; au moins un employé si « employés choisis »
+    const delai = Number(rappel.intervalleMinutes);
+    if (!Number.isInteger(delai) || delai < 5 || delai > 1440) {
+      setMsg({ type: "danger", text: "Rappel des retards : le délai doit être un nombre entier de minutes, au minimum 5." });
+      return;
+    }
+    if (rappel.actif && !rappel.tous && rappelChoisis.length === 0) {
+      setMsg({ type: "danger", text: "Rappel des retards : cochez au moins un employé, ou choisissez « Tous les commerciaux et réparateurs »." });
+      return;
+    }
+    body.rappelRetard = { ...rappel, intervalleMinutes: delai, utilisateurs: rappelChoisis };
     if (form.modeStock !== initialMode) {
       const motif = await demander({
         title: "Changer le mode de stock",
@@ -129,7 +161,7 @@ const ParametresAtelier = () => {
           <div className="col-12 col-lg-6">
             <Card title="Bases de calcul et rémunération" icon={<FaPercent />} className="h-100">
               <Toggle id="ttc" label="Les prix de réparation et des articles sont saisis TTC" checked={form.prixTTC} disabled={!canEdit} onChange={(v) => set("prixTTC", v)}
-                hint="Les commissions et marges sont calculées sur le montant HT." />
+                hint="Les commissions et la marge d'un dossier sont calculées sur le montant TTC." />
               <div className="row g-3 mb-3">
                 <Field label="Taux de TVA par défaut (%)" col="col-6" hint="Proposé à la création d'un produit">
                   <input type="number" min="0" max="100" step="0.01" className="form-control-modern" value={form.tauxTVA} disabled={!canEdit} onChange={(e) => set("tauxTVA", e.target.value)} />
@@ -145,6 +177,58 @@ const ParametresAtelier = () => {
               <div className="at-alert at-alert-info mb-0">
                 Montants arrondis au millime. Une commission validée conserve la règle appliquée : une modification ultérieure ne la recalcule jamais.
               </div>
+            </Card>
+          </div>
+          <div className="col-12">
+            <Card title="Rappel des réparations en retard" icon={<FaBell />}>
+              <p className="at-hint" style={{ fontStyle: "normal", marginTop: 0 }}>
+                Popup avec son qui liste les réparations « en cours » depuis plus de 48 h et oblige à écrire une observation.
+                Les mêmes employés reçoivent les notifications quand Safiteck est fermé (de 9 h à 18 h).
+              </p>
+              <Toggle id="rappel-actif" label="Activer le rappel des réparations en retard" checked={rappel.actif} disabled={!canEdit}
+                onChange={(v) => setRappel({ actif: v })} />
+              {rappel.actif && (<>
+                <div className="row g-3 mb-3">
+                  <Field label="Afficher la popup toutes les (minutes)" col="col-12 col-sm-6 col-lg-4" hint="Minimum 5 minutes.">
+                    <input type="number" min="5" max="1440" step="1" className="form-control-modern" disabled={!canEdit}
+                      value={rappel.intervalleMinutes}
+                      onChange={(e) => setRappel({ intervalleMinutes: e.target.value === "" ? "" : Number(e.target.value) })}
+                      onBlur={() => setRappel({ intervalleMinutes: Math.min(1440, Math.max(5, Math.round(Number(rappel.intervalleMinutes) || 5))) })} />
+                  </Field>
+                </div>
+                <label className="form-label">Employés qui reçoivent le rappel</label>
+                <div className="d-flex flex-column gap-2 mb-2">
+                  <div className="form-check">
+                    <input id="rappel-tous" type="radio" name="rappel-qui" className="form-check-input" disabled={!canEdit}
+                      checked={rappel.tous} onChange={() => setRappel({ tous: true })} />
+                    <label htmlFor="rappel-tous" className="form-check-label" style={{ fontSize: 13.5 }}>Tous les commerciaux et réparateurs</label>
+                  </div>
+                  <div className="form-check">
+                    <input id="rappel-choix" type="radio" name="rappel-qui" className="form-check-input" disabled={!canEdit}
+                      checked={!rappel.tous} onChange={() => setRappel({ tous: false })} />
+                    <label htmlFor="rappel-choix" className="form-check-label" style={{ fontSize: 13.5 }}>Seulement les employés choisis</label>
+                  </div>
+                </div>
+                {!rappel.tous && (
+                  employes.length === 0 ? (
+                    <div className="at-muted">Aucun employé à afficher (la permission « Utilisateurs » est nécessaire pour les choisir).</div>
+                  ) : (
+                    <div className="rappel-employes">
+                      {employes.map((u) => (
+                        <div key={u._id} className="form-check">
+                          <input id={`rappel-${u._id}`} type="checkbox" className="form-check-input" disabled={!canEdit}
+                            checked={rappelChoisis.includes(String(u._id))} onChange={() => toggleEmploye(String(u._id))} />
+                          <label htmlFor={`rappel-${u._id}`} className="form-check-label" style={{ fontSize: 13.5 }}>
+                            {`${u.firstName || ""} ${u.lastName || ""}`.trim() || u.username}{" "}
+                            <span className="at-chip">{ROLE_LABEL[u.role] || u.role}</span>
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                )}
+              </>)}
+              <style>{`.rappel-employes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 16px; }`}</style>
             </Card>
           </div>
           </>)}
