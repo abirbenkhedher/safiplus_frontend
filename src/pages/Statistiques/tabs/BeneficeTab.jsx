@@ -17,7 +17,7 @@ import {
 } from "recharts";
 import {
   FaMoneyBillWave, FaTools, FaTruck, FaCoins, FaChartLine, FaPercent,
-  FaFileInvoice, FaCogs, FaUserTie,
+  FaFileInvoice, FaCogs, FaUserTie, FaCheckCircle,
 } from "react-icons/fa";
 
 const fmt = (n) =>
@@ -88,6 +88,32 @@ const BeneficeTab = () => {
     },
   ];
 
+  // ✅ Réparations CLÔTURÉES sur la période (sorties réparées et payées)
+  const cl = data?.cloture;
+  const kpisCloture = [
+    {
+      icon: <FaCheckCircle />, label: "Revenu clôturé HT",
+      value: `${fmt(cl?.revenu)} DT`,
+      variation: cl?.variations?.revenu,
+      subtitle: `${cl?.nb_reparations || 0} réparation(s) clôturée(s) · TTC : ${fmt(cl?.revenu_ttc)} DT`,
+      color: "#0ea5e9", bg: "rgba(14,165,233,0.1)",
+    },
+    {
+      icon: <FaCogs />, label: "Pièces + commissions",
+      value: `${fmt((cl?.cout_pieces || 0) + (cl?.commissions || 0))} DT`,
+      subtitle: `pièces ${fmt(cl?.cout_pieces)} · commissions ${fmt(cl?.commissions)} · dépenses ${fmt(cl?.depenses_total)}`,
+      color: "#f97316", bg: "rgba(249,115,22,0.1)",
+    },
+    {
+      icon: <FaCoins />, label: "Bénéfice clôturé",
+      value: `${fmt(cl?.benefice)} DT`,
+      variation: cl?.variations?.benefice,
+      subtitle: `${cl?.taux_marge_nette || 0} % du revenu clôturé`,
+      color: (cl?.benefice || 0) >= 0 ? "#10b981" : "#ef4444",
+      bg: (cl?.benefice || 0) >= 0 ? "rgba(16,185,129,0.1)" : "rgba(239,68,68,0.1)",
+    },
+  ];
+
   const pieData = data
     ? [
         { name: "Pièces", value: data.cout_pieces },
@@ -105,6 +131,25 @@ const BeneficeTab = () => {
           <KpiCard key={i} {...k} loading={loading} />
         ))}
       </KpiGrid>
+
+      <div className="bn-cloture-head">
+        <h3>✅ Réparations clôturées sur la période</h3>
+        <p>
+          Réparations <strong>sorties réparées et entièrement payées</strong> pendant la période (date de clôture),
+          quelle que soit leur date de réception. Bénéfice clôturé = revenu clôturé − pièces et commissions de ces
+          réparations − dépenses de la période.
+        </p>
+      </div>
+      <KpiGrid cols={3}>
+        {kpisCloture.map((k, i) => (
+          <KpiCard key={i} {...k} loading={loading} />
+        ))}
+      </KpiGrid>
+      <style>{`
+        .bn-cloture-head { margin: 8px 0 12px; }
+        .bn-cloture-head h3 { font-size: 15px; font-weight: 700; margin: 0 0 4px; color: var(--gray-800); }
+        .bn-cloture-head p { font-size: 12.5px; line-height: 1.5; color: var(--gray-600); margin: 0; }
+      `}</style>
 
       {/* Évolution */}
       <div style={{ marginBottom: "24px" }}>

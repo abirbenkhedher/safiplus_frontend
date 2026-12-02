@@ -9,7 +9,7 @@ import {
 } from "recharts";
 import {
   FaMoneyBillWave, FaCogs, FaUserTie, FaChartLine, FaReceipt, FaCoins,
-  FaChevronRight, FaChevronDown, FaFileCsv, FaInfoCircle,
+  FaChevronRight, FaChevronDown, FaFileCsv, FaInfoCircle, FaCheckCircle,
 } from "react-icons/fa";
 
 // ============================================================
@@ -36,7 +36,14 @@ const COLONNES = [
   { key: "depenses_generales", label: "Dép. générales (qp)" },
   { key: "benefice", label: "Bénéfice", signed: true, strong: true },
   { key: "taux_benefice", label: "Taux", suffix: " %", money: false, signed: true },
+  // ✅ Réparations clôturées sur la période (sorties réparées et payées)
+  { key: "nb_cloturees", label: "Nb clôt.", money: false, cloture: true },
+  { key: "ca_cloture", label: "Revenu clôturé HT", cloture: true },
+  { key: "benefice_cloture", label: "Net clôturé", signed: true, strong: true, cloture: true },
 ];
+
+/** Colonnes « clôturé » : fond distinct, séparateur avant la première. */
+const cloCls = (c) => (c.cloture ? (c.key === "nb_cloturees" ? "bf-clo bf-clo-debut" : "bf-clo") : undefined);
 
 const cell = (row, c) => {
   const v = row[c.key];
@@ -84,6 +91,8 @@ const BeneficeFamillesTab = () => {
     { icon: <FaChartLine />, label: "Marge directe", value: t?.marge_directe, sub: `${t?.taux_marge_directe || 0} % du CA`, color: tone(t?.marge_directe) },
     { icon: <FaReceipt />, label: "Dépenses", value: t?.depenses_total, sub: `famille : ${fmt(t?.depenses_directes)} · générales : ${fmt(t?.depenses_generales)}`, color: "#ef4444" },
     { icon: <FaCoins />, label: "Bénéfice net", value: t?.benefice, sub: `${t?.taux_benefice || 0} % du CA`, color: tone(t?.benefice) },
+    { icon: <FaCheckCircle />, label: "Revenu clôturé HT", value: t?.ca_cloture, sub: `${t?.nb_cloturees || 0} réparation(s) clôturée(s)`, color: "#0ea5e9" },
+    { icon: <FaCoins />, label: "Net clôturé", value: t?.benefice_cloture, sub: `${t?.taux_benefice_cloture || 0} % du revenu clôturé`, color: tone(t?.benefice_cloture) },
   ];
 
   const chartData = (data?.familles || []).map((f) => ({
@@ -102,7 +111,7 @@ const BeneficeFamillesTab = () => {
             color={k.color}
             bg={`${k.color}1a`}
             value={loading ? "—" : `${fmt(k.value)} DT`}
-            valueColor={k.label.startsWith("Bénéfice") || k.label.startsWith("Marge") ? k.color : undefined}
+            valueColor={k.label.startsWith("Bénéfice") || k.label.startsWith("Marge") || k.label.startsWith("Net") ? k.color : undefined}
             hint={k.sub}
           />
         ))}
@@ -115,7 +124,9 @@ const BeneficeFamillesTab = () => {
           <strong>Bénéfice</strong> = CA − quote-part des dépenses réparation et diverses
           ({fmt(data?.depenses_a_repartir?.total)} DT), réparties{" "}
           {data?.cle_repartition === "nb_reparations" ? "au nombre de réparations" : "au prorata du CA"} :
-          le total est égal au bénéfice net de l'onglet « Bénéfices ».
+          le total est égal au bénéfice net de l'onglet « Bénéfices ».{" "}
+          <strong>Revenu clôturé / Net clôturé</strong> : même calcul sur les réparations <em>clôturées</em> pendant la
+          période (sorties réparées et payées), quelle que soit leur date de réception.
           {sansCout > 0 && (
             <> ⚠️ {sansCout} pièce(s) sans coût enregistré : coût pièces sous-estimé.</>
           )}
@@ -170,7 +181,7 @@ const BeneficeFamillesTab = () => {
               <thead>
                 <tr>
                   <th className="bf-sticky">Famille / catégorie</th>
-                  {COLONNES.map((c) => <th key={c.key}>{c.label}</th>)}
+                  {COLONNES.map((c) => <th key={c.key} className={cloCls(c)}>{c.label}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -187,12 +198,12 @@ const BeneficeFamillesTab = () => {
                           <strong>{f.famille}</strong>
                           <span className="bf-count">{f.categories.length} cat.</span>
                         </td>
-                        {COLONNES.map((c) => <td key={c.key}>{cell(f, c)}</td>)}
+                        {COLONNES.map((c) => <td key={c.key} className={cloCls(c)}>{cell(f, c)}</td>)}
                       </tr>
                       {open && f.categories.map((c) => (
                         <tr key={`${f.famille}-${c.categorie}`} className="bf-row-cat">
                           <td className="bf-sticky">{c.categorie}</td>
-                          {COLONNES.map((col) => <td key={col.key}>{cell(c, col)}</td>)}
+                          {COLONNES.map((col) => <td key={col.key} className={cloCls(col)}>{cell(c, col)}</td>)}
                         </tr>
                       ))}
                     </React.Fragment>
@@ -202,7 +213,7 @@ const BeneficeFamillesTab = () => {
               <tfoot>
                 <tr>
                   <td className="bf-sticky">Total</td>
-                  {COLONNES.map((c) => <td key={c.key}>{cell(t, c)}</td>)}
+                  {COLONNES.map((c) => <td key={c.key} className={cloCls(c)}>{cell(t, c)}</td>)}
                 </tr>
               </tfoot>
             </table>
@@ -233,6 +244,9 @@ const BeneficeFamillesTab = () => {
         .bf-toggle { border: none; background: transparent; color: var(--gray-500); padding: 0 8px 0 0; cursor: pointer; font-size: 11px; }
         .bf-count { margin-left: 8px; font-size: 10.5px; color: var(--gray-500); font-weight: 600; }
         .bf-table tfoot td { font-weight: 800; border-top: 2px solid var(--gray-200); background: var(--gray-50); }
+        .bf-table th.bf-clo { color: #0284c7; background: rgba(14,165,233,0.08); }
+        .bf-table td.bf-clo { background: rgba(14,165,233,0.04); }
+        .bf-table .bf-clo-debut { border-left: 2px solid rgba(14,165,233,0.35); }
         [data-theme="dark"] .bf-table .bf-sticky { background: #1a1d27; }
         [data-theme="dark"] .bf-table th, [data-theme="dark"] .bf-table th.bf-sticky,
         [data-theme="dark"] .bf-note, [data-theme="dark"] .bf-row-cat td,
