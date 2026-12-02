@@ -17,6 +17,7 @@ export const STATUTS_OCCASION = {
   annule: { label: "Annulé", color: "gray" },
 };
 
+export const getIdentiteOccasion = () => apiClient.get("/ventes-occasion/identite");
 export const getReferentielOccasion = () => apiClient.get("/ventes-occasion/referentiel");
 export const ajouterEtatOccasion = (data) => apiClient.post("/ventes-occasion/etats", data);
 export const getVentesOccasion = (params) => apiClient.get("/ventes-occasion", { params });

@@ -30,7 +30,7 @@ export const imprimerVenteOccasion = (v, boutique = {}) => {
   .note { font-size: 11px; color: #444; margin-top: 12px; }
 </style></head><body>
   <div class="entete">
-    <div><h1>${esc(boutique.nom || "")}</h1>${esc(boutique.adresse || "")}<br>${esc(boutique.telephone || boutique.phone || "")}</div>
+    <div><h1>${esc(boutique.nom || "")}</h1>${esc(boutique.adresse || "")}<br>${esc(boutique.telephone || "")}</div>
     <div style="text-align:right"><h1>${titre}</h1>N° <b>${esc(v.numero)}</b><br>Date : ${d(v.createdAt)}</div>
   </div>
   <div class="bloc"><b>Client :</b> ${esc(v.client?.nom)} ${v.client?.phone ? `— Tél. ${esc(v.client.phone)}` : ""}</div>

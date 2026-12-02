@@ -7,7 +7,7 @@ import {
 } from "react-icons/fa";
 import {
   getVentesOccasion, getVenteOccasion, encaisserVenteOccasion, annulerVenteOccasion, supprimerVenteOccasion,
-  updateVenteOccasion, MODES_OCCASION, STATUTS_OCCASION,
+  updateVenteOccasion, getIdentiteOccasion, MODES_OCCASION, STATUTS_OCCASION,
 } from "../../api/ventesOccasion";
 import { Page, PageHeader, Alert, Tabs, Table, Kpi, IconBtn, FormModal, Field } from "../../components/atelier/ui";
 import VenteOccasionModal from "../../components/venteOccasion/VenteOccasionModal";
@@ -214,6 +214,9 @@ const VentesOccasion = () => {
   const [encaisser, setEncaisser] = useState(null);
   const [annuler, setAnnuler] = useState(null);
   const [fiche, setFiche] = useState(null);
+  // En-tête du bon imprimé : identité de la boutique (Paramètres : nom, adresse, 2 téléphones)
+  const [identite, setIdentite] = useState(null);
+  useEffect(() => { getIdentiteOccasion().then((r) => setIdentite(r.data.data)).catch(() => {}); }, []);
 
   const charger = useCallback(async () => {
     setLoading(true);
@@ -318,7 +321,7 @@ const VentesOccasion = () => {
             <IconBtn title="Remettre l'appareil (vendu)" tone="success" onClick={() => remettre(v)}><FaBoxOpen /></IconBtn>
           )}
           {v.statut !== "annule" && <IconBtn title="Modifier" onClick={() => setEdit(v)}><FaEdit /></IconBtn>}
-          <IconBtn title="Imprimer" onClick={() => imprimerVenteOccasion(v, currentBoutique || {})}><FaPrint /></IconBtn>
+          <IconBtn title="Imprimer" onClick={() => imprimerVenteOccasion(v, identite || currentBoutique || {})}><FaPrint /></IconBtn>
           {v.statut !== "annule" && <IconBtn title="Annuler" tone="danger" onClick={() => setAnnuler(v)}><FaBan /></IconBtn>}
           {isAdmin() && !(v.paiements || []).length && <IconBtn title="Supprimer" tone="danger" onClick={() => supprimer(v)}><FaTrash /></IconBtn>}
         </div>

@@ -171,7 +171,8 @@ const ParametresAtelier = () => {
                   ["raisonSociale", "Nom affiché (raison sociale)", "col-12 col-md-6"],
                   ["adresse", "Adresse", "col-12 col-md-6"],
                   ["telephone", "Téléphone", "col-6 col-md-3"],
-                  ["email", "Email", "col-6 col-md-3"],
+                  ["telephone2", "Téléphone 2", "col-6 col-md-3"],
+                  ["email", "Email", "col-12 col-md-6"],
                 ].map(([k, label, col]) => (
                   <Field key={k} label={label} col={col}>
                     <input className="form-control-modern" value={form.commerce?.[k] ?? ""} disabled={!canEdit}
