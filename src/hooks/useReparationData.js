@@ -198,6 +198,19 @@ export const useReparationData = () => {
     }
   }, [updateCache]);
 
+  const reloadPannes = useCallback(async () => {
+    try {
+      const res = await getPannes();
+      const fresh = sortByOrdreOnly(res);
+      setData((prev) => ({ ...prev, pannes: fresh }));
+      updateCache({ pannes: fresh });
+      return fresh;
+    } catch (err) {
+      console.error('Erreur reloadPannes:', err);
+      return [];
+    }
+  }, [updateCache]);
+
   const reloadMarques = useCallback(async () => {
     try {
       const res = await getMarques();
@@ -246,5 +259,6 @@ export const useReparationData = () => {
     reloadMarques,
     reloadObjets,
     reloadZones,
+    reloadPannes,
   };
 };

@@ -148,7 +148,7 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
         }}><FaBan /> Annuler</button>
       )}
       {doc.type === "TICKET" && (
-        <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => imprimerTicket(doc, { params })}><FaPrint /> Ticket 80 mm</button>
+        <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => imprimerTicket(doc, { params })}><FaPrint /> Ticket</button>
       )}
       {doc.type === "AVOIR" && s === "valide" && canPay && (
         <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => setRembourser(true)}><FaMoneyBillWave /> Rembourser le client</button>

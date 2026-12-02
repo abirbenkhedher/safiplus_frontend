@@ -9,50 +9,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const m3 = (v) => Number(v || 0).toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const d = (v) => (v ? new Date(v).toLocaleDateString("fr-FR") : "");
 
-/** Ticket de caisse 80 mm (imprimante thermique). */
-export const imprimerTicket = (doc, { params = {}, recu = null, rendu = null } = {}) => {
-  const v = doc.vendeurSnapshot?.raisonSociale || doc.vendeurSnapshot?.boutique ? doc.vendeurSnapshot : (params.commerce || {});
-  const c = doc.clientSnapshot || doc.client || {};
-  const lignes = (doc.lignes || []).map((l) => {
-    const x = calcLigne(l, doc.prixSaisis);
-    return `<tr><td colspan="2">${esc(l.designation)}</td></tr>
-      <tr><td>${esc(l.quantite)} × ${m3(l.prixUnitaire)}${l.remisePct ? ` −${esc(l.remisePct)}%` : ""}</td><td class="r">${m3(x.ttc)}</td></tr>`;
-  }).join("");
-  const regl = (doc.reglements || []).filter((r) => r.statut !== "annule")
-    .map((r) => `<tr><td>${esc(modeLabel(r.mode))}</td><td class="r">${m3(r.montantFacture ?? r.montant)}</td></tr>`).join("");
-  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"/><title>${esc(doc.numero || "Ticket")}</title>
-<style>
-  @page { size: 80mm auto; margin: 3mm; }
-  body { font-family: "Courier New", monospace; font-size: 12px; width: 72mm; margin: 0 auto; color: #000; }
-  .c { text-align: center; } .r { text-align: right; white-space: nowrap; }
-  table { width: 100%; border-collapse: collapse; } td { padding: 1px 0; vertical-align: top; }
-  hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
-  .big td { font-size: 15px; font-weight: bold; }
-</style></head><body>
-<div class="c"><b style="font-size:14px">${esc(v.raisonSociale || v.boutique || "")}</b><br/>
-${v.adresse ? `${esc(v.adresse)}<br/>` : ""}${v.telephone ? `Tél ${esc(v.telephone)}<br/>` : ""}${v.matriculeFiscal ? `MF ${esc(v.matriculeFiscal)}` : ""}</div>
-<hr/>
-<div>Ticket <b>${esc(doc.numero || "")}</b><br/>${doc.date ? new Date(doc.date).toLocaleString("fr-FR") : ""}${c.nom && !/comptoir/i.test(c.nom) ? `<br/>Client : ${esc(c.nom)}` : ""}</div>
-<hr/>
-<table>${lignes}</table>
-<hr/>
-<table>
-  <tr><td>Total HT</td><td class="r">${m3(doc.totalHT)}</td></tr>
-  <tr><td>TVA</td><td class="r">${m3(doc.totalTVA)}</td></tr>
-  <tr class="big"><td>TOTAL TTC</td><td class="r">${m3(doc.netAPayer)}</td></tr>
-</table>
-${regl ? `<hr/><table>${regl}${recu !== null ? `<tr><td>Reçu</td><td class="r">${m3(recu)}</td></tr>` : ""}${rendu ? `<tr><td>Rendu</td><td class="r">${m3(rendu)}</td></tr>` : ""}</table>` : ""}
-${doc.paiement?.reste > 0 ? `<div>Reste à payer : <b>${m3(doc.paiement.reste)}</b></div>` : ""}
-<hr/><div class="c">${esc(v.piedPage || "Merci de votre visite")}</div>
-<script>window.onload = function () { window.print(); };</script>
-</body></html>`;
-  const w = window.open("", "_blank", "width=420,height=640");
-  if (!w) return false;
-  w.document.open();
-  w.document.write(html);
-  w.document.close();
-  return true;
-};
+/** Ticket de caisse (58 / 80 mm, PC ou RawBT) : selon le réglage du poste — voir imprimanteTicket.js */
+export { imprimerTicketPoste as imprimerTicket } from "./imprimanteTicket";
 
 export const imprimerDocument = (doc, params = {}) => {
   const v = doc.statut === "brouillon" || !doc.vendeurSnapshot?.raisonSociale

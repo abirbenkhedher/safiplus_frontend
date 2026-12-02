@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { FaCashRegister, FaTrash, FaPlus, FaMinus, FaPrint, FaCheckCircle, FaReceipt, FaCoins, FaPen, FaUndo, FaWallet, FaLockOpen, FaSlidersH } from "react-icons/fa";
+import { createPortal } from "react-dom";
+import { FaCashRegister, FaTrash, FaPlus, FaMinus, FaPrint, FaCheckCircle, FaReceipt, FaCoins, FaPen, FaUndo, FaWallet, FaLockOpen, FaSlidersH, FaExpand, FaCompress, FaBars, FaKeyboard } from "react-icons/fa";
 import { Link } from "react-router-dom";
 import {
   getArticlesComptoir, getFavorisComptoir, venteComptoir, getComptoirJour, getParametresVente, nouvelleCleVente, MODES_REGLEMENT, MODE_CREDIT, modeLabel, getSolde,
@@ -18,15 +19,31 @@ import { ClientPicker } from "../../components/commercial/commun";
 import { calcLigne, calcTotaux, baseCommerce, prixVersBase } from "../../components/commercial/calculs";
 import { imprimerTicket, imprimerDocument } from "../../components/commercial/imprimer";
 import { ScanButton } from "../../components/common/ScanCode";
+import { ChampNum } from "../../components/commercial/PaveNumerique";
+import ImprimantePosteModal from "../../components/commercial/ImprimantePosteModal";
+import { lireReglagesPoste, ouvrirTiroirPoste } from "../../components/commercial/imprimanteTicket";
+import "../../styles/caisse-tactile.css";
+import { raccourcisDe, useRaccourcis, libelleTouche, fenetreOuverte } from "../../utils/raccourcis";
 
 // ============================================================
 // ✅ Vente comptoir : panier → encaissement → ticket
 // Le ticket est validé (sortie de stock au coût CMP/FIFO) et encaissé
 // en une seule opération. Sans client : « Client comptoir ».
+// Mode caisse tactile : plein écran, grosses touches, pavé numérique,
+// pas de clavier système qui s'ouvre tout seul (la douchette marche toujours).
 // ============================================================
 const r3 = (v) => Math.round((Number(v) || 0) * 1000) / 1000;
 const AUTO_PRINT_KEY = "comptoirImpressionAuto";
 const lireAutoPrint = () => { try { return localStorage.getItem(AUTO_PRINT_KEY) !== "0"; } catch { return true; } };
+// Mode tactile : choix mémorisé sur CE poste ; par défaut, actif sur un écran tactile assez large (caisse, tablette)
+const TACTILE_KEY = "comptoirModeTactile";
+const lireTactile = () => {
+  try {
+    const v = localStorage.getItem(TACTILE_KEY);
+    if (v === "1" || v === "0") return v === "1";
+  } catch { /* ignoré */ }
+  try { return window.matchMedia("(any-pointer: coarse)").matches && window.innerWidth >= 768; } catch { return false; }
+};
 
 const Comptoir = () => {
   const { hasPermission } = useAuth();
@@ -35,6 +52,9 @@ const Comptoir = () => {
   const [params, setParams] = useState(null);
   const [search, setSearch] = useState("");
   const [resultats, setResultats] = useState([]);
+  const [surligne, setSurligne] = useState(-1); // article surligné au clavier (-1 = aucun)
+  // Nouvelle liste d'articles trouvés : aucun article surligné
+  const majResultats = (l) => { setResultats(l); setSurligne(-1); };
   const [panier, setPanier] = useState([]);
   const [client, setClient] = useState(null);
   const [mixte, setMixte] = useState(false);
@@ -53,6 +73,37 @@ const Comptoir = () => {
   const [creation, setCreation] = useState(null);    // { code, referentiels } : nouveau produit
   const [retour, setRetour] = useState(false);
   const [credit, setCredit] = useState(0);           // crédit du client choisi (avoirs, avances)
+  const [tactile, setTactile] = useState(lireTactile);
+  const [imprimante, setImprimante] = useState(false);       // réglage de l'imprimante de ce poste
+  const [poste, setPoste] = useState(lireReglagesPoste);
+  const [clavier, setClavier] = useState(false);     // tactile : clavier système demandé pour chercher par nom
+  const changerTactile = (v) => {
+    setTactile(v); setClavier(false);
+    try { localStorage.setItem(TACTILE_KEY, v ? "1" : "0"); } catch { /* ignoré */ }
+    try {
+      if (v && !document.fullscreenElement) document.documentElement.requestFullscreen?.()?.catch?.(() => {});
+      if (!v && document.fullscreenElement) document.exitFullscreen?.()?.catch?.(() => {});
+    } catch { /* plein écran refusé : la caisse couvre quand même la page */ }
+  };
+  // Le menu de l'application s'ouvre en tiroir par-dessus la caisse (voir Layout + caisse-tactile.css) ;
+  // en quittant la caisse (autre page, ou fin du mode), le tiroir se referme
+  useEffect(() => {
+    if (!tactile) return undefined;
+    document.body.classList.add("mode-caisse");
+    return () => {
+      document.body.classList.remove("mode-caisse");
+      window.dispatchEvent(new Event("caisse:fermer-menu"));
+    };
+  }, [tactile]);
+  // Remet le curseur dans la recherche (douchette) sans ouvrir le clavier système en mode tactile
+  const focusRecherche = () => {
+    if (tactile) { setClavier(false); searchRef.current?.blur(); }
+    setTimeout(() => searchRef.current?.focus({ preventScroll: true }), 0);
+  };
+  const ouvrirClavier = () => {
+    setClavier(true);
+    setTimeout(() => { const el = searchRef.current; if (el) { el.blur(); el.focus(); } }, 0);
+  };
 
   const prixSaisis = baseCommerce(params);
   const prixDe = (a) => prixVersBase(a.prix, params, prixSaisis, a.tauxTVA ?? params?.tauxTVA ?? 19);
@@ -100,7 +151,7 @@ const Comptoir = () => {
   const terme = search.trim();
   useEffect(() => {
     if (terme.length < 1) return undefined;
-    const t = setTimeout(() => getArticlesComptoir(terme).then((r) => setResultats(r.data.data || [])).catch(() => setResultats([])), 200);
+    const t = setTimeout(() => getArticlesComptoir(terme).then((r) => majResultats(r.data.data || [])).catch(() => majResultats([])), 200);
     return () => clearTimeout(t);
   }, [terme]);
   const visibles = terme ? resultats : [];
@@ -122,8 +173,8 @@ const Comptoir = () => {
       return [...p, { type: "article", stock: a._id, designation: a.designation, code: a.code, dispo: a.quantite, quantite: 1, prixUnitaire: prixDe(a), remisePct: 0, tauxTVA: a.tauxTVA ?? tva }];
     });
     setSearch("");
-    setResultats([]);
-    searchRef.current?.focus();
+    majResultats([]);
+    focusRecherche();
   };
   const ajouterLibre = () => setPanier((p) => [...p, { type: "libre", designation: "", quantite: 1, prixUnitaire: 0, remisePct: 0, tauxTVA: tva }]);
   const setLigne = (i, patch) => setPanier((p) => p.map((l, j) => (j === i ? { ...l, ...patch } : l)));
@@ -138,12 +189,20 @@ const Comptoir = () => {
       const exact = list.find((a) => a.code && a.code.toLowerCase() === c.toLowerCase());
       if (exact || list.length === 1) ajouter(exact || list[0]);
       else if (!list.length) { setSearch(c); setInconnu(c); } // ✅ code inconnu : proposer de créer le produit
-      else { setSearch(c); setResultats(list); }
+      else { setSearch(c); majResultats(list); }
     } catch (err) { setMsg({ text: errMsg(err) }); }
   };
+  // ✅ Clavier : ↓ ↑ parcourent les articles trouvés, Entrée ajoute l'article surligné.
+  //    Sans flèche (surligne = -1) : Entrée = recherche du code exact (douchette), comme avant.
   const onSearchKey = (e) => {
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && visibles.length) {
+      e.preventDefault();
+      setSurligne((i) => (e.key === "ArrowDown" ? Math.min(i + 1, visibles.length - 1) : Math.max(i - 1, 0)));
+      return;
+    }
     if (e.key !== "Enter" || !terme) return;
     e.preventDefault();
+    if (surligne >= 0 && visibles[surligne]) { ajouter(visibles[surligne]); return; }
     chercherCode(terme);
   };
 
@@ -165,7 +224,7 @@ const Comptoir = () => {
     setPanier([]); setClient(null); setRecu(""); setMixte(false); setMode("ESPECES"); setInconnu(null);
     setPaiements([{ mode: "ESPECES", montant: "" }, { mode: "CARTE", montant: "" }]);
     setCle(nouvelleCleVente());
-    searchRef.current?.focus();
+    focusRecherche();
   };
 
   const encaisser = async () => {
@@ -193,7 +252,9 @@ const Comptoir = () => {
       const r = await venteComptoir(body, cle);
       const d = r.data.data;
       setDerniere(d);
-      if (autoPrint) imprimerTicket(d.ticket, { params, recu: d.recu, rendu: d.rendu });
+      // Tiroir-caisse (Android/RawBT) : ouvert avec le ticket, ou seul si le ticket n'est pas imprimé
+      if (autoPrint) imprimerTicket(d.ticket, { params, recu: d.recu, rendu: d.rendu, ouvrirTiroir: true });
+      else ouvrirTiroirPoste();
       reinitialiser();
       loadJour();
     } catch (e) { setMsg({ text: errMsg(e) }); }
@@ -202,12 +263,71 @@ const Comptoir = () => {
 
   const toggleAutoPrint = (v) => { setAutoPrint(v); try { localStorage.setItem(AUTO_PRINT_KEY, v ? "1" : "0"); } catch { /* ignoré */ } };
 
-  return (
+  // ✅ Raccourcis clavier (Paramètres > Raccourcis clavier > Vente comptoir)
+  //    Inactifs quand une fenêtre est ouverte (retour client, pavé numérique…) : elle garde ses touches (Échap…)
+  const touches = raccourcisDe(params, "comptoir");
+  const libre = () => !lectureSeule && !fenetreOuverte();
+  const derniereLigne = (fn) => { if (!panier.length) return false; const i = panier.length - 1; fn(i, panier[i]); return undefined; };
+  const modesSimples = modes.filter(([v]) => !["AUTRE", "TRAITE"].includes(v)).map(([v]) => v);
+  useRaccourcis(touches, {
+    encaisser: () => { if (!libre()) return false; if (!busy && panier.length) encaisser(); return undefined; },
+    article: () => { if (!libre()) return false; focusRecherche(); return undefined; },
+    client: () => {
+      if (!libre()) return false;
+      if (client) { setClient(null); setCredit(0); if (mode === "AVOIR") setMode("ESPECES"); }
+      setTimeout(() => document.querySelector('[data-c="client"] input')?.focus(), 0);
+      return undefined;
+    },
+    modePaiement: () => {
+      if (!libre() || mixte) return false;
+      const i = modesSimples.indexOf(mode);
+      setMode(modesSimples[(i + 1) % modesSimples.length] || "ESPECES");
+      return undefined;
+    },
+    retour: () => { if (!libre()) return false; setRetour(true); return undefined; },
+    supprimerLigne: () => (libre() ? derniereLigne(() => setPanier((p) => p.slice(0, -1))) : false),
+    reimprimer: () => {
+      if (!libre() || !derniere) return false;
+      imprimerTicket(derniere.ticket, { params, recu: derniere.recu, rendu: derniere.rendu });
+      return undefined;
+    },
+    quantitePlus: () => (libre() ? derniereLigne((i, l) => setLigne(i, { quantite: Number(l.quantite) + 1 })) : false),
+    quantiteMoins: () => (libre() ? derniereLigne((i, l) => setLigne(i, { quantite: Math.max(1, Number(l.quantite) - 1) })) : false),
+    annuler: () => {
+      if (!libre()) return false;
+      if (search) { setSearch(""); majResultats([]); return undefined; }
+      if (inconnu) { setInconnu(null); return undefined; }
+      if (derniere) { setDerniere(null); return undefined; }
+      return false;
+    },
+  });
+  const aideClavier = [["encaisser", "Encaisser"], ["article", "Article"], ["client", "Client"], ["modePaiement", "Mode de paiement"], ["retour", "Retour"], ["supprimerLigne", "Suppr. ligne"], ["reimprimer", "Réimprimer"], ["quantitePlus", "Qté +"], ["quantiteMoins", "Qté −"]]
+    .filter(([a]) => touches[a]);
+
+  const contenu = (
     <Page>
       <PageHeader icon={<FaCashRegister />} title="Vente comptoir" subtitle="Ajoutez les articles, encaissez : le stock et la caisse se mettent à jour tout seuls">
+        {tactile && (
+          <button type="button" className="btn-modern btn-modern-outline" title="Ouvrir le menu de l'application"
+            onClick={() => window.dispatchEvent(new Event("caisse:ouvrir-menu"))}><FaBars /> Menu</button>
+        )}
         {!lectureSeule && <button type="button" className="btn-modern btn-modern-outline" onClick={() => setRetour(true)}><FaUndo /> Retour client</button>}
+        <button type="button" className="btn-modern btn-modern-outline" onClick={() => setImprimante(true)}
+          title="Imprimante de tickets de ce poste : largeur 58 / 80 mm, Windows ou Android, tiroir-caisse, guide d'installation">
+          <FaPrint /> Imprimante {poste.largeur} mm
+        </button>
+        <button type="button" className={`btn-modern ${tactile ? "btn-modern-primary" : "btn-modern-outline"}`} onClick={() => changerTactile(!tactile)}
+          title={tactile ? "Revenir à l'affichage normal (menu, en-tête)" : "Plein écran, grosses touches et pavé numérique pour une caisse tactile"}>
+          {tactile ? <><FaCompress /> Quitter le mode caisse</> : <><FaExpand /> Mode caisse tactile</>}
+        </button>
       </PageHeader>
       <Alert msg={msg?.text} type={msg?.type || "danger"} onClose={() => setMsg(null)} />
+      {!tactile && !lectureSeule && aideClavier.length > 0 && (
+        <div className="doc-raccourcis" aria-label="Raccourcis clavier">
+          <FaKeyboard />
+          {aideClavier.map(([a, l]) => <span key={a}><kbd>{libelleTouche(touches[a])}</kbd> {l}</span>)}
+        </div>
+      )}
       {lectureSeule && <Alert type="warning" msg="Vue « Toutes les boutiques » : choisissez une boutique pour vendre." />}
       {!lectureSeule && caisse === null && (
         <div className={`at-alert ${params?.commerce?.caisseObligatoire ? "at-alert-danger" : "at-alert-warning"} mb-3`} role="status">
@@ -219,21 +339,21 @@ const Comptoir = () => {
           {peutCaisse ? (
             <span className="d-flex align-items-center gap-2 flex-wrap">
               <label htmlFor="fond-caisse" className="at-muted" style={{ fontSize: 13 }}>Fond de caisse</label>
-              <input id="fond-caisse" type="number" min="0" step="0.001" className="form-control-modern" style={{ width: 110, height: 34 }}
-                placeholder={String(caisseInfo.fondPropose)} value={fond} onChange={(e) => setFond(e.target.value)} />
+              <ChampNum id="fond-caisse" tactile={tactile} label="Fond de caisse" min="0" style={tactile ? { width: 130 } : { width: 110, height: 34 }}
+                placeholder={String(caisseInfo.fondPropose)} value={fond} onChange={setFond} />
               <button type="button" className="btn-modern btn-modern-primary btn-sm" disabled={busy} onClick={ouvrirLaCaisse}><FaLockOpen /> Ouvrir la caisse</button>
             </span>
           ) : <span className="at-muted" style={{ fontSize: 13 }}>Demandez au responsable d'ouvrir la caisse.</span>}
         </div>
       )}
-      {!lectureSeule && favoris && jour && (
+      {!lectureSeule && !tactile && favoris && jour && (
         <BienDemarrer
           produits={favoris.length}
           ventes={favoris.some((a) => a.vendu) || Number(jour.totaux?.nombre) > 0}
           caisseFermee={caisseInfo.dejaFermee}
           avecCaisse={peutCaisse}
           onProduit={peutCreer ? () => creerProduit("") : null}
-          onVente={() => searchRef.current?.focus()}
+          onVente={focusRecherche}
         />
       )}
       {caisse && <div className="at-muted mb-2">Caisse <b>{caisse.numero}</b> ouverte · espèces théoriques {tnd(caisse.theorique)}</div>}
@@ -258,14 +378,21 @@ const Comptoir = () => {
           <Card title="Panier" icon={<FaReceipt />}>
             <div className="at-picker mb-3">
               <div className="scan-group">
-                <input ref={searchRef} autoFocus className="form-control-modern" placeholder="Scanner ou écrire le code, ou chercher par nom…"
+                {/* Tactile : le curseur reste ici pour la douchette, mais le clavier système
+                    ne s'ouvre que si l'on touche le champ (pour chercher par nom) */}
+                <input ref={searchRef} autoFocus className="form-control-modern"
+                  placeholder={tactile ? "Scannez, ou touchez ici pour écrire un code / un nom" : "Scanner ou écrire le code, ou chercher par nom…"}
+                  inputMode={tactile && !clavier ? "none" : "search"} enterKeyHint="search"
+                  onClick={() => { if (tactile && !clavier) ouvrirClavier(); }} onBlur={() => setClavier(false)}
                   value={search} disabled={lectureSeule} onChange={(e) => setSearch(e.target.value)} onKeyDown={onSearchKey} />
                 <ScanButton disabled={lectureSeule} onScan={chercherCode} />
               </div>
               {visibles.length > 0 && (
                 <div className="at-picker-list">
-                  {visibles.map((a) => (
-                    <div key={a._id} role="button" className="at-picker-item" onClick={() => ajouter(a)}>
+                  {visibles.map((a, i) => (
+                    <div key={a._id} role="button" className={`at-picker-item ${i === surligne ? "at-picker-item-actif" : ""}`}
+                      ref={i === surligne ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}
+                      onMouseEnter={() => setSurligne(i)} onClick={() => ajouter(a)}>
                       <b>{a.designation}</b>{a.code ? ` · ${a.code}` : ""} — {tnd(prixDe(a))}
                       <span className="at-muted"> (stock {a.quantite})</span>
                     </div>
@@ -282,6 +409,44 @@ const Comptoir = () => {
                 </span>
               </div>
             )}
+            {panier.length === 0 && favoris?.length > 0 && <div className="at-muted mb-2">Touchez un produit ci-dessous, ou scannez / recherchez un article.</div>}
+            {panier.map((l, i) => {
+              const total = calcLigne(l, prixSaisis).ttc;
+              const depasse = l.type === "article" && Number(l.quantite) > Number(l.dispo);
+              return (
+                <div key={i} className={tactile ? "comptoir-ligne" : "at-line"}
+                  style={tactile ? undefined : { gridTemplateColumns: "minmax(120px, 1fr) auto 86px 64px 96px 32px", alignItems: "center" }}>
+                  <div className="cl-nom">
+                    {l.type === "libre"
+                      ? <input className="form-control-modern" placeholder="Désignation (service…)" value={l.designation} onChange={(e) => setLigne(i, { designation: e.target.value })} />
+                      : <><b>{l.designation}</b>{l.code ? <span className="at-muted"> · {l.code}</span> : null}{depasse && <div style={{ color: "#ef4444", fontSize: 12 }}>Stock disponible : {l.dispo}</div>}</>}
+                  </div>
+                  <div className="cl-qte d-flex align-items-center gap-1">
+                    <IconBtn title="Moins" onClick={() => setLigne(i, { quantite: Math.max(1, Number(l.quantite) - 1) })}><FaMinus /></IconBtn>
+                    <ChampNum tactile={tactile} decimales={false} min="1" label={`Quantité : ${l.designation || "ligne libre"}`} style={{ width: 56, textAlign: "center" }}
+                      value={l.quantite} onChange={(v) => setLigne(i, { quantite: tactile && (v === "" || Number(v) < 1) ? 1 : v })} />
+                    <IconBtn title="Plus" onClick={() => setLigne(i, { quantite: Number(l.quantite) + 1 })}><FaPlus /></IconBtn>
+                  </div>
+                  <div className="cl-prix">
+                    {tactile && <div className="at-muted" style={{ fontSize: 11 }}>Prix {prixSaisis}</div>}
+                    <ChampNum tactile={tactile} min="0" label={`Prix unitaire ${prixSaisis}`} value={l.prixUnitaire} onChange={(v) => setLigne(i, { prixUnitaire: tactile && v === "" ? 0 : v })} />
+                  </div>
+                  <div className="cl-remise">
+                    {tactile && <div className="at-muted" style={{ fontSize: 11 }}>Remise %</div>}
+                    <ChampNum tactile={tactile} decimales={false} min="0" max="100" label="Remise %" placeholder="%" value={l.remisePct}
+                      onChange={(v) => setLigne(i, { remisePct: tactile ? Math.min(100, Number(v) || 0) : v })} />
+                  </div>
+                  <div className="cl-total at-num" style={{ textAlign: "right", fontWeight: 600 }}>{tnd(total)}</div>
+                  <div className="cl-suppr"><IconBtn title="Retirer" tone="danger" onClick={() => setPanier((p) => p.filter((_, j) => j !== i))}><FaTrash /></IconBtn></div>
+                </div>
+              );
+            })}
+            <div className="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
+              <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={ajouterLibre} disabled={lectureSeule}><FaPen /> Ligne libre (service)</button>
+              <span className="at-muted">Prix saisis {prixSaisis} · HT {tnd(tot.ht)} · TVA {tnd(tot.tva)}</span>
+            </div>
+            {/* Tuiles produits sous les lignes du panier */}
+            <div className="mt-3">
             {!terme && !lectureSeule && favoris && peutConfigGrille && (
               <div className="d-flex justify-content-between align-items-center mb-2" style={{ fontSize: 12 }}>
                 <span className="at-muted">{grillePerso ? "Produits choisis" : "Produits les plus vendus"}</span>
@@ -306,47 +471,20 @@ const Comptoir = () => {
                 {peutCreer ? <button type="button" className="at-link" onClick={() => creerProduit("")}>Ajouter un produit</button> : <Link to="/stock">Voir les produits</Link>}
               </div>
             )}
-            {panier.length === 0 && favoris?.length > 0 && <div className="at-muted mb-2">Touchez un produit, ou scannez / recherchez un article.</div>}
-            {panier.map((l, i) => {
-              const total = calcLigne(l, prixSaisis).ttc;
-              const depasse = l.type === "article" && Number(l.quantite) > Number(l.dispo);
-              return (
-                <div key={i} className="at-line" style={{ gridTemplateColumns: "minmax(120px, 1fr) auto 86px 64px 96px 32px", alignItems: "center" }}>
-                  <div>
-                    {l.type === "libre"
-                      ? <input className="form-control-modern" placeholder="Désignation (service…)" value={l.designation} onChange={(e) => setLigne(i, { designation: e.target.value })} />
-                      : <><b>{l.designation}</b>{l.code ? <span className="at-muted"> · {l.code}</span> : null}{depasse && <div style={{ color: "#ef4444", fontSize: 12 }}>Stock disponible : {l.dispo}</div>}</>}
-                  </div>
-                  <div className="d-flex align-items-center gap-1">
-                    <IconBtn title="Moins" onClick={() => setLigne(i, { quantite: Math.max(1, Number(l.quantite) - 1) })}><FaMinus /></IconBtn>
-                    <input type="number" min="1" step="1" className="form-control-modern" style={{ width: 56, textAlign: "center" }} aria-label="Quantité"
-                      value={l.quantite} onChange={(e) => setLigne(i, { quantite: e.target.value })} />
-                    <IconBtn title="Plus" onClick={() => setLigne(i, { quantite: Number(l.quantite) + 1 })}><FaPlus /></IconBtn>
-                  </div>
-                  <div><input type="number" min="0" step="0.001" className="form-control-modern" aria-label={`Prix ${prixSaisis}`} title={`Prix unitaire ${prixSaisis}`} value={l.prixUnitaire} onChange={(e) => setLigne(i, { prixUnitaire: e.target.value })} /></div>
-                  <div><input type="number" min="0" max="100" step="1" className="form-control-modern" aria-label="Remise %" title="Remise %" placeholder="%" value={l.remisePct} onChange={(e) => setLigne(i, { remisePct: e.target.value })} /></div>
-                  <div className="at-num" style={{ textAlign: "right", fontWeight: 600 }}>{tnd(total)}</div>
-                  <div><IconBtn title="Retirer" tone="danger" onClick={() => setPanier((p) => p.filter((_, j) => j !== i))}><FaTrash /></IconBtn></div>
-                </div>
-              );
-            })}
-            <div className="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
-              <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={ajouterLibre} disabled={lectureSeule}><FaPen /> Ligne libre (service)</button>
-              <span className="at-muted">Prix saisis {prixSaisis} · HT {tnd(tot.ht)} · TVA {tnd(tot.tva)}</span>
             </div>
           </Card>
         </div>
 
         <div className="col-12 col-lg-5">
-          <Card title="Encaissement" icon={<FaCoins />}>
+          <Card title="Encaissement" icon={<FaCoins />} className="comptoir-encaissement">
             <div className="mb-3">
               <label className="form-label">Client (facultatif — obligatoire pour une vente à crédit)</label>
-              <ClientPicker value={client?.id} label={client?.label} onChange={(id, label) => {
+              <div data-c="client"><ClientPicker value={client?.id} label={client?.label} onChange={(id, label) => {
                 setClient(id ? { id, label } : null);
                 if (id === client?.id) return; // simple modification de la fiche : on garde crédit et mode
                 setCredit(0);
                 if (mode === "AVOIR") setMode("ESPECES");
-              }} />
+              }} /></div>
               {creditClient > 0 && (
                 <div className="at-muted mt-1" style={{ fontSize: 13 }}>
                   <FaWallet /> Crédit disponible : <b>{tnd(creditClient)}</b>{" "}
@@ -365,16 +503,17 @@ const Comptoir = () => {
             </div>
             {!mixte ? (
               <>
-                <div className="d-flex flex-wrap gap-2 mb-3">
+                <div className="comptoir-modes d-flex flex-wrap gap-2 mb-3">
                   {modes.filter(([v]) => !["AUTRE", "TRAITE"].includes(v)).map(([v, l]) => (
                     <button key={v} type="button" className={`btn-modern btn-sm ${mode === v ? "btn-modern-primary" : "btn-modern-outline"}`} onClick={() => setMode(v)}>{l}</button>
                   ))}
                 </div>
                 <label className="form-label">{mode === "ESPECES" ? "Montant reçu" : mode === "AVOIR" ? `Montant pris sur le crédit (max ${tnd(creditClient)})` : "Montant payé"}</label>
-                <input type="number" min="0" step="0.001" className="form-control-modern mb-2" placeholder={client ? "Montant obligatoire" : String(tot.net)}
-                  value={recu} onChange={(e) => setRecu(e.target.value)} />
+                <ChampNum tactile={tactile} min="0" className="form-control-modern mb-2" label={mode === "ESPECES" ? "Montant reçu" : "Montant payé"}
+                  style={tactile ? { fontSize: 20, fontWeight: 700 } : undefined}
+                  placeholder={client ? "Montant obligatoire" : String(tot.net)} value={recu} onChange={setRecu} />
                 {mode === "ESPECES" && (
-                  <div className="d-flex flex-wrap gap-2 mb-2">
+                  <div className="comptoir-billets d-flex flex-wrap gap-2 mb-2">
                     {[5, 10, 20, 50].map((b) => (
                       <button key={b} type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => setRecu(String(r3(Number(recu || 0) + b)))}>+{b}</button>
                     ))}
@@ -388,8 +527,8 @@ const Comptoir = () => {
                   <select className="form-control-modern" value={p.mode} onChange={(e) => setPaiements((ps) => ps.map((x, j) => (j === i ? { ...x, mode: e.target.value } : x)))}>
                     {modes.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select>
-                  <input type="number" min="0" step="0.001" className="form-control-modern" placeholder="Montant" value={p.montant}
-                    onChange={(e) => setPaiements((ps) => ps.map((x, j) => (j === i ? { ...x, montant: e.target.value } : x)))} />
+                  <ChampNum tactile={tactile} min="0" label={`Montant ${modeLabel(p.mode)}`} placeholder="Montant" value={p.montant}
+                    onChange={(v) => setPaiements((ps) => ps.map((x, j) => (j === i ? { ...x, montant: v } : x)))} />
                 </div>
               ))
             )}
@@ -400,10 +539,13 @@ const Comptoir = () => {
             {rendu > 0 && <div className="d-flex justify-content-between" style={{ fontSize: 18, color: "#10b981" }}><span>À rendre</span><b>{tnd(rendu)}</b></div>}
             {manque > 0 && <div className="d-flex justify-content-between" style={{ color: "#ef4444" }}><span>{client ? "Reste à crédit" : "Manque"}</span><b>{tnd(manque)}</b></div>}
 
-            <button type="button" className="btn-modern btn-modern-primary w-100 mt-3" style={{ padding: "14px 0", fontSize: 17 }}
+            <div className="comptoir-encaisser-zone">
+            <button type="button" className="btn-modern btn-modern-primary w-100 mt-3 comptoir-btn-encaisser justify-content-center"
+              style={tactile ? { minHeight: 64, fontSize: 20 } : { padding: "14px 0", fontSize: 17 }}
               disabled={busy || lectureSeule || !panier.length} onClick={encaisser}>
-              <FaCashRegister /> {busy ? "Enregistrement…" : `Encaisser ${tnd(tot.net)}`}
+              <FaCashRegister /> {busy ? "Enregistrement…" : `Encaisser ${tnd(tot.net)}${touches.encaisser && !tactile ? ` (${libelleTouche(touches.encaisser)})` : ""}`}
             </button>
+            </div>
             <div className="d-flex justify-content-between align-items-center mt-2">
               <div className="form-check">
                 <input id="autoprint" type="checkbox" className="form-check-input" checked={autoPrint} onChange={(e) => toggleAutoPrint(e.target.checked)} />
@@ -454,6 +596,9 @@ const Comptoir = () => {
           onSaved={produitCree}
         />
       )}
+      {imprimante && (
+        <ImprimantePosteModal params={params} onClose={(enregistre) => { setImprimante(false); if (enregistre) { setPoste(lireReglagesPoste()); setMsg({ type: "success", text: "Imprimante de ce poste enregistrée" }); } }} />
+      )}
       {configGrille && (
         <GrilleComptoirModal actuels={favoris || []} perso={grillePerso} onClose={() => setConfigGrille(false)}
           onSaved={() => { setConfigGrille(false); chargerFavoris(); }} />
@@ -467,6 +612,9 @@ const Comptoir = () => {
       )}
     </Page>
   );
+  // ✅ Mode caisse tactile : la caisse recouvre le menu et l'en-tête (rendue sur <body>
+  // pour échapper aux animations de la page qui casseraient le « position: fixed »)
+  return tactile ? createPortal(<div className="caisse-tactile">{contenu}</div>, document.body) : contenu;
 };
 
 export default Comptoir;

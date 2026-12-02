@@ -81,6 +81,15 @@ export const ClientPicker = ({ value, label, onChange, disabled }) => {
     return () => clearTimeout(t);
   }, [terme]);
   const visibles = terme.length >= 2 ? results : [];
+  // ✅ Clavier : ↓ ↑ pour parcourir les clients trouvés, Entrée pour choisir
+  const [surligne, setSurligne] = useState(0);
+  useEffect(() => { setSurligne(0); }, [results]);
+  const onKeyDown = (e) => {
+    if (!visibles.length) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); setSurligne((i) => Math.min(i + 1, visibles.length - 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setSurligne((i) => Math.max(i - 1, 0)); }
+    else if (e.key === "Enter") { e.preventDefault(); choisir(visibles[surligne] || visibles[0]); }
+  };
 
   if (value) {
     return (
@@ -98,7 +107,7 @@ export const ClientPicker = ({ value, label, onChange, disabled }) => {
   return (
     <div className="at-picker">
       <div className="d-flex gap-2">
-        <input className="form-control-modern flex-grow-1" style={{ minWidth: 0 }} placeholder="Rechercher un client (nom, téléphone, code)…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="form-control-modern flex-grow-1" style={{ minWidth: 0 }} placeholder="Rechercher un client (nom, téléphone, code)…" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKeyDown} />
         {peutGerer && (
           <button type="button" className="btn-modern btn-modern-primary" style={{ flexShrink: 0 }}
             title="Nouveau client" aria-label="Nouveau client" onClick={ouvrirCreation}><FaPlus /></button>
@@ -107,8 +116,9 @@ export const ClientPicker = ({ value, label, onChange, disabled }) => {
       {fenetre}
       {visibles.length > 0 && (
         <div className="at-picker-list">
-          {visibles.map((c) => (
-            <div key={c._id} role="button" className="at-picker-item" onClick={() => choisir(c)}>
+          {visibles.map((c, i) => (
+            <div key={c._id} role="button" className={`at-picker-item ${i === surligne ? "at-picker-item-actif" : ""}`}
+              onMouseEnter={() => setSurligne(i)} onClick={() => choisir(c)}>
               <b>{c.nom}</b> — {c.phone}{c.code ? ` · ${c.code}` : ""}
             </div>
           ))}

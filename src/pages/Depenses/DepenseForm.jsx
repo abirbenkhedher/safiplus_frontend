@@ -27,6 +27,7 @@ const DepenseForm = ({ depense, onClose, onSaved }) => {
     motifDiverse: depense?.motifDiverse || "",
     fournisseur: depense?.fournisseur || "",
     factureNumero: depense?.factureNumero || "",
+    designation: depense?.designation || "",
     dateDepense: depense?.dateDepense
       ? new Date(depense.dateDepense).toISOString().slice(0, 10)
       : new Date().toISOString().slice(0, 10),
@@ -200,6 +201,17 @@ const DepenseForm = ({ depense, onClose, onSaved }) => {
                   onChange={(e) => set("factureNumero", e.target.value)}
                   style={inputStyle}
                   placeholder="F-2024-001"
+                />
+              </Field>
+              {/* ✅ Ce que représente la dépense */}
+              <Field label="Désignation">
+                <input
+                  type="text"
+                  value={form.designation}
+                  onChange={(e) => set("designation", e.target.value)}
+                  style={inputStyle}
+                  maxLength={300}
+                  placeholder="Ex. : écrans iPhone 11, réparation de la soudeuse…"
                 />
               </Field>
             </>

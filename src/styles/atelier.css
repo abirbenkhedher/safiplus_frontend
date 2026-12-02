@@ -317,7 +317,7 @@
   box-shadow: var(--shadow-lg); max-height: 220px; overflow-y: auto; padding: 4px;
 }
 .at-picker-item { padding: 8px 10px; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; }
-.at-picker-item:hover { background: var(--primary-light); color: var(--primary); }
+.at-picker-item:hover, .at-picker-item-actif { background: var(--primary-light); color: var(--primary); }
 
 @media (max-width: 767.98px) {
   .at-header h1 { font-size: 20px; }
@@ -384,3 +384,49 @@
 }
 .grille-config-glisse { opacity: .5; border-style: dashed; }
 .at-alert > span:first-child { flex: 1; min-width: 0; }
+
+/* ============================================================
+   ✅ Documents de vente : saisie en tableau (une ligne = une rangée, clavier)
+   ============================================================ */
+.doc-raccourcis { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 12px; color: var(--gray-600);
+  background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: var(--radius-md); padding: 7px 12px; margin-bottom: 14px; }
+.doc-raccourcis > svg { color: var(--primary); }
+.doc-raccourcis kbd { display: inline-block; padding: 1px 6px; border-radius: 5px; font: 600 11.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--surface, #fff); color: var(--gray-800); border: 1px solid var(--gray-300); box-shadow: inset 0 -1px 0 var(--gray-200); }
+.doc-table-wrap { border: 1px solid var(--at-border, var(--gray-200)); border-radius: var(--radius-md); margin-bottom: 12px; }
+.doc-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.doc-table th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .4px; color: var(--gray-500); font-weight: 700;
+  background: var(--gray-50); padding: 8px 6px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc-table td { padding: 6px; vertical-align: top; border-top: 1px solid var(--gray-100); }
+.doc-table tbody tr:focus-within { background: var(--primary-light, rgba(67, 97, 238, .06)); }
+.doc-table .form-control-modern { padding: 7px 8px; font-size: 13px; min-width: 0; width: 100%; }
+.doc-table .doc-remise { display: flex; }
+.doc-col-num { width: 34px; text-align: center !important; color: var(--gray-500); font-weight: 700; font-size: 12px; padding-top: 14px !important; }
+.doc-col-article { width: 27%; }
+.doc-col-designation { width: 17%; }
+.doc-col-qte { width: 70px; }
+.doc-col-prix { width: 96px; }
+.doc-col-tva { width: 78px; }
+.doc-col-remise { width: 112px; }
+.doc-col-frais { width: 86px; }
+.doc-col-total { width: 104px; text-align: right !important; font-weight: 700; white-space: nowrap; padding-top: 14px !important; font-variant-numeric: tabular-nums; }
+.doc-col-sup { width: 40px; padding-top: 9px !important; }
+.doc-type-ligne { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--gray-600); padding-top: 8px; }
+.doc-etat-mini { font-size: 11px; color: var(--gray-500); margin-top: 3px; }
+.doc-tr-manque td { background: rgba(239, 68, 68, .04); }
+/* Tablette / téléphone : chaque ligne devient une carte compacte (pas de défilement horizontal) */
+@media (max-width: 991.98px) {
+  .doc-table, .doc-table tbody { display: block; }
+  .doc-table thead { display: none; }
+  .doc-table tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 8px; padding: 10px; border-top: 1px solid var(--gray-100); }
+  .doc-table td { display: block; width: auto !important; border: none; padding: 0 !important; text-align: left !important; }
+  .doc-table td[data-titre]::before { content: attr(data-titre); display: block; font-size: 10.5px; font-weight: 600; color: var(--gray-500); margin-bottom: 2px; }
+  .doc-table .doc-col-num { display: none; }
+  .doc-table .doc-col-article { grid-column: 1 / -2; }
+  .doc-table .doc-col-sup { grid-column: -2 / -1; grid-row: 1; justify-self: end; align-self: end; }
+  .doc-table .doc-col-designation { grid-column: 1 / -1; }
+  .doc-table .doc-col-total { grid-column: 1 / -1; text-align: right !important; }
+}
+@media (max-width: 575.98px) {
+  .doc-table tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -6,3 +6,7 @@ export const poserQuestion = (data) => apiClient.post("/assistant/question", dat
 export const donnerAvis = (data) => apiClient.post("/assistant/avis", data);
 export const getRetoursAssistant = (params) => apiClient.get("/assistant/retours", { params });
 export const marquerRetourTraite = (id, traite) => apiClient.patch(`/assistant/retours/${id}`, { traite });
+// ✅ Journal de toutes les questions (super admin)
+export const getJournalEmployes = (params) => apiClient.get("/assistant/journal/employes", { params });
+export const getJournalQuestions = (params) => apiClient.get("/assistant/journal", { params });
+export const getQuestionsFrequentes = (params) => apiClient.get("/assistant/journal/frequentes", { params });

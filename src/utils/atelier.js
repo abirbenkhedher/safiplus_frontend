@@ -37,7 +37,8 @@ export const askMotif = async (question = "Motif (obligatoire) :") => {
 
 /** Libellé lisible d'une ligne de stock (article). */
 export const articleLabel = (s) =>
-  s ? [s.code, ...(s.designation ? [s.designation] : [s.typeArticle?.nom, s.marque?.nom, s.modele?.nom, s.objet?.nom])].filter(Boolean).join(" · ") || s._id : "—";
+  // Code-barres · référence · nom (la référence est ainsi visible et trouvable dans toutes les recherches d'articles)
+  s ? [s.code, s.reference, ...(s.designation ? [s.designation] : [s.typeArticle?.nom, s.marque?.nom, s.modele?.nom, s.objet?.nom])].filter(Boolean).join(" · ") || s._id : "—";
 
 /** Nom d'un article : désignation libre (produit de vente), sinon Type + Marque + Modèle. */
 export const nomArticle = (s) =>

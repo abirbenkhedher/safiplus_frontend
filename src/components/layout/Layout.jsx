@@ -47,8 +47,21 @@ const Layout = () => {
     }
   }, [sidebarCollapsed, isMobile]);
 
+  // ✅ Mode caisse tactile (plein écran) : le bouton « Menu » de la caisse ouvre le menu en tiroir, déplié
+  const [menuCaisse, setMenuCaisse] = useState(false);
+  useEffect(() => {
+    const ouvrir = () => { setMenuCaisse(true); setSidebarOpen(true); };
+    const fermer = () => { setMenuCaisse(false); setSidebarOpen(false); };
+    window.addEventListener('caisse:ouvrir-menu', ouvrir);
+    window.addEventListener('caisse:fermer-menu', fermer);
+    return () => {
+      window.removeEventListener('caisse:ouvrir-menu', ouvrir);
+      window.removeEventListener('caisse:fermer-menu', fermer);
+    };
+  }, []);
+
   const toggleSidebar = () => setSidebarOpen(!sidebarOpen);
-  const closeSidebar = () => setSidebarOpen(false);
+  const closeSidebar = () => { setSidebarOpen(false); setMenuCaisse(false); };
   const toggleCollapse = () => setSidebarCollapsed(!sidebarCollapsed);
 
   if (essaiTermine) return <EssaiTermine />;
@@ -58,7 +71,7 @@ const Layout = () => {
       <Sidebar
         isOpen={sidebarOpen}
         onClose={closeSidebar}
-        isCollapsed={sidebarCollapsed}
+        isCollapsed={sidebarCollapsed && !menuCaisse}
         onToggleCollapse={toggleCollapse}
       />
 

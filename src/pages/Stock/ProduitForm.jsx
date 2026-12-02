@@ -8,6 +8,7 @@ import { tnd, errMsg, nomArticle } from "../../utils/atelier";
 import TvaInput from "../../components/common/TvaInput";
 import { CodeInput } from "../../components/common/ScanCode";
 import { versTTC, versHT } from "../../utils/tva";
+import { useAuth } from "../../context/AuthContext";
 
 // ============================================================
 // ✅ Fiche « produit de vente » (espace Commerce) — formulaire SIMPLE
@@ -23,6 +24,10 @@ const idOf = (x) => (x && typeof x === "object" ? x._id : x) || "";
 
 const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }) => {
   const isEdit = !!stock;
+  // ✅ ADMIN ou permission « Modifier tous les champs d'un produit » : rien n'est grisé
+  const { isAdmin, hasPermission } = useAuth();
+  const peutTout = isAdmin() || hasPermission("stock_modifier_tout");
+  const verrou = isEdit && !peutTout; // classement, quantité, CMP
   const [params, setParams] = useState(null);
   const [types, setTypes] = useState(referentiels.typesArticle || []);
   const [nouveauType, setNouveauType] = useState(null);
@@ -40,6 +45,9 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
     marque: idOf(stock?.marque),
     modele: idOf(stock?.modele),
     code: stock?.code || String(codeInitial || "").toUpperCase(),
+    reference: stock?.reference || "",
+    quantiteFiche: stock?.quantite ?? 0,
+    cmp: stock?.cmp ?? "",
     unite: stock?.unite || "pièce",
     usage: stock?.usage === "mixte" ? "mixte" : "vente",
     tauxTVA: stock?.tauxTVA ?? "",
@@ -79,7 +87,7 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
   });
   const setAchatHT = (v) => setF((x) => ({ ...x, prixAchat: v, prixAchatTTC: versTTC(v, tva) }));
   const setAchatTTC = (v) => setF((x) => ({ ...x, prixAchatTTC: v, prixAchat: versHT(v, tva) }));
-  const tvaFigee = !!stock?.tvaVerrouillee;
+  const tvaFigee = !!stock?.tvaVerrouillee && !peutTout;
   const ttcDe = (ht) => (ht === null || ht === undefined ? null : r3(Number(ht) * (1 + tva / 100)));
 
   // Cascade famille → catégories ; objet → marques ; marque → modèles
@@ -94,7 +102,9 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
     : referentiels.modeles), [referentiels.modeles, f.marque]);
 
   // Marge (sur le HT) : coût = CMP (fiche existante) ou prix d'achat saisi
-  const cout = isEdit ? (stock.cmp ?? stock.dernierCoutAchat ?? null) : (f.prixAchat === "" ? null : Number(f.prixAchat));
+  const cout = isEdit
+    ? (f.cmp !== "" && f.cmp !== null ? Number(f.cmp) : stock.dernierCoutAchat ?? null)
+    : (f.prixAchat === "" ? null : Number(f.prixAchat));
   const ht = f.puHT === "" ? null : Number(f.puHT);
   const marge = cout !== null && ht !== null ? r3(ht - cout) : null;
   const tauxMarque = marge !== null && ht ? Math.round((marge / ht) * 1000) / 10 : null;
@@ -120,7 +130,7 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
       const prixVente = params?.prixTTC === false ? Number(f.puHT) : Number(f.puTTC);
       const commun = {
         designation: f.designation.trim(),
-        code: f.code || null, unite: f.unite || "pièce", usage: f.usage, commissionActive: false,
+        code: f.code || null, reference: f.reference.trim(), unite: f.unite || "pièce", usage: f.usage, commissionActive: false,
         ...(tvaFigee ? {} : { tauxTVA: f.tauxTVA === "" ? null : Number(f.tauxTVA) }),
         prixVente,
         // Prix de réparation (indicatif) : seulement pour un produit aussi utilisé en réparation
@@ -129,7 +139,14 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
       };
       let r;
       if (isEdit) {
-        r = await updateStock(stock._id, commun);
+        const complet = peutTout ? {
+          // Classement (catégorie vide = inchangée), quantité (mouvement d'ajustement), CMP (historisé)
+          ...(f.categorie ? { categorie: f.categorie } : {}),
+          typeArticle: f.typeArticle, objet: f.objet || null, marque: f.marque || null, modele: f.modele || null,
+          ...(Number(f.quantiteFiche) !== Number(stock.quantite) ? { quantite: Number(f.quantiteFiche) || 0, motif: "Correction depuis la fiche produit" } : {}),
+          ...(String(f.cmp) !== String(stock.cmp ?? "") ? { cmp: f.cmp === "" ? null : Number(f.cmp) } : {}),
+        } : {};
+        r = await updateStock(stock._id, { ...commun, ...complet });
       } else {
         r = await createStock({
           ...commun,
@@ -162,8 +179,8 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
         <Field label="Type *" col="col-12 col-md-5" hint="Ex. : Coque, Chargeur, Câble…">
           {nouveauType === null ? (
             <div className="d-flex gap-2">
-              {sel("typeArticle", types, "— Type —", isEdit)}
-              {!isEdit && <button type="button" className="btn-modern btn-modern-outline btn-sm" title="Nouveau type" onClick={() => setNouveauType("")}><FaPlus /></button>}
+              {sel("typeArticle", types, "— Type —", verrou)}
+              {!verrou && <button type="button" className="btn-modern btn-modern-outline btn-sm" title="Nouveau type" onClick={() => setNouveauType("")}><FaPlus /></button>}
             </div>
           ) : (
             <div className="d-flex gap-2">
@@ -173,18 +190,22 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
             </div>
           )}
         </Field>
-        <Field label="Code / code-barres" col="col-12 col-md-5" hint="Facultatif : écrivez-le, ou scannez (douchette ou 📷)">
+        <Field label="Code-barres" col="col-12 col-md-4" hint="Facultatif : scannez (douchette ou 📷) ou écrivez-le">
           <CodeInput value={f.code} onChange={(v) => set("code", v)} />
         </Field>
-        <Field label="TVA %" col="col-6 col-md-3" hint={tvaFigee ? "Figée : le produit a déjà eu des mouvements" : undefined}>
+        <Field label="Référence" col="col-12 col-md-4" hint="Facultatif : référence fournisseur ou interne">
+          <input className="form-control-modern" placeholder="Ex. : CH-SAM-25W" value={f.reference} onChange={(e) => set("reference", e.target.value)} />
+        </Field>
+        <Field label="TVA %" col="col-6 col-md-2" hint={tvaFigee ? "Figée : le produit a déjà eu des mouvements" : undefined}>
           <TvaInput value={f.tauxTVA} onChange={setTVA} taux={params?.tauxTVAAutorises} locked={tvaFigee} />
         </Field>
         {isEdit ? (
-          <Field label="En stock" col="col-6 col-md-4" hint="Ajustez depuis la liste ou par un achat">
-            <input className="form-control-modern" disabled value={stock.quantite} />
+          <Field label="En stock" col="col-6 col-md-2" hint={verrou ? "Ajustez depuis la liste ou par un achat" : "Correction tracée (ajustement)"}>
+            <input type="number" min="0" step="1" className="form-control-modern" disabled={verrou}
+              value={verrou ? stock.quantite : f.quantiteFiche} onChange={(e) => set("quantiteFiche", e.target.value)} />
           </Field>
         ) : (
-          <Field label="Quantité initiale" col="col-6 col-md-4">
+          <Field label="Quantité initiale" col="col-6 col-md-2">
             <input type="number" min="0" step="1" className="form-control-modern" placeholder="0" value={f.quantite} onChange={(e) => set("quantite", e.target.value)} />
           </Field>
         )}
@@ -192,11 +213,18 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
 
       <div className="at-card-title">Prix</div>
       <div className="row g-3 mb-2">
-        {isEdit ? (
+        {isEdit && verrou && (
           <Field label="Prix d'achat moyen HT / TTC" col="col-12 col-md-6" hint="Mis à jour par les entrées en stock et factures d'achat">
             <input className="form-control-modern" disabled value={stock.cmp !== null && stock.cmp !== undefined ? `${tnd(stock.cmp)} / ${tnd(ttcDe(stock.cmp))}` : "non valorisé"} />
           </Field>
-        ) : (
+        )}
+        {isEdit && !verrou && (
+          <Field label="Prix d'achat moyen (CMP) HT" col="col-12 col-md-6"
+            hint={`TTC : ${f.cmp === "" ? "—" : tnd(ttcDe(f.cmp))} · Correction historisée ; s'applique aux prochaines ventes`}>
+            <input type="number" min="0" step="0.001" className="form-control-modern" placeholder="non valorisé" value={f.cmp} onChange={(e) => set("cmp", e.target.value)} />
+          </Field>
+        )}
+        {!isEdit && (
           <>
             <Field label="Prix d'achat HT" col="col-6 col-md-3">
               <input type="number" min="0" step="0.001" className="form-control-modern" value={f.prixAchat} onChange={(e) => setAchatHT(e.target.value)} />
@@ -244,19 +272,19 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
           </div>
           <div className="row g-3 mb-3">
             <Field label="Famille" col="col-12 col-md-4">
-              <select className="form-control-modern" value={f.famille} disabled={isEdit}
+              <select className="form-control-modern" value={f.famille} disabled={verrou}
                 onChange={(e) => setF((x) => ({ ...x, famille: e.target.value, categorie: "" }))}>
                 <option value="">Toutes les familles</option>
                 {(referentiels.familles || []).map((x) => <option key={x._id} value={x._id}>{x.nom}</option>)}
               </select>
             </Field>
-            <Field label="Catégorie" col="col-12 col-md-4" hint={!isEdit ? "Vide : « Produits »" : undefined}>{sel("categorie", categories, "— Produits (par défaut) —", isEdit)}</Field>
-            <Field label="Objet (appareil)" col="col-12 col-md-4">{sel("objet", referentiels.objets, "— Aucun —", isEdit)}</Field>
-            <Field label="Marque" col="col-12 col-md-4">{sel("marque", marques, "— Aucune —", isEdit)}</Field>
-            <Field label="Modèle" col="col-12 col-md-4">{sel("modele", modeles, "— Aucun —", isEdit)}</Field>
+            <Field label="Catégorie" col="col-12 col-md-4" hint={!isEdit ? "Vide : « Produits »" : undefined}>{sel("categorie", categories, "— Produits (par défaut) —", verrou)}</Field>
+            <Field label="Objet (appareil)" col="col-12 col-md-4">{sel("objet", referentiels.objets, "— Aucun —", verrou)}</Field>
+            <Field label="Marque" col="col-12 col-md-4">{sel("marque", marques, "— Aucune —", verrou)}</Field>
+            <Field label="Modèle" col="col-12 col-md-4">{sel("modele", modeles, "— Aucun —", verrou)}</Field>
             <Field label="Observation" col="col-12 col-md-4"><input className="form-control-modern" value={f.observation} onChange={(e) => set("observation", e.target.value)} /></Field>
           </div>
-          {isEdit && <div className="at-hint mb-3" style={{ fontStyle: "normal" }}>Le classement d'un produit existant n'est pas modifiable (historique du stock).</div>}
+          {verrou && <div className="at-hint mb-3" style={{ fontStyle: "normal" }}>Le classement d'un produit existant n'est modifiable qu'avec la permission « Modifier tous les champs d'un produit ».</div>}
         </>
       )}
     </FormModal>

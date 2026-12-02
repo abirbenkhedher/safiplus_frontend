@@ -165,6 +165,8 @@ const UsersCRUD = () => {
       category: "gestion",
       isRead: true,
     },
+    // ✅ Modifier tous les champs d'un produit (classement, TVA figée, quantité, CMP) — l'ADMIN l'a toujours
+    stock_modifier_tout: { label: "Modifier tous les champs d'un produit", icon: "🔓", category: "gestion" },
     depenses: { label: "Dépenses", icon: "🧾", category: "gestion" },
     statistiques: { label: "Statistiques", icon: "📈", category: "principal" },
 

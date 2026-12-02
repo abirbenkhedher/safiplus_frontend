@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
-import { FaPlus, FaTrash, FaTools, FaBox, FaPen } from "react-icons/fa";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { FaPlus, FaTrash, FaTools, FaPen, FaKeyboard } from "react-icons/fa";
+import { raccourcisDe, useRaccourcis, libelleTouche } from "../../utils/raccourcis";
 import { createDocument, updateDocument, validerDocument, typeDocDe, MODES_REGLEMENT } from "../../api/ventes";
 import { confirmer } from "../../utils/dialog";
 import { FormModal, Field, IconBtn, Alert } from "../atelier/ui";
@@ -63,18 +64,46 @@ const versFormulaire = (doc, params) => ({
   })),
 });
 
-const DocumentEditor = ({ doc, params, onClose, onSaved }) => {
+const ligneVide = (type, tva, avoir) => ({ type, stock: "", reparation: null, code: "", designation: "", quantite: 1, prixUnitaire: 0, puTTC: "", puHT: "", remiseType: "pct", remisePct: "", remiseMontant: "", tauxTVA: tva, retourStock: avoir });
+/** Ligne laissée vide (dernière ligne de saisie) : ignorée à l'enregistrement. */
+const estVide = (l) => (l.type === "article" && !l.stock)
+  || (l.type === "libre" && !String(l.designation || "").trim() && !Number(l.prixUnitaire));
+// Monté une fois par document (le parent l'affiche conditionnellement)
+const DocumentEditor = (props) => (props.doc ? <EditeurDocument {...props} /> : null);
+
+const EditeurDocument = ({ doc, params, onClose, onSaved }) => {
   // Avoir : articles de la facture d'origine (quel que soit l'usage) ; sinon produits vendables
   const articles = useArticles(doc?.type === "AVOIR" ? undefined : "vente");
-  // Monté une fois par document (le parent l'affiche conditionnellement)
-  const [f, setF] = useState(() => (doc ? versFormulaire(doc, params) : null));
+  // ✅ Nouveau document : une ligne article prête, curseur dedans (saisie au clavier)
+  const [f, setF] = useState(() => {
+    const x = versFormulaire(doc, params);
+    if (!x._id && x.type !== "AVOIR" && x.lignes.length === 0) x.lignes = [ligneVide("article", Number(params?.tauxTVA ?? 19), false)];
+    return x;
+  });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
-  // ✅ Tous les hooks avant le retour anticipé (règle des hooks React)
   const optionsArticles = useMemo(() => articles.map((a) => ({
     value: a._id, code: a.code || "", label: `${a.code ? `${a.code} — ` : ""}${articleLabel(a)} (stock ${a.quantite ?? 0})`,
   })), [articles]);
-  if (!f) return null;
+
+  // ✅ Clavier : focus d'un champ d'une ligne, raccourcis (Paramètres > Raccourcis clavier)
+  const zoneRef = useRef(null);
+  const enCours = useRef(false); // enregistrement ou confirmation en cours : raccourcis ignorés
+  const focusChamp = (i, champ) => setTimeout(() => {
+    const el = zoneRef.current?.querySelector(`[data-l="${i}"][data-c="${champ}"]`);
+    const cible = el && (el.matches("input, select, textarea") ? el : el.querySelector("input:not([disabled]), select, textarea"));
+    if (cible) { cible.focus(); if (cible.select && cible.type !== "search") cible.select?.(); }
+  }, 0);
+  const touches = raccourcisDe(params, "document");
+  // Ouverture : curseur dans la première ligne à saisir
+  useEffect(() => {
+    const i = f.lignes.findIndex(estVide);
+    const t = setTimeout(() => {
+      if (i >= 0) focusChamp(i, f.lignes[i].type === "article" ? "article" : "designation");
+    }, 350); // après l'animation d'ouverture de la fenêtre
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
 
   const tva = Number(params?.tauxTVA ?? 19);
   const avoir = f.type === "AVOIR";
@@ -106,15 +135,51 @@ const DocumentEditor = ({ doc, params, onClose, onSaved }) => {
     ...x, prixSaisis: base,
     lignes: x.lignes.map((l) => ({ ...l, prixUnitaire: Number(base === "TTC" ? l.puTTC : l.puHT) || 0 })),
   }));
-  const ajouter = (type) => setF((x) => ({
-    ...x,
-    lignes: [...x.lignes, { type, stock: "", reparation: null, code: "", designation: "", quantite: 1, prixUnitaire: 0, puTTC: "", puHT: "", remiseType: "pct", remisePct: "", remiseMontant: "", tauxTVA: tva, retourStock: avoir }],
-  }));
+  // Ajoute une ligne et y place le curseur (réutilise la dernière ligne si elle est vide et du même type)
+  const ajouter = (type) => {
+    const n = f.lignes.length;
+    const derniere = f.lignes[n - 1];
+    if (derniere && derniere.type === type && estVide(derniere)) {
+      focusChamp(n - 1, type === "article" ? "article" : "designation");
+      return;
+    }
+    setF((x) => ({ ...x, lignes: [...x.lignes, ligneVide(type, tva, avoir)] }));
+    focusChamp(n, type === "article" ? "article" : "designation");
+  };
+  const supprimerLigne = (i) => {
+    setF((x) => ({ ...x, lignes: x.lignes.filter((_, j) => j !== i) }));
+    if (f.lignes.length > 1) focusChamp(Math.max(0, i - 1), "qte");
+  };
   const choisirArticle = (i, id) => {
     const a = articles.find((x) => x._id === id);
     const tvaArticle = a && a.tauxTVA !== null && a.tauxTVA !== undefined ? a.tauxTVA : tva;
     const pu = a ? prixVersBase(a.prixVente ?? a.prixIndicatif, params, f.prixSaisis, tvaArticle) : 0;
     setLigne(i, { stock: id || "", designation: "", prixUnitaire: pu, code: a?.code || "", tauxTVA: tvaArticle, ...prixDeux(pu, tvaArticle, f.prixSaisis) });
+    if (id) focusChamp(i, "qte"); // article choisi → quantité
+  };
+  /** Entrée dans une ligne : ligne suivante (créée si c'est la dernière). */
+  const ligneSuivante = (i) => {
+    const l = f.lignes[i];
+    if (l && estVide(l)) { focusChamp(i, l.type === "article" ? "article" : "designation"); return; }
+    if (i < f.lignes.length - 1) {
+      const s = f.lignes[i + 1];
+      focusChamp(i + 1, s.type === "article" && !s.stockSorti && !s.stock ? "article" : "qte");
+      return;
+    }
+    if (!avoir) ajouter("article");
+  };
+  // Entrée : jamais d'envoi du formulaire par erreur (création de facture) ; dans une ligne = ligne suivante
+  const onKeyDownZone = (e) => {
+    if (e.key !== "Enter" || e.defaultPrevented || e.shiftKey || e.ctrlKey || e.altKey) return;
+    const t = e.target;
+    if (t.tagName !== "INPUT" && t.tagName !== "SELECT") return;
+    e.preventDefault();
+    const ligne = t.closest("[data-ligne]");
+    if (ligne && t.closest("[data-c]")?.dataset.c !== "article") ligneSuivante(Number(ligne.dataset.ligne));
+  };
+  const ligneActive = () => {
+    const el = document.activeElement?.closest?.("[data-ligne]");
+    return el && zoneRef.current?.contains(el) ? Number(el.dataset.ligne) : -1;
   };
 
   const timbre = f.type === "FACTURE" && f.appliquerTimbre ? Number(params?.commerce?.timbreFiscal ?? 1) : 0;
@@ -122,12 +187,18 @@ const DocumentEditor = ({ doc, params, onClose, onSaved }) => {
 
   // ✅ valider = true : enregistré PUIS validé au même endroit (plus besoin de rouvrir le document)
   const save = async (valider = false) => {
-    if (!f.client) { setErr("Choisissez un client"); return; }
-    if (!f.lignes.length) { setErr("Ajoutez au moins une ligne"); return; }
+    if (enCours.current) return;
+    enCours.current = true;
+    try { await enregistrer(valider); } finally { enCours.current = false; }
+  };
+  const enregistrer = async (valider) => {
+    const lignes = f.lignes.filter((l) => !estVide(l)); // ligne de saisie restée vide : ignorée
+    if (!f.client) { setErr("Choisissez un client"); focusClient(); return; }
+    if (!lignes.length) { setErr("Ajoutez au moins une ligne"); return; }
     // ✅ Confirmation seulement quand c'est définitif (facture, articles qui sortent du stock)
     if (valider && (f.type === "FACTURE" || f.type === "BL")) {
       const label = typeDocDe(f).label.toLowerCase();
-      const stock = ["BL", "FACTURE"].includes(f.type) && f.lignes.some((l) => l.type === "article" && !l.stockSorti);
+      const stock = ["BL", "FACTURE"].includes(f.type) && lignes.some((l) => l.type === "article" && !l.stockSorti);
       const ok = await confirmer({
         title: f.type === "FACTURE" ? "Créer la facture" : `Finaliser ${label}`, confirmText: f.type === "FACTURE" ? "Créer la facture" : "Finaliser",
         message: [
@@ -148,7 +219,7 @@ const DocumentEditor = ({ doc, params, onClose, onSaved }) => {
         appliquerTimbre: f.appliquerTimbre, conditionsPaiement: f.conditionsPaiement, observation: f.observation,
         modePaiement: f.modePaiement || null,
         remiseGlobaleType: f.remiseGlobaleType, remiseGlobaleValeur: Number(f.remiseGlobaleValeur) || 0,
-        lignes: f.lignes.map((l) => ({
+        lignes: lignes.map((l) => ({
           type: l.type, stock: l.type === "article" ? l.stock || null : null, reparation: l.reparation || null,
           code: l.code, designation: l.designation, quantite: Number(l.quantite), prixUnitaire: Number(l.prixUnitaire),
           remiseType: l.remiseType, remisePct: Number(l.remisePct) || 0, remiseMontant: Number(l.remiseMontant) || 0,
@@ -164,7 +235,7 @@ const DocumentEditor = ({ doc, params, onClose, onSaved }) => {
           onSaved?.(v.data.data, { valide: true });
         } catch (e) {
           // Brouillon bien enregistré : on reste dans le formulaire pour corriger puis revalider
-          setF((x) => ({ ...x, _id: d._id }));
+          setF((x) => ({ ...x, _id: d._id, lignes: x.lignes.filter((l) => !estVide(l)) }));
           setErr(`Brouillon enregistré, mais non finalisé : ${errMsg(e)}`);
         }
       } else {
@@ -176,6 +247,23 @@ const DocumentEditor = ({ doc, params, onClose, onSaved }) => {
 
   const titre = `${f._id ? "Modifier" : f.type === "FACTURE" ? "Nouvelle" : "Nouveau"} ${typeDocDe(f).label.toLowerCase()}${avoir ? " (brouillon)" : ""}`;
 
+  // ✅ Raccourcis (touches réglées dans Paramètres > Raccourcis clavier)
+  const focusClient = () => setTimeout(() => zoneRef.current?.querySelector('[data-c="client"] input')?.focus(), 0);
+  useRaccourcis(touches, {
+    enregistrer: () => { if (!busy) save(false); },
+    valider: () => { if (!busy) save(!avoir); },
+    article: () => { if (!avoir) ajouter("article"); },
+    client: () => {
+      if (avoir) return;
+      if (f.client) setF((x) => ({ ...x, client: null, clientLabel: "" })); // F4 : changer de client
+      focusClient();
+    },
+    ligneLibre: () => { if (!avoir) ajouter("libre"); },
+    supprimerLigne: () => { const i = ligneActive(); if (i >= 0) supprimerLigne(i); },
+  });
+  const aide = [["enregistrer", "Brouillon"], ["valider", avoir ? "Enregistrer" : "Valider"], ["article", "Article"], ["client", "Client"], ["ligneLibre", "Ligne libre"], ["supprimerLigne", "Suppr. ligne"]]
+    .filter(([a]) => touches[a] && !(avoir && ["article", "client", "ligneLibre"].includes(a)));
+
   return (
     <FormModal show size="xl" title={titre} onClose={onClose} busy={busy}
       // Avoir (ancien parcours) : brouillon puis validation avec choix du remboursement
@@ -184,11 +272,25 @@ const DocumentEditor = ({ doc, params, onClose, onSaved }) => {
       extraButtons={!avoir && (
         <button type="button" className="at-link" style={{ marginRight: "auto" }} disabled={busy} onClick={() => save(false)}>Garder en brouillon</button>
       )}>
+      <div ref={zoneRef} onKeyDown={onKeyDownZone}>
       <Alert msg={err} onClose={() => setErr(null)} />
+      {aide.length > 0 && (
+        <div className="doc-raccourcis" aria-label="Raccourcis clavier">
+          <FaKeyboard />
+          {aide.map(([a, l]) => <span key={a}><kbd>{libelleTouche(touches[a])}</kbd> {l}</span>)}
+          <span><kbd>Entrée</kbd> ligne suivante</span>
+        </div>
+      )}
       <div className="row g-3 mb-3">
         <Field label="Client" col="col-12 col-md-6">
-          <ClientPicker value={f.client} label={f.clientLabel} disabled={avoir}
-            onChange={(id, label) => setF((x) => ({ ...x, client: id, clientLabel: label || "" }))} />
+          <div data-c="client">
+            <ClientPicker value={f.client} label={f.clientLabel} disabled={avoir}
+              onChange={(id, label) => {
+                setF((x) => ({ ...x, client: id, clientLabel: label || "" }));
+                // Client choisi → retour à la saisie des produits
+                if (id) { const i = f.lignes.findIndex(estVide); focusChamp(i >= 0 ? i : f.lignes.length - 1, i >= 0 && f.lignes[i].type === "libre" ? "designation" : i >= 0 ? "article" : "qte"); }
+              }} />
+          </div>
         </Field>
         <Field label="Prix saisis" col="col-6 col-md-2">
           <select className="form-control-modern" value={f.prixSaisis} onChange={(e) => setBase(e.target.value)}>
@@ -220,95 +322,99 @@ const DocumentEditor = ({ doc, params, onClose, onSaved }) => {
       )}
 
       <div className="at-card-title">Lignes</div>
-      <div className="doc-lignes">
-        {f.lignes.length === 0 && <div className="doc-ligne at-muted">Aucune ligne : ajoutez un article du stock ou une ligne libre.</div>}
-        {f.lignes.map((l, i) => {
-          const a = l.type === "article" && l.stock ? articles.find((x) => x._id === l.stock) : null;
-          const dispo = Number(a?.quantite) || 0;
-          const manque = !!a && !l.stockSorti && !avoir && Number(l.quantite) > dispo;
-          return (
-            <div key={i} className="doc-ligne">
-              {/* Ligne 1 : article / désignation */}
-              <div className="doc-ligne-tete">
-                <div className="doc-ligne-num">{i + 1}</div>
-                <div className="doc-ligne-article">
-                  {l.type === "article" && (
-                    <>
-                      <div className="at-mini-label"><FaBox /> Article du stock{l.stockSorti ? " · déjà livré (BL)" : ""}</div>
-                      {l.stockSorti
-                        ? <div className="at-chip">{l.designation || articleLabel(articles.find((x) => x._id === l.stock))}</div>
-                        : <SearchSelect scannable options={optionsArticles} value={l.stock} onChange={(v) => choisirArticle(i, v)} placeholder="Rechercher un article (code, nom…)" />}
-                      {a && (
-                        // ✅ État actuel du produit choisi
-                        <div className="doc-etat">
-                          <span className="at-chip" style={manque ? { background: "rgba(239, 68, 68, 0.12)", color: "#dc2626" } : undefined}>
-                            Stock : <b>{dispo}</b> {a.unite || ""}{manque ? " — insuffisant" : ""}
-                          </span>
-                          <span className="at-chip doc-champ-gris">TVA {Number(l.tauxTVA).toLocaleString("fr-FR")} % 🔒</span>
-                          {a.prixVente != null && <span className="at-chip">Prix de vente {tnd(a.prixVente)}</span>}
-                          {avoir && <span className="at-chip">{f.nature === "retour" ? "↩ Revient en stock" : "Ne revient pas en stock"}</span>}
+      {/* ✅ Une ligne = une rangée ; Tab = champ suivant ; Entrée = ligne suivante (créée si besoin) */}
+      <div className="doc-table-wrap">
+        <table className="doc-table">
+          <thead>
+            <tr>
+              <th className="doc-col-num">#</th>
+              <th className="doc-col-article">Article (code, nom…)</th>
+              <th className="doc-col-designation">Désignation</th>
+              <th className="doc-col-qte">Qté</th>
+              <th className="doc-col-prix">PU TTC</th>
+              <th className="doc-col-tva">TVA %</th>
+              <th className="doc-col-prix">PU HT</th>
+              <th className="doc-col-remise">Remise</th>
+              <th className="doc-col-total">Total TTC</th>
+              <th className="doc-col-sup" aria-label="Supprimer" />
+            </tr>
+          </thead>
+          <tbody>
+            {f.lignes.length === 0 && (
+              <tr><td colSpan={10} className="at-muted" style={{ padding: 14 }}>Aucune ligne : ajoutez un article du stock ou une ligne libre.</td></tr>
+            )}
+            {f.lignes.map((l, i) => {
+              const a = l.type === "article" && l.stock ? articles.find((x) => x._id === l.stock) : null;
+              const dispo = Number(a?.quantite) || 0;
+              const manque = !!a && !l.stockSorti && !avoir && Number(l.quantite) > dispo;
+              // Prix de la base du document (TTC ou HT) : seul champ prix atteint par Tab
+              const tabTTC = f.prixSaisis === "TTC" ? undefined : -1;
+              const tabHT = f.prixSaisis === "HT" ? undefined : -1;
+              return (
+                <tr key={i} data-ligne={i} className={manque ? "doc-tr-manque" : undefined}>
+                  <td className="doc-col-num" data-titre="#">{i + 1}</td>
+                  <td className="doc-col-article" data-titre="Article">
+                    {l.type === "article" && (l.stockSorti
+                      ? <div className="at-chip">{l.designation || articleLabel(a)} · déjà livré (BL)</div>
+                      : (
+                        <div data-l={i} data-c="article">
+                          <SearchSelect scannable tabBoutons={-1} options={optionsArticles} value={l.stock}
+                            onChange={(v) => choisirArticle(i, v)} placeholder="Code ou nom de l'article" />
                         </div>
-                      )}
-                      <input className="form-control-modern mt-2" placeholder="Désignation (facultatif : libellé de l'article)" value={l.designation} onChange={(e) => setLigne(i, { designation: e.target.value })} />
-                    </>
-                  )}
-                  {l.type === "reparation" && (
-                    <>
-                      <div className="at-mini-label"><FaTools /> Réparation {l.code}</div>
-                      <input className="form-control-modern" value={l.designation} onChange={(e) => setLigne(i, { designation: e.target.value })} />
-                    </>
-                  )}
-                  {l.type === "libre" && (
-                    <>
-                      <div className="at-mini-label"><FaPen /> Ligne libre (service, main d'œuvre…)</div>
-                      <input className="form-control-modern" placeholder="Désignation" required value={l.designation} onChange={(e) => setLigne(i, { designation: e.target.value })} />
-                    </>
-                  )}
-                </div>
-                <div style={{ paddingTop: 18 }}>
-                  <IconBtn title="Supprimer la ligne" tone="danger" onClick={() => setF((x) => ({ ...x, lignes: x.lignes.filter((_, j) => j !== i) }))}><FaTrash /></IconBtn>
-                </div>
-              </div>
-              {/* Ligne 2 : Quantité → PU TTC → TVA → PU HT → Remise → Total (champs alignés) */}
-              <div className="doc-ligne-champs">
-                <div className="doc-champ">
-                  <label>Quantité</label>
-                  <input type="number" step="1" min="0" className="form-control-modern" value={l.quantite}
-                    disabled={l.type === "reparation" || l.stockSorti} onChange={(e) => setLigne(i, { quantite: e.target.value })} />
-                </div>
-                <div className="doc-champ">
-                  <label>PU TTC</label>
-                  <input type="number" step="0.001" min="0" className="form-control-modern" value={l.puTTC}
-                    style={f.prixSaisis === "TTC" ? { fontWeight: 600 } : undefined} onChange={(e) => setPrix(i, "ttc", e.target.value)} />
-                </div>
-                <div className="doc-champ">
-                  <label>TVA %</label>
-                  {l.type === "article"
-                    ? <input className="form-control-modern doc-champ-gris" value={`${Number(l.tauxTVA).toLocaleString("fr-FR")} %`} disabled title="TVA du produit (non modifiable)" />
-                    : <TvaInput value={l.tauxTVA} onChange={(v) => setTvaLigne(i, v)} taux={params?.tauxTVAAutorises} />}
-                </div>
-                <div className="doc-champ">
-                  <label>PU HT</label>
-                  <input type="number" step="0.001" min="0" className="form-control-modern" value={l.puHT}
-                    style={f.prixSaisis === "HT" ? { fontWeight: 600 } : undefined} onChange={(e) => setPrix(i, "ht", e.target.value)} />
-                </div>
-                <div className="doc-champ">
-                  <label>Remise {l.remiseType === "montant" ? `(DT ${f.prixSaisis})` : "(%)"}</label>
-                  <RemiseInput type={l.remiseType} valeur={l.remiseType === "montant" ? l.remiseMontant : l.remisePct}
-                    onChange={(type, v) => setLigne(i, type === "montant" ? { remiseType: "montant", remiseMontant: v, remisePct: 0 } : { remiseType: "pct", remisePct: v, remiseMontant: 0 })} />
-                </div>
-                <div className="doc-champ">
-                  <label style={{ textAlign: "right" }}>Total TTC</label>
-                  <div className="doc-champ-total">{tnd(calcLigne(l, f.prixSaisis).ttc)}</div>
-                </div>
-              </div>
-            </div>
-          );
-        })}
+                      ))}
+                    {l.type === "reparation" && <div className="doc-type-ligne"><FaTools /> Réparation {l.code}</div>}
+                    {l.type === "libre" && <div className="doc-type-ligne"><FaPen /> Ligne libre</div>}
+                    {a && (
+                      <div className="doc-etat-mini">
+                        <span style={manque ? { color: "#dc2626", fontWeight: 700 } : undefined}>Stock {dispo} {a.unite || ""}{manque ? " — insuffisant" : ""}</span>
+                        {avoir && <span> · {f.nature === "retour" ? "↩ revient en stock" : "ne revient pas en stock"}</span>}
+                      </div>
+                    )}
+                  </td>
+                  <td className="doc-col-designation" data-titre="Désignation">
+                    <input data-l={i} data-c="designation" className="form-control-modern"
+                      placeholder={l.type === "libre" ? "Désignation *" : l.type === "article" ? "(libellé de l'article)" : ""}
+                      value={l.designation} onChange={(e) => setLigne(i, { designation: e.target.value })} />
+                  </td>
+                  <td className="doc-col-qte" data-titre="Qté">
+                    <input data-l={i} data-c="qte" type="number" step="1" min="0" className="form-control-modern" value={l.quantite}
+                      disabled={l.type === "reparation" || l.stockSorti} onChange={(e) => setLigne(i, { quantite: e.target.value })} />
+                  </td>
+                  <td className="doc-col-prix" data-titre="PU TTC">
+                    <input data-l={i} data-c="puTTC" type="number" step="0.001" min="0" className="form-control-modern" value={l.puTTC} tabIndex={tabTTC}
+                      style={f.prixSaisis === "TTC" ? { fontWeight: 600 } : undefined} onChange={(e) => setPrix(i, "ttc", e.target.value)} />
+                  </td>
+                  <td className="doc-col-tva" data-titre="TVA %">
+                    {l.type === "article"
+                      ? <input className="form-control-modern doc-champ-gris" value={`${Number(l.tauxTVA).toLocaleString("fr-FR")} %`} disabled title="TVA du produit (non modifiable)" />
+                      : <TvaInput value={l.tauxTVA} onChange={(v) => setTvaLigne(i, v)} taux={params?.tauxTVAAutorises} />}
+                  </td>
+                  <td className="doc-col-prix" data-titre="PU HT">
+                    <input data-l={i} data-c="puHT" type="number" step="0.001" min="0" className="form-control-modern" value={l.puHT} tabIndex={tabHT}
+                      style={f.prixSaisis === "HT" ? { fontWeight: 600 } : undefined} onChange={(e) => setPrix(i, "ht", e.target.value)} />
+                  </td>
+                  <td className="doc-col-remise" data-titre={`Remise ${l.remiseType === "montant" ? `(DT ${f.prixSaisis})` : "(%)"}`}>
+                    <RemiseInput type={l.remiseType} valeur={l.remiseType === "montant" ? l.remiseMontant : l.remisePct} boutonTabIndex={-1}
+                      inputProps={{ "data-l": i, "data-c": "remise" }}
+                      onChange={(type, v) => setLigne(i, type === "montant" ? { remiseType: "montant", remiseMontant: v, remisePct: 0 } : { remiseType: "pct", remisePct: v, remiseMontant: 0 })} />
+                  </td>
+                  <td className="doc-col-total" data-titre="Total TTC">{tnd(calcLigne(l, f.prixSaisis).ttc)}</td>
+                  <td className="doc-col-sup">
+                    <IconBtn tabIndex={-1} title={`Supprimer la ligne${touches.supprimerLigne ? ` (${libelleTouche(touches.supprimerLigne)})` : ""}`} tone="danger" onClick={() => supprimerLigne(i)}><FaTrash /></IconBtn>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
       <div className="d-flex gap-2 flex-wrap mb-3">
-        <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => ajouter("article")}><FaPlus /> Article du stock</button>
-        <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => ajouter("libre")}><FaPlus /> Ligne libre</button>
+        <button type="button" className="btn-modern btn-modern-outline btn-sm" tabIndex={-1} onClick={() => ajouter("article")}>
+          <FaPlus /> Article du stock{touches.article ? ` (${libelleTouche(touches.article)})` : ""}
+        </button>
+        <button type="button" className="btn-modern btn-modern-outline btn-sm" tabIndex={-1} onClick={() => ajouter("libre")}>
+          <FaPlus /> Ligne libre{touches.ligneLibre ? ` (${libelleTouche(touches.ligneLibre)})` : ""}
+        </button>
       </div>
       {/* ✅ Remise sur tout le document (répartie sur les lignes avant TVA) */}
       <div className="doc-remise-globale">
@@ -340,6 +446,7 @@ const DocumentEditor = ({ doc, params, onClose, onSaved }) => {
         <Field label="Observation" col={f.type !== "AVOIR" ? "col-12 col-md-6" : "col-12"}>
           <input className="form-control-modern" value={f.observation} onChange={(e) => set("observation", e.target.value)} />
         </Field>
+      </div>
       </div>
     </FormModal>
   );

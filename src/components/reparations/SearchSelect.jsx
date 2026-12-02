@@ -23,6 +23,8 @@ const SearchSelect = ({
   // ✅ Articles : bouton caméra + code exact prioritaire (douchette / caméra)
   scannable = false,
   codeField = 'code',
+  // ✅ Saisie au clavier : -1 = boutons (effacer, +, caméra) hors de la tabulation
+  tabBoutons,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -137,7 +139,7 @@ const SearchSelect = ({
     return (
       <div className="scan-group">
         <div className="scan-grow">{renderSelect()}</div>
-        <ScanButton disabled={disabled} onScan={handleScan} />
+        <ScanButton disabled={disabled} onScan={handleScan} tabIndex={tabBoutons} />
       </div>
     );
   }
@@ -169,6 +171,10 @@ const SearchSelect = ({
             setIsOpen(true);
             setHighlightedIndex(0);
           }}
+          // ✅ Tab vers le champ suivant : la liste se ferme (délai : laisse passer un clic sur une option)
+          onBlur={() => setTimeout(() => {
+            if (!containerRef.current?.contains(document.activeElement)) setIsOpen(false);
+          }, 150)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           disabled={disabled}
@@ -186,6 +192,7 @@ const SearchSelect = ({
           <button
             type="button"
             title={createLabel}
+            tabIndex={tabBoutons}
             onMouseDown={(e) => e.preventDefault()}
             onClick={(e) => {
               e.stopPropagation();
@@ -219,6 +226,8 @@ const SearchSelect = ({
         {search && !disabled ? (
           <button
             type="button"
+            tabIndex={tabBoutons}
+            aria-label="Effacer"
             onClick={handleClear}
             style={{
               position: 'absolute', right: '12px', top: '50%',

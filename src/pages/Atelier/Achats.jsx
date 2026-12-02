@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { blockInGlobalView } from "../../utils/boutiqueStorage";
 import {
-  FaPlus, FaCheck, FaBan, FaEdit, FaPaperclip, FaEye, FaFileInvoice, FaTrash, FaHourglassHalf, FaCheckCircle, FaFilePdf, FaPrint,
+  FaPlus, FaCheck, FaBan, FaEdit, FaPaperclip, FaEye, FaFileInvoice, FaHourglassHalf, FaCheckCircle, FaFilePdf, FaPrint,
 } from "react-icons/fa";
 import { getDepenses, createDepense, updateDepense } from "../../api/depenses";
 import { getFournisseurs, getParametresAtelier, validerDepense, annulerDepense, uploadPieceJointe, openPieceJointe } from "../../api/atelier";
 import { useAuth } from "../../context/AuthContext";
-import SearchSelect from "../../components/reparations/SearchSelect";
-import TvaInput from "../../components/common/TvaInput";
-import RemiseInput from "../../components/common/RemiseInput";
+import FactureAchatEditor from "./FactureAchatEditor";
+import { ligneAchatVide } from "./achatLignes";
 import { useArticles } from "../../hooks/useAtelierRefs";
 import { useFamilles } from "../../hooks/useFamilles";
-import { Page, PageHeader, Alert, Table, FormModal, Field, StatutBadge, PeriodeFilter, IconBtn, Kpi, Tabs } from "../../components/atelier/ui";
+import { Page, PageHeader, Alert, Table, FormModal, StatutBadge, PeriodeFilter, IconBtn, Kpi, Tabs } from "../../components/atelier/ui";
 import CommandesFournisseur from "./CommandesFournisseur";
 import { imprimerFactureAchat } from "../../components/commercial/imprimer";
 import { usePeriode, tnd, dateFr, errMsg, askMotif, isoDay, articleLabel } from "../../utils/atelier";
@@ -75,6 +74,7 @@ const Achats = () => {
   const [tvaDefaut, setTvaDefaut] = useState(19);
   const [tauxProposes, setTauxProposes] = useState([7, 19]);
   const [paramsImpression, setParamsImpression] = useState({}); // en-tête de la boutique (impression)
+  const [paramsBoutique, setParamsBoutique] = useState(null); // raccourcis clavier
   // ✅ Onglets : factures d'achat | bons de commande fournisseur
   const [onglet, setOnglet] = useState("factures");
 
@@ -89,12 +89,12 @@ const Achats = () => {
       const t = Number(r.data?.data?.tauxTVA); if (t >= 0) setTvaDefaut(t);
       if (Array.isArray(r.data?.data?.tauxTVAAutorises)) setTauxProposes(r.data.data.tauxTVAAutorises);
       setParamsImpression({ commerce: r.data?.data?.commerce || {} });
+      setParamsBoutique(r.data?.data || null);
     }).catch(() => {});
   }, []);
   const nouvelleLigne = () => ({ ...LIGNE, tauxTVA: tvaDefaut });
 
   const openNew = () => setEdit({ famille: "", fournisseurRef: "", factureNumero: "", dateDepense: isoDay(), modePaiement: "ESPECES", observation: "", remiseGlobaleType: "pct", remiseGlobaleValeur: "", lignes: [nouvelleLigne()] });
-  const setLigne = (i, k, v) => setEdit((e) => ({ ...e, lignes: e.lignes.map((l, j) => (j === i ? { ...l, [k]: v } : l)) }));
   // ✅ Recherche d'article ; au choix : TVA du produit (figée) + dernier prix d'achat HT proposé
   const optionsArticles = useMemo(() => articles.map((a) => ({
     value: a._id, code: a.code || "", label: `${a.code ? `${a.code} — ` : ""}${articleLabel(a)} (stock ${a.quantite ?? 0})`,
@@ -116,7 +116,12 @@ const Achats = () => {
     }));
   };
 
-  const save = async () => {
+  // valider = true : enregistrée PUIS validée (entrée en stock), après confirmation
+  const save = async (valider = false) => {
+    if (busy) return;
+    const lignes = edit.lignes.filter((l) => !ligneAchatVide(l)); // ligne de saisie restée vide : ignorée
+    if (!lignes.length) { setMsg({ text: "Ajoutez au moins une ligne" }); return; }
+    if (valider && !(await confirmer({ message: "Enregistrer et valider cette facture ? Le stock et les coûts seront mis à jour." }))) return;
     setBusy(true);
     try {
       const f = fournisseurs.find((x) => x._id === edit.fournisseurRef);
@@ -125,12 +130,19 @@ const Achats = () => {
         factureNumero: edit.factureNumero, dateDepense: edit.dateDepense, modePaiement: edit.modePaiement,
         observation: edit.observation,
         remiseGlobaleType: edit.remiseGlobaleType || "pct", remiseGlobaleValeur: Number(edit.remiseGlobaleValeur) || 0,
-        lignes: edit.lignes.map((l) => ({ ...l, stock: l.stock || null })),
+        lignes: lignes.map((l) => ({ ...l, stock: l.stock || null })),
       };
-      if (edit._id) await updateDepense(edit._id, body);
-      else await createDepense(body);
+      const r = edit._id ? await updateDepense(edit._id, body) : await createDepense(body);
+      const id = edit._id || r?.data?.data?._id;
       setEdit(null);
-      setMsg({ type: "success", text: "Facture enregistrée en brouillon" });
+      if (valider && id) {
+        try {
+          await validerDepense(id);
+          setMsg({ type: "success", text: "Facture enregistrée et validée : stock et coûts mis à jour" });
+        } catch (e) { setMsg({ text: `Facture enregistrée en brouillon, mais non validée : ${errMsg(e)}` }); }
+      } else {
+        setMsg({ type: "success", text: "Facture enregistrée en brouillon" });
+      }
       load();
     } catch (e) { setMsg({ text: errMsg(e) }); }
     setBusy(false);
@@ -210,120 +222,16 @@ const Achats = () => {
       />
       </>)}
 
-      {/* ---------- Saisie ---------- */}
-      <FormModal show={!!edit} size="xl" title={edit?._id ? `Modifier ${edit.numero}` : "Nouvelle facture d'achat"} onClose={() => setEdit(null)} onSubmit={save} busy={busy} submitLabel="Enregistrer en brouillon">
-        {edit && (
-          <>
-            <div className="row g-3 mb-4">
-              <Field label="Fournisseur" col="col-12 col-md-4">
-                <select className="form-control-modern" value={edit.fournisseurRef} onChange={(e) => setEdit({ ...edit, fournisseurRef: e.target.value })}>
-                  <option value="">— Aucun —</option>
-                  {fournisseurs.map((f) => <option key={f._id} value={f._id}>{f.nom}</option>)}
-                </select>
-              </Field>
-              <Field label="N° facture fournisseur" col="col-6 col-md-3"><input className="form-control-modern" value={edit.factureNumero} onChange={(e) => setEdit({ ...edit, factureNumero: e.target.value })} /></Field>
-              <Field label="Date" col="col-6 col-md-2"><input type="date" className="form-control-modern" value={edit.dateDepense} onChange={(e) => setEdit({ ...edit, dateDepense: e.target.value })} /></Field>
-              <Field label="Mode de paiement" col="col-12 col-md-3">
-                <select className="form-control-modern" value={edit.modePaiement} onChange={(e) => setEdit({ ...edit, modePaiement: e.target.value })}>
-                  {[["ESPECES", "Espèces"], ["CHEQUE", "Chèque"], ["TRAITE", "Traite"], ["VIREMENT", "Virement"], ["CARTE", "Carte"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                </select>
-              </Field>
-            </div>
-
-            <div className="at-card-title">Lignes de la facture</div>
-            <div className="doc-lignes">
-              {edit.lignes.map((l, i) => {
-                const a = l.stock ? articles.find((x) => x._id === l.stock) : null;
-                const tvaA = Number(l.tauxTVA) || 0;
-                const prixChange = (champ, v) => setEdit((e) => ({ ...e, lignes: e.lignes.map((x, j) => (j === i ? { ...x, prixUnitaire: v, prixSaisis: champ } : x)) }));
-                return (
-                  <div key={i} className="doc-ligne">
-                    {/* Ligne 1 : article (recherche) ou désignation libre */}
-                    <div className="doc-ligne-tete">
-                      <div className="doc-ligne-num">{i + 1}</div>
-                      <div className="doc-ligne-article">
-                        <SearchSelect scannable options={optionsArticles} value={l.stock} onChange={(v) => choisirArticle(i, v)} placeholder="Rechercher un article (vide = ligne libre)" />
-                        {a && (
-                          // ✅ État actuel du produit : stock, TVA figée, dernier achat, CMP
-                          <div className="doc-etat">
-                            <span className="at-chip">Stock : <b>{a.quantite ?? 0}</b> {a.unite || ""}</span>
-                            <span className="at-chip doc-champ-gris">TVA {tvaA.toLocaleString("fr-FR")} % 🔒</span>
-                            {a.dernierCoutAchat != null && <span className="at-chip">Dernier achat {tnd(a.dernierCoutAchat)} HT · {tnd(r3(a.dernierCoutAchat * (1 + tvaA / 100)))} TTC</span>}
-                            {a.cmp != null && <span className="at-chip">Prix d'achat moyen {tnd(a.cmp)} HT</span>}
-                          </div>
-                        )}
-                        {!l.stock && <input className="form-control-modern mt-2" placeholder="Désignation (ligne libre)" value={l.designation} onChange={(e) => setLigne(i, "designation", e.target.value)} />}
-                      </div>
-                      <div style={{ paddingTop: 4 }}>
-                        {edit.lignes.length > 1 && <IconBtn title="Supprimer la ligne" tone="danger" onClick={() => setEdit({ ...edit, lignes: edit.lignes.filter((_, j) => j !== i) })}><FaTrash /></IconBtn>}
-                      </div>
-                    </div>
-                    {/* Ligne 2 : Quantité → PU TTC → TVA → PU HT → Remise → Frais → Montant (alignés) */}
-                    <div className="doc-ligne-champs">
-                      <div className="doc-champ">
-                        <label>Quantité</label>
-                        <input type="number" step="0.001" min="0" className="form-control-modern" value={l.quantite} onChange={(e) => setLigne(i, "quantite", e.target.value)} />
-                      </div>
-                      <div className="doc-champ">
-                        <label>PU TTC</label>
-                        <input type="number" step="0.001" min="0" className="form-control-modern" value={puTTC(l)}
-                          style={l.prixSaisis === "TTC" ? { fontWeight: 600 } : undefined} onChange={(e) => prixChange("TTC", e.target.value)} />
-                      </div>
-                      <div className="doc-champ">
-                        <label>TVA %</label>
-                        {l.stock
-                          ? <input className="form-control-modern doc-champ-gris" disabled title="TVA du produit (non modifiable)" value={`${tvaA.toLocaleString("fr-FR")} %`} />
-                          : <TvaInput value={l.tauxTVA} onChange={(v) => setLigne(i, "tauxTVA", v)} taux={tauxProposes} />}
-                      </div>
-                      <div className="doc-champ">
-                        <label>PU HT</label>
-                        <input type="number" step="0.001" min="0" className="form-control-modern" value={puHT(l)}
-                          style={l.prixSaisis !== "TTC" ? { fontWeight: 600 } : undefined} onChange={(e) => prixChange("HT", e.target.value)} />
-                      </div>
-                      <div className="doc-champ">
-                        <label>Remise {l.remiseType === "pct" ? "(%)" : "(DT HT)"}</label>
-                        <RemiseInput type={l.remiseType === "pct" ? "pct" : "montant"} valeur={l.remiseType === "pct" ? l.remisePct : l.remise}
-                          onChange={(type, v) => setEdit((e) => ({ ...e, lignes: e.lignes.map((x, j) => (j === i ? (type === "pct" ? { ...x, remiseType: "pct", remisePct: v, remise: 0 } : { ...x, remiseType: "montant", remise: v, remisePct: 0 }) : x)) }))} />
-                      </div>
-                      <div className="doc-champ">
-                        <label>Frais (hors TVA)</label>
-                        <input type="number" step="0.001" min="0" className="form-control-modern" value={l.fraisImputables} onChange={(e) => setLigne(i, "fraisImputables", e.target.value)} />
-                      </div>
-                      <div className="doc-champ">
-                        <label style={{ textAlign: "right" }}>Montant TTC</label>
-                        <div className="doc-champ-total">{tnd(calcLigne(l).ttc)}</div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-2">
-              <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => setEdit({ ...edit, lignes: [...edit.lignes, nouvelleLigne()] })}><FaPlus /> Ajouter une ligne</button>
-              {/* ✅ Remise sur toute la facture d'achat (HT, répartie au prorata → coût et CMP justes) */}
-              <div className="doc-champ" style={{ width: 210 }}>
-                <label>Remise globale {edit.remiseGlobaleType === "montant" ? "(DT HT)" : "(%)"}</label>
-                <RemiseInput type={edit.remiseGlobaleType || "pct"} valeur={edit.remiseGlobaleValeur} ariaLabel="Remise globale"
-                  onChange={(type, v) => setEdit((e) => ({ ...e, remiseGlobaleType: type, remiseGlobaleValeur: v }))} />
-              </div>
-            </div>
-            <div className="mb-3" style={{ textAlign: "right" }}>
-              {totaux.remise > 0 && (
-                <div className="at-muted">Total HT avant remise : <b>{tnd(totaux.avantRemise)}</b> · Remise globale : <b style={{ color: "#dc2626" }}>− {tnd(totaux.remise)}</b></div>
-              )}
-              <div className="at-muted">Total HT (coût du stock) : <b>{tnd(totaux.ht)}</b> · TVA : <b>{tnd(totaux.tva)}</b></div>
-              <span className="at-total">Total TTC : {tnd(totaux.ttc)}</span>
-            </div>
-            <Field label="Famille (lignes hors stock, statistiques Bénéfice)">
-              <select className="form-control-modern" value={edit.famille || ""} onChange={(e) => setEdit({ ...edit, famille: e.target.value })}>
-                <option value="">Générale — répartie sur toutes les familles</option>
-                {familles.map((f) => <option key={f._id} value={f._id}>{f.nom}</option>)}
-              </select>
-            </Field>
-            <Field label="Observation"><input className="form-control-modern" value={edit.observation || ""} onChange={(e) => setEdit({ ...edit, observation: e.target.value })} /></Field>
-          </>
-        )}
-      </FormModal>
+      {/* ---------- Saisie (clavier : FactureAchatEditor) ---------- */}
+      {edit && (
+        <FactureAchatEditor
+          edit={edit} setEdit={setEdit} articles={articles} optionsArticles={optionsArticles}
+          fournisseurs={fournisseurs} familles={familles} tauxProposes={tauxProposes} params={paramsBoutique}
+          nouvelleLigne={nouvelleLigne} choisirArticle={choisirArticle} calcLigne={calcLigne} totaux={totaux}
+          busy={busy} canValidate={canValidate}
+          onClose={() => setEdit(null)} onSave={() => save(false)} onSaveValider={() => save(true)}
+        />
+      )}
 
       {/* ---------- Détail ---------- */}
       <FormModal show={!!view} size="lg" title={`Facture ${view?.numero || ""}`} onClose={() => setView(null)}>

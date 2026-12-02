@@ -934,6 +934,7 @@ const StockList = () => {
         <StockForm
           stock={editing}
           referentiels={referentiels}
+          onCreated={load}
           onClose={() => {
             setShowForm(false);
             setEditing(null);

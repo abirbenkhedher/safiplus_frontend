@@ -28,7 +28,9 @@ import SearchSelect from "./SearchSelect";
 import ObservationsList from "./ObservationsList";
 import PaymentSection from "./PaymentSection";
 import DiagnosticSection from "./DiagnosticSection";
-import PannesMultiSelect from "./PannesMultiSelect";
+import PannesSearchSelect from "./PannesSearchSelect";
+import QuickCreatePanneModal from "./QuickCreatePanneModal";
+import { createPanne } from "../../api/pannes";
 import QuickCreateModeleModal from "./QuickCreateModeleModal";
 import QuickCreateMarqueModal from "./QuickCreateMarqueModal";
 import { normalizeStatusLabel, isStatutCloture } from "../../utils/statutReparation";
@@ -262,6 +264,8 @@ const ReparationModal = ({
 
   const [showQuickModele, setShowQuickModele] = useState(false);
   const [showQuickMarque, setShowQuickMarque] = useState(false);
+  // ✅ Création rapide de panne (bouton +) : nom pré-rempli avec la recherche en cours
+  const [quickPanne, setQuickPanne] = useState(null); // null = fermé, sinon { nom }
 
   const [pendingPieces, setPendingPieces] = useState([]);
   const [originalPieces, setOriginalPieces] = useState([]);
@@ -277,7 +281,7 @@ const ReparationModal = ({
 
   const {
     categories, objets, statuses, reparateurs, marques, modeles, pannes,
-    refresh, reloadModeles, reloadMarques,
+    refresh, reloadModeles, reloadMarques, reloadPannes,
   } = useReparationData();
 
   useEffect(() => {
@@ -473,6 +477,7 @@ const ReparationModal = ({
       setEnvoyerSMS(false);
       setShowQuickModele(false);
       setShowQuickMarque(false);
+      setQuickPanne(null);
       return;
     }
 
@@ -503,6 +508,7 @@ const ReparationModal = ({
       setEnvoyerSMS(false);
       setShowQuickModele(false);
       setShowQuickMarque(false);
+      setQuickPanne(null);
       setOriginalPieces([]);
       setPendingPieces([]);
       setDateCloture("");
@@ -576,6 +582,39 @@ const ReparationModal = ({
     }
     handleFieldChange("modele", nouveauModele._id);
   }, [reloadModeles, handleFieldChange]);
+
+  // ✅ Ajoute une panne à la réparation (sans doublon, insensible à la casse)
+  const ajouterPanne = useCallback((nom) => {
+    const n = String(nom || "").trim();
+    if (!n) return;
+    setFormData((prev) => {
+      const actuelles = Array.isArray(prev.panneType) ? prev.panneType : [];
+      if (actuelles.some((p) => String(p).toLowerCase() === n.toLowerCase())) return prev;
+      return { ...prev, panneType: [...actuelles, n] };
+    });
+  }, []);
+
+  // « Créer la panne … » depuis la liste : enregistrée dans la configuration de la catégorie.
+  // Si elle existe déjà (ou création refusée), elle est quand même ajoutée à la réparation
+  // (une panne saisie est enregistrée automatiquement avec la réparation).
+  const creerPanne = useCallback(async (nom) => {
+    const n = String(nom || "").trim();
+    const categorie = formDataRef.current.categorie;
+    if (!n || !categorie) return;
+    try {
+      const res = await createPanne({ nom: n, categorie });
+      const entity = res?.data?.data ?? res?.data ?? res;
+      await reloadPannes?.();
+      ajouterPanne(entity?.nom || n);
+    } catch {
+      ajouterPanne(n);
+    }
+  }, [reloadPannes, ajouterPanne]);
+
+  const handlePanneCreated = useCallback(async (panne) => {
+    await reloadPannes?.();
+    ajouterPanne(panne?.nom);
+  }, [reloadPannes, ajouterPanne]);
 
   const handleMarqueCreated = useCallback(async (nouvelleMarque) => {
     await reloadMarques?.();
@@ -749,7 +788,7 @@ const ReparationModal = ({
   useEffect(() => {
     if (!show) return;
     const handleKey = (e) => {
-      if (showQuickModele || showQuickMarque) return;
+      if (showQuickModele || showQuickMarque || quickPanne) return;
       if (e.key === "Escape" && !saving) onClose();
       if ((e.ctrlKey || e.metaKey) && e.key === "s") {
         e.preventDefault();
@@ -758,7 +797,7 @@ const ReparationModal = ({
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [show, saving, handleSubmit, onClose, showQuickModele, showQuickMarque]);
+  }, [show, saving, handleSubmit, onClose, showQuickModele, showQuickMarque, quickPanne]);
 
   // ✅ La vente occasion a son propre menu : ses catégories ne sont plus proposées ici
   //    (sauf pour une ancienne réparation déjà enregistrée dans l'une d'elles)
@@ -1408,12 +1447,14 @@ const ReparationModal = ({
 
               {/* PANNE */}
               <SectionBlock icon={<FaClipboardList size={12} />} title="Panne" color="var(--warning)">
-                <PannesMultiSelect
+                <PannesSearchSelect
                   options={pannesFiltrees}
                   value={formData.panneType}
                   onChange={(val) => handleFieldChange("panneType", val)}
+                  onCreate={creerPanne}
+                  onCreateClick={(texte) => setQuickPanne({ nom: texte || "" })}
                   disabled={!formData.categorie}
-                  placeholder={formData.categorie ? "Pannes *" : "Choisissez une catégorie"}
+                  placeholder="Rechercher une panne *"
                 />
 
                 <div style={{ marginTop: "12px" }}>
@@ -1811,6 +1852,15 @@ const ReparationModal = ({
         onCreated={handleModeleCreated}
         marques={marquesFiltrees}
         defaultMarqueId={formData.marque}
+      />
+
+      <QuickCreatePanneModal
+        show={Boolean(quickPanne)}
+        onClose={() => setQuickPanne(null)}
+        onCreated={handlePanneCreated}
+        categorieId={formData.categorie}
+        categorieNom={categories.find((c) => c._id === formData.categorie)?.nom || ""}
+        defaultNom={quickPanne?.nom || ""}
       />
     </>,
     document.body

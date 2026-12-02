@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { FaRobot, FaCheck, FaUndo, FaQuestionCircle, FaThumbsDown, FaThumbsUp, FaComments } from "react-icons/fa";
 import { Page, PageHeader, Tabs, Table, Kpi, Alert, IconBtn } from "../../components/atelier/ui";
 import { getRetoursAssistant, marquerRetourTraite } from "../../api/assistant";
+import JournalAssistant from "./JournalAssistant";
 
 // ============================================================
 // ✅ Backoffice (super admin) : ce que les utilisateurs demandent à l'assistant
@@ -17,7 +18,20 @@ const ONGLETS = [
 const ROLES = { ADMIN: "Admin", SUPER_ADMIN: "Super admin", COMMERCIAL: "Commercial", REPARATEUR: "Réparateur" };
 const dateCourte = (d) => new Date(d).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
+// ✅ Deux vues : toutes les questions (par employé) · sans réponse & avis 👍 👎
 const RetoursAssistant = () => {
+  const [vue, setVue] = useState("journal");
+  return (
+    <Page>
+      <PageHeader icon={<FaRobot />} title="Questions à l'assistant"
+        subtitle="Toutes les questions posées par les employés de vos sociétés clientes, et les réponses à améliorer. Visible uniquement par le super admin ; gardées 90 jours." />
+      <Tabs tabs={[["journal", "Toutes les questions"], ["retours", "Sans réponse & avis 👍 👎"]]} value={vue} onChange={setVue} />
+      {vue === "journal" ? <JournalAssistant /> : <Retours />}
+    </Page>
+  );
+};
+
+const Retours = () => {
   const [type, setType] = useState("SANS_REPONSE");
   const [voirTraites, setVoirTraites] = useState(false);
   const [data, setData] = useState({ liste: [], synthese: {} });
@@ -37,9 +51,7 @@ const RetoursAssistant = () => {
 
   const s = data.synthese || {};
   return (
-    <Page>
-      <PageHeader icon={<FaRobot />} title="Questions à l'assistant"
-        subtitle="Ce que vos clients demandent à l'assistant IA : les sujets à ajouter et les réponses à corriger (gardés 90 jours, sans données des sociétés)." />
+    <>
       <Alert msg={erreur} onClose={() => setErreur("")} />
 
       <div className="row g-3 mb-3">
@@ -88,7 +100,7 @@ const RetoursAssistant = () => {
           },
         ]}
       />
-    </Page>
+    </>
   );
 };
 

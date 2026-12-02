@@ -304,6 +304,14 @@ select.form-control-modern { padding-right: 30px; }
   .mobile-collapsible.collapsed { display: none !important; }
 }
 
+/* Plusieurs boutons de filtres côte à côte (ex. Période / Filtres), chacun ouvre son panneau */
+.mobile-filter-toggles { display: none; }
+@media (max-width: 767.98px) {
+  .mobile-filter-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .mobile-filter-toggles .mobile-filter-toggle { margin-bottom: 0; }
+  .mobile-filter-toggle.actif { border-color: var(--primary); color: var(--primary); background: var(--primary-light, rgba(67, 97, 238, 0.08)); }
+}
+
 /* Panneaux de l'en-tête (messages, menus) : pleine largeur sur téléphone */
 @media (max-width: 640px) {
   .tm-panel,

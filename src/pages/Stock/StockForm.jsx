@@ -10,13 +10,18 @@ import { getParametresAtelier } from "../../api/atelier";
 import TvaInput from "../../components/common/TvaInput";
 import { CodeInput } from "../../components/common/ScanCode";
 import { versTTC, versHT } from "../../utils/tva";
+import { raccourcisDe, useRaccourcis, libelleTouche } from "../../utils/raccourcis";
 
 const getDraftKey = (stockId) =>
   stockId ? `stock_draft_edit_${stockId}` : "stock_draft_new";
 
-const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
-  const { espaceActif } = useAuth();
+// onCreated : pièce créée par « Enregistrer et ajouter une autre » (liste à recharger, formulaire gardé ouvert)
+const StockForm = ({ stock, referentiels, onClose, onSaved, onCreated }) => {
+  const { espaceActif, isAdmin, hasPermission } = useAuth();
   const isEdit = !!stock;
+  // ✅ ADMIN ou permission « Modifier tous les champs d'un produit » : classement, TVA figée, CMP modifiables
+  const peutTout = isAdmin() || hasPermission("stock_modifier_tout");
+  const verrou = isEdit && !peutTout;
   const draftKey = getDraftKey(stock?._id);
 
   const [form, setForm] = useState({
@@ -35,6 +40,8 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
     observation: stock?.observation || "",
     // ✅ Fiche article (module atelier)
     code: stock?.code || "",
+    reference: stock?.reference || "",
+    cmp: stock?.cmp ?? "",
     unite: stock?.unite || "pièce",
     coutManuel: stock?.coutManuel ?? "",
     coutUnitaire: "",
@@ -67,11 +74,41 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
       setForm((f) => (f.tauxTVA === "" || f.tauxTVA === null ? { ...f, tauxTVA: String(p.tauxTVA ?? 19) } : f));
     }).catch(() => {});
   }, []);
-  const tvaFigee = !!stock?.tvaVerrouillee;
+  const tvaFigee = !!stock?.tvaVerrouillee && !peutTout;
   const tvaNum = form.tauxTVA === "" ? Number(paramsAt?.tauxTVA ?? 19) : Number(form.tauxTVA);
   const setTva = (v) => setForm((f) => ({ ...f, tauxTVA: v, coutUnitaireTTC: versTTC(f.coutUnitaire, v === "" ? tvaNum : v) }));
   const setCoutHT = (v) => setForm((f) => ({ ...f, coutUnitaire: v, coutUnitaireTTC: versTTC(v, tvaNum) }));
   const setCoutTTC = (v) => setForm((f) => ({ ...f, coutUnitaireTTC: v, coutUnitaire: versHT(v, tvaNum) }));
+
+  // ✅ Saisie au clavier : Entrée = champ suivant ; choix dans une liste = champ suivant
+  const formElRef = useRef(null);
+  const champsFocusables = () => [...(formElRef.current?.querySelectorAll("input, select, textarea") || [])]
+    .filter((el) => !el.disabled && el.tabIndex !== -1 && el.type !== "hidden" && el.offsetParent !== null);
+  const focusSuivant = (el) => {
+    const l = champsFocusables();
+    const i = l.indexOf(el);
+    if (i >= 0 && l[i + 1]) { l[i + 1].focus(); l[i + 1].select?.(); }
+  };
+  /** Après un choix dans une liste (Entrée ou clic) : champ suivant. */
+  const avancer = (v) => {
+    if (!v) return;
+    const el = document.activeElement;
+    setTimeout(() => focusSuivant(el), 0);
+  };
+  const onKeyDownForm = (e) => {
+    if (e.key !== "Enter" || e.defaultPrevented || e.shiftKey || e.ctrlKey || e.altKey) return;
+    const t = e.target;
+    if (t.tagName !== "INPUT" && t.tagName !== "SELECT") return;
+    e.preventDefault(); // jamais d'enregistrement par Entrée (F1 / bouton)
+    focusSuivant(t);
+  };
+  const [ajoutees, setAjoutees] = useState(0); // « Enregistrer et ajouter une autre »
+  // Ouverture : curseur dans le premier champ
+  useEffect(() => {
+    if (isEdit) return undefined;
+    const t = setTimeout(() => { const l = champsFocusables(); l[0]?.focus(); }, 300);
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     setTypesArticle(referentiels.typesArticle || []);
@@ -206,8 +243,9 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
   // ============================================================
   // Submit
   // ============================================================
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (e, nouveau = false) => {
+    e?.preventDefault?.();
+    if (saving) return;
     setError("");
 
     if (!form.categorie) return setError("La catégorie est obligatoire");
@@ -229,6 +267,8 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
         ...(tvaFigee ? {} : { tauxTVA: form.tauxTVA === "" ? null : Number(form.tauxTVA) }),
         observation: form.observation,
         code: form.code || null,
+        reference: (form.reference || "").trim(),
+        ...(isEdit && peutTout && String(form.cmp) !== String(stock?.cmp ?? "") ? { cmp: form.cmp === "" ? null : Number(form.cmp) } : {}),
         unite: form.unite || "pièce",
         coutManuel: form.coutManuel === "" ? null : Number(form.coutManuel),
         commissionActive: !!form.commissionActive,
@@ -241,6 +281,15 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
       } else {
         await createStock(payload);
         clearDraft();
+        if (nouveau) {
+          // ✅ Pièce suivante : on garde catégorie / type / objet / marque (même série)
+          onCreated?.();
+          setAjoutees((n) => n + 1);
+          setForm((f) => ({ ...f, modele: "", quantite: 0, code: "", reference: "", prixIndicatif: 0, prixVente: "", coutUnitaire: "", coutUnitaireTTC: "", coutManuel: "", observation: "" }));
+          setTimeout(() => formElRef.current?.querySelector("[data-c=\"modele\"] input:not([disabled])")?.focus()
+            || champsFocusables()[0]?.focus(), 50);
+          return;
+        }
       }
       onSaved();
     } catch (err) {
@@ -249,6 +298,13 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
       setSaving(false);
     }
   };
+
+  // ✅ Raccourcis : Paramètres > Raccourcis clavier > Nouvelle pièce
+  const touches = raccourcisDe(paramsAt, "piece");
+  useRaccourcis(touches, {
+    enregistrer: () => handleSubmit(),
+    enregistrerNouveau: () => handleSubmit(null, !isEdit),
+  });
 
   // ============================================================
   // Rendu
@@ -359,6 +415,8 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
 
         {/* BODY */}
         <form
+          ref={formElRef}
+          onKeyDown={onKeyDownForm}
           onSubmit={handleSubmit}
           className="stock-form-body"
           style={{
@@ -460,9 +518,10 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
                 <SearchSelect
                   options={referentiels.categories.map((c) => ({ value: c._id, label: c.nom }))}
                   value={form.categorie}
-                  onChange={(val) => set("categorie", val)}
+                  onChange={(val) => { set("categorie", val); avancer(val); }}
+                  tabBoutons={-1}
                   placeholder="Rechercher une catégorie..."
-                  disabled={isEdit}
+                  disabled={verrou}
                 />
               </Field>
 
@@ -475,12 +534,13 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
                       <SearchSelect
                         options={typesArticle.map((t) => ({ value: t._id, label: t.nom }))}
                         value={form.typeArticle}
-                        onChange={(val) => set("typeArticle", val)}
+                        onChange={(val) => { set("typeArticle", val); avancer(val); }}
+                        tabBoutons={-1}
                         placeholder="Rechercher un type..."
-                        disabled={isEdit}
+                        disabled={verrou}
                       />
                     </div>
-                    {!isEdit && (
+                    {!verrou && (
                       <button
                         type="button"
                         onClick={() => setShowAddType(true)}
@@ -586,9 +646,10 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
                 <SearchSelect
                   options={referentiels.objets.map((o) => ({ value: o._id, label: o.nom }))}
                   value={form.objet}
-                  onChange={(val) => set("objet", val)}
+                  onChange={(val) => { set("objet", val); avancer(val); }}
+                  tabBoutons={-1}
                   placeholder="Rechercher un objet..."
-                  disabled={isEdit}
+                  disabled={verrou}
                 />
               </Field>
 
@@ -599,26 +660,29 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
                   onChange={(val) => {
                     set("marque", val);
                     set("modele", "");
+                    avancer(val);
                   }}
+                  tabBoutons={-1}
                   placeholder="Rechercher une marque..."
-                  disabled={isEdit}
+                  disabled={verrou}
                 />
               </Field>
 
-              <Field label="Modèle">
+              <Field label="Modèle"><div data-c="modele">
                 <SearchSelect
                   options={modelesFiltres.map((m) => ({ value: m._id, label: m.nom }))}
                   value={form.modele}
-                  onChange={(val) => set("modele", val)}
+                  onChange={(val) => { set("modele", val); avancer(val); }}
+                  tabBoutons={-1}
                   placeholder={form.marque ? "Rechercher un modèle..." : "Choisir une marque d'abord"}
-                  disabled={isEdit || !form.marque}
+                  disabled={verrou || !form.marque}
                 />
-              </Field>
+              </div></Field>
 
-              {isEdit && (
+              {verrou && (
                 <InfoBanner>
-                  ℹ️ Catégorie / Objet / Type / Marque / Modèle ne sont pas modifiables.
-                  Supprimez la ligne et recréez si besoin.
+                  ℹ️ Catégorie / Objet / Type / Marque / Modèle ne sont modifiables qu'avec la permission
+                  « Modifier tous les champs d'un produit ».
                 </InfoBanner>
               )}
             </div>
@@ -722,8 +786,13 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
               {/* ✅ Fiche article : code, unité, coûts, commission */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(150px, 100%), 1fr))", gap: "12px", marginBottom: "16px" }}>
                 <div style={{ minWidth: 0 }}>
-                  <FieldLabel>Code / code-barres</FieldLabel>
-                  <CodeInput value={form.code} onChange={(v) => set("code", v)} placeholder="Écrire ou scanner (ex : AFF-IP11)" inputProps={{ style: inputStyle }} />
+                  <FieldLabel>Code-barres</FieldLabel>
+                  <CodeInput value={form.code} onChange={(v) => set("code", v)} placeholder="Scanner ou écrire" inputProps={{ style: inputStyle }} />
+                </div>
+                <div>
+                  <FieldLabel>Référence</FieldLabel>
+                  <input value={form.reference} onChange={(e) => set("reference", e.target.value)} placeholder="Ex : AFF-IP11" style={inputStyle} />
+                  <div style={hintStyle}>Fournisseur ou interne</div>
                 </div>
                 <div>
                   <FieldLabel>Unité</FieldLabel>
@@ -747,11 +816,18 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
                     </div>
                   </>
                 )}
-                {isEdit && (
+                {verrou && (
                   <div>
                     <FieldLabel>Prix d'achat moyen HT / TTC</FieldLabel>
                     <input value={stock?.cmp != null ? `${Number(stock.cmp).toFixed(3)} / ${Number(versTTC(stock.cmp, tvaNum)).toFixed(3)} DT` : "non valorisé"} disabled style={inputStyle} />
                     <div style={hintStyle}>Mis à jour par les entrées en stock et factures d'achat</div>
+                  </div>
+                )}
+                {isEdit && !verrou && (
+                  <div>
+                    <FieldLabel>Prix d'achat moyen (CMP) HT</FieldLabel>
+                    <input type="number" min="0" step="0.001" value={form.cmp} placeholder="non valorisé" onChange={(e) => set("cmp", e.target.value)} style={inputStyle} />
+                    <div style={hintStyle}>TTC : {form.cmp === "" ? "—" : `${Number(versTTC(form.cmp, tvaNum)).toFixed(3)} DT`} · correction historisée</div>
                   </div>
                 )}
                 <div>
@@ -804,7 +880,7 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
           </div>
         </form>
 
-        {/* FOOTER — Bouton "Enregistrer" uniquement */}
+        {/* FOOTER — Enregistrer (F1) · Enregistrer et ajouter une autre (F2) */}
         <div
           style={{
             padding: "14px 26px",
@@ -812,13 +888,25 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
             borderTop: "1px solid var(--gray-200)",
             display: "flex",
             justifyContent: "flex-end",
+            alignItems: "center",
+            flexWrap: "wrap",
             gap: "10px",
             flexShrink: 0,
             borderRadius: "0 0 20px 20px",
           }}
         >
+          <div style={{ marginRight: "auto", fontSize: "12px", color: "var(--gray-500)" }}>
+            {ajoutees > 0 && <b style={{ color: "var(--success, #059669)", marginRight: 10 }}>✓ {ajoutees} pièce(s) ajoutée(s)</b>}
+            <span title="Entrée = champ suivant">⌨ Entrée : champ suivant</span>
+          </div>
+          {!isEdit && (
+            <button type="button" className="btn-modern btn-modern-outline" disabled={saving} onClick={() => handleSubmit(null, true)}>
+              Enregistrer et ajouter une autre{touches.enregistrerNouveau ? ` (${libelleTouche(touches.enregistrerNouveau)})` : ""}
+            </button>
+          )}
           <button
             type="button"
+            title={touches.enregistrer ? `Raccourci : ${libelleTouche(touches.enregistrer)}` : undefined}
             onClick={handleSubmit}
             disabled={saving}
             style={{
@@ -859,7 +947,7 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
             ) : (
               <>
                 <FaSave size={12} />
-                Enregistrer
+                Enregistrer{touches.enregistrer ? ` (${libelleTouche(touches.enregistrer)})` : ""}
               </>
             )}
           </button>

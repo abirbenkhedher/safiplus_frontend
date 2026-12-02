@@ -138,7 +138,7 @@ const ScannerCamera = ({ onCode, onClose }) => {
  * Bouton caméra à poser à côté d'un champ de code / de recherche.
  * onScan(code) reçoit le texte lu.
  */
-export const ScanButton = ({ onScan, disabled, title = "Scanner avec la caméra", className = "" }) => {
+export const ScanButton = ({ onScan, disabled, title = "Scanner avec la caméra", className = "", tabIndex }) => {
   const [ouvert, setOuvert] = useState(false);
   const recu = useRef(onScan);
   useEffect(() => { recu.current = onScan; }, [onScan]);
@@ -147,7 +147,7 @@ export const ScanButton = ({ onScan, disabled, title = "Scanner avec la caméra"
   return (
     <>
       <button type="button" className={`btn-modern btn-modern-outline scan-btn ${className}`} title={title} aria-label={title}
-        disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => setOuvert(true)}>
+        tabIndex={tabIndex} disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => setOuvert(true)}>
         <FaCamera />
       </button>
       {ouvert && <ScannerCamera onCode={onCode} onClose={fermer} />}

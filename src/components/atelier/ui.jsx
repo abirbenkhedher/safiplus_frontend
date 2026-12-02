@@ -99,8 +99,8 @@ export const Tabs = ({ tabs, value, onChange }) => (
 );
 
 /** Bouton icône compact (actions de tableau). tone : "" | "success" | "danger" */
-export const IconBtn = ({ title, tone = "", onClick, children, disabled }) => (
-  <button type="button" className={`at-icon-btn ${tone}`} title={title} aria-label={title} onClick={onClick} disabled={disabled}>
+export const IconBtn = ({ title, tone = "", onClick, children, disabled, tabIndex }) => (
+  <button type="button" className={`at-icon-btn ${tone}`} title={title} aria-label={title} onClick={onClick} disabled={disabled} tabIndex={tabIndex}>
     {children}
   </button>
 );

@@ -8,6 +8,8 @@ import { Page, PageHeader, Card, Alert, Field, Tabs } from "../../components/ate
 import { useSearchParams } from "react-router-dom";
 import { errMsg, dateFr } from "../../utils/atelier";
 import { confirmer, demander } from "../../utils/dialog";
+import RaccourcisClavier from "../../components/atelier/RaccourcisClavier";
+import { SCOPES } from "../../utils/raccourcis";
 const LABELS = {
   modeStock: { desactive: "Désactivé — dépenses et coûts déclarés", simplifie: "Simplifié — entrées / consommations, solde théorique", detaille: "Détaillé — mouvements, transferts, inventaires" },
   methodeValorisation: { CMP: "Coût moyen pondéré (recommandé)", FIFO: "FIFO — premier entré, premier sorti", MANUEL: "Coût manuel" },
@@ -41,7 +43,7 @@ const ParametresAtelier = () => {
   const [busy, setBusy] = useState(false);
   // ✅ Onglets : Atelier & stock · Ventes & documents · Autres boutiques (lien direct : ?onglet=ventes)
   const [sp] = useSearchParams();
-  const [onglet, setOnglet] = useState(["atelier", "ventes", "boutiques"].includes(sp.get("onglet")) ? sp.get("onglet") : "atelier");
+  const [onglet, setOnglet] = useState(["atelier", "ventes", "raccourcis", "boutiques"].includes(sp.get("onglet")) ? sp.get("onglet") : "atelier");
 
   const load = async () => {
     try {
@@ -53,6 +55,11 @@ const ParametresAtelier = () => {
           const v = await getParametresVente();
           data.commerce = { ...(data.commerce || {}), modeComplet: !!v.data.data?.commerce?.modeComplet };
         } catch { /* valeur par défaut : simple */ }
+      }
+      // ✅ TVA par défaut actuelle placée en tête de liste (le 1er taux = défaut) : rien ne change à l'enregistrement
+      if (Array.isArray(data.tauxTVAAutorises) && data.tauxTVA !== undefined && data.tauxTVA !== null) {
+        const d = Number(data.tauxTVA);
+        data.tauxTVAAutorises = [d, ...data.tauxTVAAutorises.map(Number).filter((t) => t !== d)];
       }
       setForm(data);
       setInitialMode(data.modeStock);
@@ -91,6 +98,10 @@ const ParametresAtelier = () => {
       return;
     }
     body.rappelRetard = { ...rappel, intervalleMinutes: delai, utilisateurs: rappelChoisis };
+    // ✅ Raccourcis : seules les touches différentes des valeurs par défaut sont enregistrées
+    body.raccourcis = Object.fromEntries(Object.entries(SCOPES).map(([scope, s]) => [scope, Object.fromEntries(
+      s.actions.map(([id, def]) => [id, form.raccourcis?.[scope]?.[id] ?? def]).filter(([id, t]) => t !== s.actions.find((a) => a[0] === id)[1])
+    )]));
     if (form.modeStock !== initialMode) {
       const motif = await demander({
         title: "Changer le mode de stock",
@@ -144,7 +155,7 @@ const ParametresAtelier = () => {
       {!canEdit && form && <Alert type="info" msg="Lecture seule : la permission « Paramètres de l'atelier » est nécessaire pour modifier." />}
 
       {form && (
-        <Tabs tabs={[["atelier", "Atelier & stock"], ...(hasModule("commercial") ? [["ventes", "Ventes & documents"]] : []), ["boutiques", "Autres boutiques & historique"]]}
+        <Tabs tabs={[["atelier", "Atelier & stock"], ...(hasModule("commercial") ? [["ventes", "Ventes & documents"], ["raccourcis", "Raccourcis clavier"]] : []), ["boutiques", "Autres boutiques & historique"]]}
           value={onglet} onChange={setOnglet} />
       )}
       {form && (
@@ -207,12 +218,14 @@ const ParametresAtelier = () => {
               <Toggle id="ttc" label="Les prix de réparation et des articles sont saisis TTC" checked={form.prixTTC} disabled={!canEdit} onChange={(v) => set("prixTTC", v)}
                 hint="Les commissions et la marge d'un dossier sont calculées sur le montant TTC." />
               <div className="row g-3 mb-3">
-                <Field label="Taux de TVA par défaut (%)" col="col-6" hint="Proposé à la création d'un produit">
-                  <input type="number" min="0" max="100" step="0.01" className="form-control-modern" value={form.tauxTVA} disabled={!canEdit} onChange={(e) => set("tauxTVA", e.target.value)} />
-                </Field>
-                <Field label="Taux de TVA proposés (%)" col="col-6" hint="Séparés par des virgules. Les flèches du champ TVA passent de l'un à l'autre.">
-                  <input type="text" className="form-control-modern" placeholder="7, 19" disabled={!canEdit}
-                    value={Array.isArray(form.tauxTVAAutorises) ? form.tauxTVAAutorises.join(", ") : (form.tauxTVAAutorises ?? "7, 19")}
+                {/* ✅ Le PREMIER taux de la liste = TVA par défaut (nouveaux produits, lignes libres) */}
+                <Field label="Taux de TVA (%)" col="col-12"
+                  hint={`Séparés par des virgules. Le premier est la TVA par défaut${(() => {
+                    const premier = String(Array.isArray(form.tauxTVAAutorises) ? form.tauxTVAAutorises[0] ?? "" : form.tauxTVAAutorises ?? "").split(/[;, ]+/).filter(Boolean)[0];
+                    return premier !== undefined && premier !== "" ? ` (actuellement ${premier} %)` : "";
+                  })()}. Les flèches du champ TVA passent de l'un à l'autre.`}>
+                  <input type="text" className="form-control-modern" placeholder="19, 7" disabled={!canEdit}
+                    value={Array.isArray(form.tauxTVAAutorises) ? form.tauxTVAAutorises.join(", ") : (form.tauxTVAAutorises ?? "19, 7")}
                     onChange={(e) => set("tauxTVAAutorises", e.target.value)} />
                 </Field>
               </div>
@@ -276,6 +289,9 @@ const ParametresAtelier = () => {
             </Card>
           </div>
           </>)}
+          {onglet === "raccourcis" && hasModule("commercial") && (
+            <RaccourcisClavier value={form.raccourcis} disabled={!canEdit} onChange={(v) => set("raccourcis", v)} />
+          )}
           {onglet === "ventes" && hasModule("commercial") && <div className="col-12">
             <Card title="Documents de vente (devis, factures, avoirs)" icon={<FaFileInvoiceDollar />}>
               <p className="at-hint" style={{ fontStyle: "normal", marginTop: 0 }}>

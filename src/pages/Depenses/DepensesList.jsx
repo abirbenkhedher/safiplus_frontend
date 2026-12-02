@@ -205,6 +205,11 @@ const DepensesList = () => {
                 {row.factureNumero}
               </div>
             )}
+            {row.designation && (
+              <div style={{ marginTop: "2px", color: "var(--gray-600)", fontStyle: "italic", whiteSpace: "normal" }}>
+                {row.designation}
+              </div>
+            )}
           </div>
         ),
       },
@@ -752,6 +757,14 @@ const DepenseDetailsModal = ({ depense, onClose, onEdit }) => {
               icon={<FaFileInvoice />}
               label="N° facture"
               value={depense.factureNumero}
+            />
+          )}
+
+          {depense.designation && (
+            <DetailRow
+              icon={<FaStickyNote />}
+              label="Désignation"
+              value={depense.designation}
             />
           )}
 

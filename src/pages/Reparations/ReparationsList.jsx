@@ -119,7 +119,10 @@ const ReparationsList = () => {
   // ============================================================
   // States
   // ============================================================
-  const [filtresOuverts, setFiltresOuverts] = useState(false); // téléphone : filtres repliés
+  // Téléphone : filtres repliés ; « Période » (dates) et « Filtres » (critères) s'ouvrent
+  // indépendamment (l'un, l'autre ou les deux)
+  const [panneauxMobile, setPanneauxMobile] = useState({ periode: false, criteres: false });
+  const basculerPanneau = (p) => setPanneauxMobile((o) => ({ ...o, [p]: !o[p] }));
   const [reparations, setReparations] = useState([]);
   const [statuses, setStatuses] = useState([]);
   const [users, setUsers] = useState([]);
@@ -365,6 +368,10 @@ const ReparationsList = () => {
   }, [filters]);
 
   const hasActiveFilters = activeCount > 0;
+  // Nombre de filtres actifs par panneau (boutons du téléphone)
+  const CHAMPS_PERIODE = ["dateDebut", "dateFin", "dateModifDebut", "dateModifFin", "dateClotureDebut", "dateClotureFin"];
+  const periodeCount = CHAMPS_PERIODE.filter((k) => filters[k] && String(filters[k]).trim() !== "").length;
+  const criteresCount = activeCount - periodeCount;
 
   // ============================================================
   // COMMERCIAUX / RÉPARATEURS
@@ -1454,12 +1461,30 @@ const ReparationsList = () => {
       </div>
 
       {/* ==================== FILTRES ==================== */}
-      <button type="button" className="mobile-filter-toggle" onClick={() => setFiltresOuverts((o) => !o)} aria-expanded={filtresOuverts}>
-        <FaFilter /> {filtresOuverts ? "Masquer les filtres" : "Afficher les filtres"}
-      </button>
-      <div className={`card-modern mb-3 filter-card mobile-collapsible ${filtresOuverts ? "" : "collapsed"}`}>
+      {/* Téléphone : deux boutons indépendants (dates / autres filtres) */}
+      <div className="mobile-filter-toggles">
+        <button
+          type="button"
+          className={`mobile-filter-toggle ${panneauxMobile.periode ? "actif" : ""}`}
+          onClick={() => basculerPanneau("periode")}
+          aria-expanded={panneauxMobile.periode}
+        >
+          <FaCalendarAlt /> Période
+          {periodeCount > 0 && <span className="count">{periodeCount}</span>}
+        </button>
+        <button
+          type="button"
+          className={`mobile-filter-toggle ${panneauxMobile.criteres ? "actif" : ""}`}
+          onClick={() => basculerPanneau("criteres")}
+          aria-expanded={panneauxMobile.criteres}
+        >
+          <FaFilter /> Filtres
+          {criteresCount > 0 && <span className="count">{criteresCount}</span>}
+        </button>
+      </div>
+      <div className={`card-modern mb-3 filter-card mobile-collapsible ${panneauxMobile.periode || panneauxMobile.criteres ? "" : "collapsed"}`}>
         {/* ---- Section 1 : Périodes ---- */}
-        <div className="filter-section">
+        <div className={`filter-section mobile-collapsible ${panneauxMobile.periode ? "" : "collapsed"}`}>
           <div className="filter-section-title">
             <FaCalendarAlt size={11} /> Périodes
           </div>
@@ -1544,10 +1569,24 @@ const ReparationsList = () => {
               </>
             )}
           </div>
+          {periodeCount > 0 && (
+            <div className="filter-actions">
+              <button
+                type="button"
+                className="btn-modern btn-modern-outline filter-action-btn"
+                onClick={() => {
+                  setFilters((prev) => ({ ...prev, ...Object.fromEntries(CHAMPS_PERIODE.map((k) => [k, ""])) }));
+                  setPage(1);
+                }}
+              >
+                <FaTimes size={11} /> Effacer les dates
+              </button>
+            </div>
+          )}
         </div>
 
         {/* ---- Section 2 : Critères ---- */}
-        <div className="filter-section">
+        <div className={`filter-section mobile-collapsible ${panneauxMobile.criteres ? "" : "collapsed"}`}>
           <div className="filter-section-title">
             <FaFilter size={11} /> Critères
           </div>
