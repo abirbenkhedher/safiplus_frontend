@@ -16,6 +16,10 @@ const buildQuery = (params) => {
 // ============================================================
 // ✅ GET statistiques
 // ============================================================
+// ✅ Vente occasion
+export const getVentesOccasionStats = (params) =>
+  apiClient.get(`/statistiques/ventes-occasion?${buildQuery(params)}`);
+
 export const getOverview = (params) =>
   apiClient.get(`/statistiques/overview?${buildQuery(params)}`);
 

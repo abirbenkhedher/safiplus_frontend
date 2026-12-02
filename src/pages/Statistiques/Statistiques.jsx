@@ -13,11 +13,13 @@ import ReparateursTab from "./tabs/ReparateursTab";
 import StatutsTab from "./tabs/StatutsTab"; // ✅ NOUVEAU
 import BeneficeTab from "./tabs/BeneficeTab"; // ✅ NOUVEAU
 import BeneficeFamillesTab from "./tabs/BeneficeFamillesTab";
+import VentesOccasionTab from "./tabs/VentesOccasionTab";
 
 
 const TABS = [
   { id: "overview", label: "Vue d'ensemble", icon: "📊" },
   { id: "reparations", label: "Réparations", icon: "🔧" },
+  { id: "ventesOccasion", label: "Vente occasion", icon: "📱", module: "atelier" },
   { id: "familles", label: "Familles", icon: "🗂️" },
   { id: "categories", label: "Catégories", icon: "🏷️" },
   { id: "appareils", label: "Appareils", icon: "📱" },
@@ -30,10 +32,10 @@ const TABS = [
 ];
 
 const Statistiques = () => {
-  const { hasPermission } = useAuth();
+  const { hasPermission, hasModule } = useAuth();
   const [sp, setSp] = useSearchParams();
   // Onglets selon les permissions : statistiques et/ou rapports
-  const tabs = TABS.filter((t) => hasPermission(t.permission || "statistiques"));
+  const tabs = TABS.filter((t) => hasPermission(t.permission || "statistiques") && (!t.module || hasModule(t.module)));
   const initial = tabs.some((t) => t.id === sp.get("tab")) ? sp.get("tab") : tabs[0]?.id;
   const [activeTab, setActiveTabRaw] = useState(initial);
   const setActiveTab = (id) => { setActiveTabRaw(id); setSp(id === tabs[0]?.id ? {} : { tab: id }, { replace: true }); };
@@ -108,6 +110,7 @@ const Statistiques = () => {
         <div>
           {activeTab === "overview" && <OverviewTab />}
           {activeTab === "reparations" && <ReparationsTab />}
+          {activeTab === "ventesOccasion" && <VentesOccasionTab />}
           {activeTab === "familles" && <FamillesTab />}
           {activeTab === "categories" && <CategoriesTab />}
           {activeTab === "appareils" && <AppareilsTab />}

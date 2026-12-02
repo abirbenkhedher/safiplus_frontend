@@ -1,0 +1,419 @@
+import { useEffect, useMemo, useState } from "react";
+import { Modal } from "react-bootstrap";
+import { FaPlus, FaTrash, FaCheck, FaTimes, FaUser, FaMoneyBillWave } from "react-icons/fa";
+import {
+  getReferentielOccasion, ajouterEtatOccasion, createVenteOccasion, updateVenteOccasion, MODES_OCCASION,
+} from "../../api/ventesOccasion";
+import { useReparationData } from "../../hooks/useReparationData";
+import ClientSelector from "../reparations/ClientSelector";
+import SearchSelect from "../reparations/SearchSelect";
+import QuickCreateModeleModal from "../reparations/QuickCreateModeleModal";
+import QuickCreateMarqueModal from "../reparations/QuickCreateMarqueModal";
+import { CodeInput } from "../common/ScanCode";
+import { Alert } from "../atelier/ui";
+import { useAuth } from "../../context/AuthContext";
+import { tnd, errMsg, isoDay } from "../../utils/atelier";
+import "./venteOccasion.css";
+
+// ============================================================
+// ✅ Nouvelle / modifier une vente occasion — formulaire COMPACT (tout visible sans défiler)
+//  gauche  : client, catégorie, objet / marque / modèle / IMEI, état (boutons + « Ajouter »)
+//  droite  : statut, prix / acompte / mode, tranches calculées automatiquement
+//            (« Modifier les tranches » pour changer dates et montants à la main)
+// ============================================================
+const toM = (v) => Math.round((Number(v) || 0) * 1000);
+const fromM = (m) => Math.round(m) / 1000;
+const idOf = (v) => (v && typeof v === "object" ? v._id : v) || "";
+const ajouterMois = (iso, n) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  const x = new Date(y, m - 1 + n, 1);
+  const fin = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate();
+  return isoDay(new Date(x.getFullYear(), x.getMonth(), Math.min(d, fin)));
+};
+const dateCourte = (iso) => { const [y, m, d] = String(iso).split("-"); return `${d}/${m}/${String(y).slice(2)}`; };
+// Objet proposé d'office selon la catégorie (modifiable)
+const OBJET_PAR_DEFAUT = [
+  [/gsm|t[ée]l[ée]phone/i, /t[ée]l[ée]phone|smartphone|gsm|mobile/i],
+  [/informatique|pc/i, /pc|ordinateur|laptop|portable/i],
+];
+
+/** Répartit resteM en nb tranches mensuelles (au dinar près, la dernière prend l'arrondi). */
+const repartir = (resteM, nb, premiere) => {
+  const n = Math.max(1, Math.min(36, Number(nb) || 1));
+  if (resteM <= 0) return [];
+  const part = Math.floor(resteM / n / 1000) * 1000;
+  return Array.from({ length: n }, (_, i) => ({
+    date: ajouterMois(premiere || isoDay(), i),
+    montant: fromM(i === n - 1 ? resteM - part * (n - 1) : part),
+    montantPaye: 0,
+  }));
+};
+
+const VIDE = {
+  client: "", categorie: "", objet: "", marque: "", modele: "", numeroSerie: "", etat: "",
+  prix: "", acompte: "", modePaiement: "ESPECES", statut: "reserve",
+};
+
+// ✅ Brouillon (comme le modal réparation) : la saisie d'une NOUVELLE vente est gardée
+//    dans le navigateur, par utilisateur et par boutique, et revient à la réouverture.
+const cleBrouillon = (userId, boutique) => `venteOccasion_draft:${userId || ""}:${boutique || ""}`;
+const lireBrouillon = (cle) => { try { return JSON.parse(localStorage.getItem(cle) || "null"); } catch { return null; } };
+const effacerBrouillon = (cle) => { try { localStorage.removeItem(cle); } catch { /* navigateur sans stockage */ } };
+
+const VenteOccasionModal = ({ show, vente, onClose, onSaved }) => {
+  const edition = Boolean(vente?._id);
+  const { user, activeBoutique } = useAuth();
+  const cle = cleBrouillon(user?._id, activeBoutique);
+  const [brouillon, setBrouillon] = useState(false); // brouillon récupéré à l'ouverture
+  const [form, setForm] = useState(VIDE);
+  const [nbTranches, setNbTranches] = useState(3);
+  const [premiere, setPremiere] = useState(() => ajouterMois(isoDay(), 1));
+  const [manuel, setManuel] = useState(false); // tranches saisies à la main
+  const [echeances, setEcheances] = useState([]);
+  const [ref, setRef] = useState({ famille: "VENTE OCCASION", categories: [] });
+  const [nouvelEtat, setNouvelEtat] = useState(null); // null = fermé, "" = saisie en cours
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [quickMarque, setQuickMarque] = useState(false);
+  const [quickModele, setQuickModele] = useState(false);
+  const { objets, marques, modeles, refresh, reloadMarques, reloadModeles } = useReparationData();
+
+  useEffect(() => {
+    if (!show) return;
+    setErr("");
+    setNouvelEtat(null);
+    refresh?.();
+    getReferentielOccasion().then((r) => setRef(r.data.data)).catch((e) => setErr(errMsg(e)));
+    if (vente?._id) {
+      setForm({
+        ...VIDE,
+        client: idOf(vente.client), categorie: idOf(vente.categorie), objet: idOf(vente.objet),
+        marque: idOf(vente.marque), modele: idOf(vente.modele), numeroSerie: vente.numeroSerie || "",
+        etat: vente.etat || "", prix: vente.prix, statut: vente.statut,
+      });
+      const ech = (vente.echeances || []).map((e) => ({
+        _id: e._id, date: isoDay(new Date(e.date)), montant: e.montant, montantPaye: e.montantPaye || 0,
+      }));
+      setEcheances(ech);
+      setManuel(ech.length > 0);
+    } else {
+      const b = lireBrouillon(cle);
+      if (b?.form) {
+        setForm({ ...VIDE, ...b.form });
+        setNbTranches(b.nbTranches || 3);
+        setPremiere(b.premiere || ajouterMois(isoDay(), 1));
+        setManuel(Boolean(b.manuel));
+        setEcheances(Array.isArray(b.echeances) ? b.echeances : []);
+        setBrouillon(true);
+      } else {
+        setForm(VIDE);
+        setEcheances([]);
+        setManuel(false);
+        setBrouillon(false);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show, vente?._id, cle]);
+
+  // Sauvegarde du brouillon (1 s après la dernière frappe), seulement pour une nouvelle vente commencée
+  useEffect(() => {
+    if (!show || edition) return undefined;
+    const commence = form.client || form.categorie || form.marque || form.numeroSerie || form.prix || form.etat;
+    if (!commence) return undefined;
+    const t = setTimeout(() => {
+      try { localStorage.setItem(cle, JSON.stringify({ form, nbTranches, premiere, manuel, echeances })); } catch { /* stockage indisponible */ }
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [show, edition, cle, form, nbTranches, premiere, manuel, echeances]);
+
+  const toutEffacer = () => {
+    effacerBrouillon(cle);
+    setBrouillon(false);
+    setForm(VIDE);
+    setEcheances([]);
+    setManuel(false);
+    setNbTranches(3);
+    setPremiere(ajouterMois(isoDay(), 1));
+  };
+
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const categorie = ref.categories.find((c) => String(c._id) === String(form.categorie));
+  const marquesFiltrees = useMemo(() => marques.filter((m) => !form.objet || idOf(m.objet) === form.objet), [marques, form.objet]);
+  const modelesFiltres = useMemo(() => modeles.filter((m) => !form.marque || idOf(m.marque) === form.marque), [modeles, form.marque]);
+
+  const choisirCategorie = (c) => {
+    setForm((f) => {
+      if (f.objet) return { ...f, categorie: c._id };
+      const regle = OBJET_PAR_DEFAUT.find(([cat]) => cat.test(c.nom));
+      const obj = regle && objets.find((o) => regle[1].test(o.nom));
+      return { ...f, categorie: c._id, objet: obj?._id || "", marque: "", modele: "" };
+    });
+  };
+
+  const enregistrerEtat = async () => {
+    const nom = String(nouvelEtat || "").trim();
+    if (!nom) { setNouvelEtat(null); return; }
+    try {
+      const r = await ajouterEtatOccasion({ categorie: form.categorie, nom });
+      setRef(r.data.data);
+      set("etat", r.data.nom);
+      setNouvelEtat(null);
+    } catch (e) { setErr(errMsg(e)); }
+  };
+
+  // Montants (au millime)
+  const dejaPayeM = edition ? toM(vente.paye) : toM(form.acompte);
+  const resteM = Math.max(0, toM(form.prix) - dejaPayeM);
+  const tranches = manuel ? echeances : repartir(resteM, nbTranches, premiere);
+  const echDuM = tranches.reduce((t, e) => t + toM(e.montant) - toM(e.montantPaye), 0);
+  const ecartM = resteM - echDuM;
+
+  const passerEnManuel = () => { setEcheances(tranches); setManuel(true); };
+  const majEch = (i, k, v) => setEcheances((l) => l.map((e, j) => (j === i ? { ...e, [k]: v } : e)));
+
+  const enregistrer = async () => {
+    setErr("");
+    if (!form.client) return setErr("Choisissez le client");
+    if (!form.categorie) return setErr("Choisissez la catégorie");
+    if (!form.objet || !form.marque) return setErr("Objet et marque obligatoires");
+    if (!form.etat.trim()) return setErr("Choisissez l'état");
+    if (!(Number(form.prix) > 0)) return setErr("Prix de vente obligatoire");
+    if (!edition && toM(form.acompte) > toM(form.prix)) return setErr("L'acompte dépasse le prix");
+    if (resteM > 0 && ecartM !== 0) {
+      return setErr(`Les tranches (${tnd(fromM(echDuM))}) doivent être égales au reste (${tnd(fromM(resteM))})`);
+    }
+    const body = {
+      ...form,
+      modele: form.modele || null,
+      prix: Number(form.prix),
+      echeances: resteM > 0 ? tranches.map((e) => ({ _id: e._id, date: e.date, montant: Number(e.montant) })) : [],
+    };
+    if (edition) { delete body.acompte; delete body.modePaiement; } else body.acompte = Number(form.acompte) || 0;
+    setBusy(true);
+    try {
+      const r = edition ? await updateVenteOccasion(vente._id, body) : await createVenteOccasion(body);
+      if (!edition) { effacerBrouillon(cle); setBrouillon(false); }
+      onSaved?.(r.data.data, !edition);
+    } catch (e) {
+      setErr(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <Modal show={show} onHide={onClose} centered size="xl" scrollable enforceFocus={false} keyboard={nouvelEtat === null} dialogClassName="atelier-modal vo-modal">
+        <form onSubmit={(e) => { e.preventDefault(); enregistrer(); }} style={{ display: "contents" }}>
+          <Modal.Header closeButton>
+            <Modal.Title>
+              {edition ? `Vente occasion ${vente.numero}` : "Nouvelle vente occasion"}
+              <span className="vo-famille">{ref.famille}</span>
+            </Modal.Title>
+            {brouillon && !edition && (
+              <span className="vo-brouillon">
+                📝 Brouillon récupéré
+                <button type="button" onClick={toutEffacer}>Effacer</button>
+              </span>
+            )}
+          </Modal.Header>
+          <Modal.Body className="vo-body">
+            <Alert msg={err} onClose={() => setErr("")} />
+            <div className="vo-grid">
+              {/* ------- Client & appareil ------- */}
+              <div className="vo-panel">
+                <div className="vo-panel-titre"><FaUser /> Client et appareil</div>
+                <div className="vo-lbl">Client *</div>
+                <ClientSelector value={form.client} onChange={(id) => set("client", id)} />
+
+                <div className="vo-lbl">Catégorie *</div>
+                <div className="vo-chips">
+                  {ref.categories.map((c) => (
+                    <button key={c._id} type="button" className={`vo-chip ${String(form.categorie) === String(c._id) ? "actif" : ""}`}
+                      onClick={() => choisirCategorie(c)}>
+                      {c.nom.replace(/^VENTE\s+/i, "")}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="vo-2col">
+                  <div>
+                    <div className="vo-lbl">Objet *</div>
+                    <SearchSelect options={objets.map((o) => ({ value: o._id, label: o.nom }))} value={form.objet}
+                      onChange={(v) => setForm((f) => ({ ...f, objet: v, marque: "", modele: "" }))} placeholder="Objet" />
+                  </div>
+                  <div>
+                    <div className="vo-lbl">Marque *</div>
+                    <SearchSelect options={marquesFiltrees.map((m) => ({ value: m._id, label: m.nom }))} value={form.marque}
+                      onChange={(v) => setForm((f) => ({ ...f, marque: v, modele: "" }))} placeholder="Marque"
+                      disabled={!form.objet} onCreate={() => setQuickMarque(true)} createLabel="Créer une nouvelle marque" />
+                  </div>
+                  <div>
+                    <div className="vo-lbl">Modèle</div>
+                    <SearchSelect options={modelesFiltres.map((m) => ({ value: m._id, label: m.nom }))} value={form.modele}
+                      onChange={(v) => set("modele", v)} placeholder="Modèle"
+                      disabled={!form.marque} onCreate={() => setQuickModele(true)} createLabel="Créer un nouveau modèle" />
+                  </div>
+                  <div>
+                    <div className="vo-lbl">IMEI / n° de série</div>
+                    <CodeInput value={form.numeroSerie} onChange={(v) => set("numeroSerie", v)} placeholder="Écrire ou scanner" />
+                  </div>
+                </div>
+
+                <div className="vo-lbl">État *</div>
+                {!form.categorie ? (
+                  <div className="vo-hint">Choisissez d'abord la catégorie</div>
+                ) : (
+                  <div className="vo-chips">
+                    {(categorie?.etats || []).map((e) => (
+                      <button key={e} type="button" className={`vo-chip ${form.etat === e ? "actif" : ""}`} onClick={() => set("etat", e)}>{e}</button>
+                    ))}
+                    {form.etat && !(categorie?.etats || []).includes(form.etat) && (
+                      <button type="button" className="vo-chip actif">{form.etat}</button>
+                    )}
+                    {nouvelEtat === null ? (
+                      <button type="button" className="vo-chip vo-chip-ajout" onClick={() => setNouvelEtat("")}><FaPlus size={9} /> Ajouter</button>
+                    ) : (
+                      <span className="vo-etat-saisie">
+                        <input autoFocus className="form-control-modern" value={nouvelEtat} maxLength={60} placeholder="Nouvel état…"
+                          onChange={(e) => setNouvelEtat(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") { e.preventDefault(); enregistrerEtat(); }
+                            if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setNouvelEtat(null); }
+                          }} />
+                        <button type="button" className="at-icon-btn success" title="Ajouter l'état" onClick={enregistrerEtat}><FaCheck /></button>
+                        <button type="button" className="at-icon-btn" title="Annuler" onClick={() => setNouvelEtat(null)}><FaTimes /></button>
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* ------- Vente & paiement ------- */}
+              <div className="vo-panel">
+                <div className="vo-panel-titre"><FaMoneyBillWave /> Vente et paiement</div>
+                <div className="vo-statuts">
+                  <button type="button" className={`vo-statut ${form.statut === "reserve" ? "actif reserve" : ""}`} onClick={() => set("statut", "reserve")}>
+                    <strong>Réservé</strong><span>reste chez nous, paie en tranches</span>
+                  </button>
+                  <button type="button" className={`vo-statut ${form.statut === "vendu" ? "actif vendu" : ""}`} onClick={() => set("statut", "vendu")}>
+                    <strong>Vendu</strong><span>le client prend l'appareil</span>
+                  </button>
+                </div>
+
+                <div className="vo-3col">
+                  <div>
+                    <div className="vo-lbl">Prix (TND) *</div>
+                    <input type="number" min="0" step="0.001" className="form-control-modern" value={form.prix} onChange={(e) => set("prix", e.target.value)} />
+                  </div>
+                  {edition ? (
+                    <div>
+                      <div className="vo-lbl">Déjà payé</div>
+                      <input className="form-control-modern" value={tnd(vente.paye)} readOnly disabled />
+                    </div>
+                  ) : (
+                    <>
+                      <div>
+                        <div className="vo-lbl">Acompte</div>
+                        <input type="number" min="0" step="0.001" className="form-control-modern" value={form.acompte} placeholder="0"
+                          onChange={(e) => set("acompte", e.target.value)} />
+                      </div>
+                      <div>
+                        <div className="vo-lbl">Payé en</div>
+                        <select className="form-control-modern" value={form.modePaiement} onChange={(e) => set("modePaiement", e.target.value)}
+                          disabled={!(Number(form.acompte) > 0)}>
+                          {MODES_OCCASION.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                        </select>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <div className={`vo-reste-bandeau ${resteM > 0 ? "" : "solde"}`}>
+                  {resteM > 0 ? <>Reste à payer <strong>{tnd(fromM(resteM))}</strong></> : (Number(form.prix) > 0 ? "Tout est payé" : "Saisissez le prix")}
+                </div>
+
+                {resteM > 0 && !manuel && (
+                  <>
+                    <div className="vo-2col vo-tranches">
+                      <div>
+                        <div className="vo-lbl">Nombre de tranches</div>
+                        <div className="vo-nb">
+                          {[1, 2, 3, 4, 6].map((n) => (
+                            <button key={n} type="button" className={`vo-chip ${Number(nbTranches) === n ? "actif" : ""}`} onClick={() => setNbTranches(n)}>{n}</button>
+                          ))}
+                          <input type="number" min="1" max="36" className="form-control-modern vo-nb-input" value={nbTranches}
+                            onChange={(e) => setNbTranches(e.target.value)} aria-label="Autre nombre de tranches" />
+                        </div>
+                      </div>
+                      <div>
+                        <div className="vo-lbl" title="Les tranches suivantes tombent chaque mois">1re échéance · mensuel</div>
+                        <input type="date" className="form-control-modern" value={premiere} onChange={(e) => setPremiere(e.target.value)} />
+                      </div>
+                    </div>
+                    <div className="vo-apercu">
+                      {tranches.map((e, i) => (
+                        <span key={i} className="vo-apercu-item"><b>{i + 1}</b> {dateCourte(e.date)} · {tnd(e.montant)}</span>
+                      ))}
+                    </div>
+                    <button type="button" className="vo-lien" onClick={passerEnManuel}>Modifier les dates ou les montants</button>
+                  </>
+                )}
+
+                {resteM > 0 && manuel && (
+                  <>
+                    <div className="vo-echeances">
+                      {echeances.map((e, i) => {
+                        const payee = toM(e.montantPaye) > 0;
+                        return (
+                          <div key={e._id || `n${i}`} className="vo-ech">
+                            <span className="vo-ech-num">{i + 1}</span>
+                            <input type="date" className="form-control-modern" value={e.date} onChange={(x) => majEch(i, "date", x.target.value)} required />
+                            <input type="number" min="0" step="0.001" className="form-control-modern" value={e.montant} onChange={(x) => majEch(i, "montant", x.target.value)} required />
+                            {payee
+                              ? <span className="badge-modern badge-modern-success vo-ech-paye">payé {tnd(e.montantPaye)}</span>
+                              : (
+                                <button type="button" className="at-icon-btn danger" title="Supprimer la tranche" aria-label="Supprimer la tranche"
+                                  onClick={() => setEcheances((l) => l.filter((_, j) => j !== i))}><FaTrash /></button>
+                              )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2">
+                      <button type="button" className="vo-lien" onClick={() => setEcheances((l) => [...l, {
+                        date: l.length ? ajouterMois(l[l.length - 1].date, 1) : premiere, montant: ecartM > 0 ? fromM(ecartM) : "", montantPaye: 0,
+                      }])}>
+                        <FaPlus size={9} /> Ajouter une tranche
+                      </button>
+                      <span className={`vo-controle ${ecartM === 0 ? "ok" : "ko"}`}>
+                        {ecartM === 0 ? "Tranches = reste ✓" : `${ecartM > 0 ? "Manque" : "Trop"} ${tnd(fromM(Math.abs(ecartM)))}`}
+                      </span>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </Modal.Body>
+          <Modal.Footer>
+            <button type="button" className="btn-modern btn-modern-outline" onClick={onClose}>Fermer</button>
+            <button type="submit" className="btn-modern btn-modern-primary" disabled={busy}>{busy ? "Enregistrement…" : "Enregistrer"}</button>
+          </Modal.Footer>
+        </form>
+      </Modal>
+
+      <QuickCreateMarqueModal show={quickMarque} onClose={() => setQuickMarque(false)} objets={objets} defaultObjetId={form.objet}
+        onCreated={async (m) => {
+          await reloadMarques?.();
+          if (m?._id) setForm((f) => ({ ...f, objet: idOf(m.objet) || f.objet, marque: m._id, modele: "" }));
+        }} />
+      <QuickCreateModeleModal show={quickModele} onClose={() => setQuickModele(false)} marques={marquesFiltrees} defaultMarqueId={form.marque}
+        onCreated={async (m) => {
+          await reloadModeles?.();
+          if (m?._id) setForm((f) => ({ ...f, marque: idOf(m.marque) || f.marque, modele: m._id }));
+        }} />
+    </>
+  );
+};
+
+export default VenteOccasionModal;

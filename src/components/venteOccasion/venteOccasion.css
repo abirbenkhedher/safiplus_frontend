@@ -1,0 +1,121 @@
+/* ✅ Vente occasion : modal compact (tout visible sans défiler), liste, fiche */
+.vo-famille {
+  margin-left: 10px; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; vertical-align: middle;
+  padding: 3px 8px; border-radius: 999px; background: var(--gray-100); color: var(--gray-600);
+}
+.vo-modal .modal-body.vo-body { padding: 14px 18px; }
+.vo-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; align-items: start; }
+.vo-panel { border: 1px solid var(--gray-200); border-radius: 12px; padding: 10px 12px 12px; background: var(--surface, #fff); }
+.vo-panel-titre {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 2px;
+  font-size: 11.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--primary);
+}
+.vo-lbl { font-size: 10.5px; font-weight: 700; color: var(--gray-500); text-transform: uppercase; letter-spacing: .03em; margin: 8px 0 4px; }
+.vo-hint { font-size: 12px; color: var(--gray-400); font-style: italic; }
+.vo-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+.vo-3col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 8px; }
+.vo-modal .form-control-modern { min-height: 38px; padding-top: 7px; padding-bottom: 7px; }
+.vo-modal [class*="SearchSelect"] > div:first-child { min-height: 38px; }
+
+.vo-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.vo-chip {
+  border: 1.5px solid var(--gray-300); background: var(--surface, #fff); color: var(--gray-700);
+  border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 600; cursor: pointer; line-height: 1.4;
+}
+.vo-chip:hover { border-color: var(--primary); }
+.vo-chip.actif { background: var(--primary); border-color: var(--primary); color: #fff; }
+.vo-chip-ajout { border-style: dashed; color: var(--primary); display: inline-flex; align-items: center; gap: 4px; }
+.vo-etat-saisie { display: inline-flex; align-items: center; gap: 4px; }
+.vo-etat-saisie input { width: 170px; min-height: 30px !important; padding: 4px 10px !important; font-size: 12.5px; }
+
+.vo-statuts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.vo-statut {
+  text-align: left; border: 1.5px solid var(--gray-300); background: var(--surface, #fff); border-radius: 10px;
+  padding: 6px 10px; cursor: pointer; display: flex; flex-direction: column; color: var(--gray-700); line-height: 1.3;
+}
+.vo-statut span { font-size: 11px; color: var(--gray-500); }
+.vo-statut.actif.reserve { border-color: var(--warning); background: var(--warning-light); }
+.vo-statut.actif.vendu { border-color: var(--success); background: var(--success-light); }
+
+.vo-reste-bandeau {
+  margin-top: 10px; padding: 7px 10px; border-radius: 8px; font-size: 13px;
+  background: var(--warning-light); color: var(--gray-800);
+}
+.vo-reste-bandeau.solde { background: var(--success-light); color: var(--success); font-weight: 700; }
+.vo-nb { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.vo-nb .vo-chip { min-width: 32px; padding: 4px 8px; }
+.vo-nb-input { width: 58px !important; min-height: 30px !important; padding: 4px 6px !important; }
+.vo-apercu { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.vo-apercu-item { font-size: 11.5px; background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 6px; padding: 2px 7px; white-space: nowrap; }
+.vo-apercu-item b { color: var(--primary); margin-right: 2px; }
+.vo-lien { border: none; background: none; padding: 0; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--primary); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.vo-lien:hover { text-decoration: underline; }
+.vo-echeances { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; max-height: 190px; overflow-y: auto; }
+.vo-ech { display: grid; grid-template-columns: 22px 1fr 1fr auto; gap: 6px; align-items: center; }
+.vo-ech-num {
+  width: 22px; height: 22px; border-radius: 50%; background: var(--gray-100); color: var(--gray-600);
+  display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;
+}
+.vo-ech-paye { white-space: nowrap; }
+.vo-controle { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 8px; }
+.vo-controle.ok { background: var(--success-light); color: var(--success); }
+.vo-controle.ko { background: var(--danger-light); color: var(--danger); }
+
+@media (max-width: 991px) {
+  .vo-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 576px) {
+  .vo-3col { grid-template-columns: 1fr 1fr; }
+  .vo-2col { grid-template-columns: 1fr; }
+}
+
+/* Liste */
+.vo-filtres { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 12px; margin-bottom: 12px; }
+.vo-filtres .vo-recherche { flex: 1; min-width: 200px; }
+.vo-appareil { font-weight: 600; }
+.vo-sous { font-size: 11.5px; color: var(--gray-500); }
+.vo-retard { color: var(--danger); font-weight: 700; font-size: 11.5px; }
+.vo-actions { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: nowrap; }
+.vo-progress { height: 5px; border-radius: 3px; background: var(--gray-100); overflow: hidden; margin-top: 4px; min-width: 80px; }
+.vo-progress > div { height: 100%; background: var(--success); }
+
+/* Fiche (détail) */
+.vo-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.vo-detail-grid > div { background: var(--gray-50); border-radius: 10px; padding: 8px 10px; }
+.vo-detail-grid label { display: block; font-size: 11px; color: var(--gray-500); margin: 0; }
+.vo-liste-simple { width: 100%; font-size: 12.5px; border-collapse: collapse; }
+.vo-liste-simple td, .vo-liste-simple th { padding: 6px 4px; border-bottom: 1px solid var(--gray-100); }
+.vo-liste-simple th { font-size: 11px; color: var(--gray-500); font-weight: 600; text-align: left; }
+.vo-section-titre {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--primary);
+}
+
+/* ✅ Modal plus haut et plus aéré (toujours sans défilement sur un portable 1366×768) */
+.vo-modal .modal-content { min-height: min(90vh, 860px); }
+.vo-modal .modal-body.vo-body { padding: 16px 20px; display: flex; flex-direction: column; }
+.vo-modal .vo-grid { flex: 1; align-items: stretch; gap: 16px; }
+.vo-modal .vo-panel { padding: 14px 16px 16px; }
+.vo-modal .vo-panel-titre { font-size: 12.5px; margin-bottom: 4px; }
+.vo-modal .vo-lbl { font-size: 11px; margin: 12px 0 5px; }
+.vo-modal .form-control-modern { min-height: 42px; font-size: 14px; }
+.vo-modal [class*="SearchSelect"] > div:first-child { min-height: 42px; }
+.vo-modal .vo-chip { padding: 6px 13px; font-size: 13px; }
+.vo-modal .vo-statut { padding: 9px 12px; }
+.vo-modal .vo-statut strong { font-size: 15px; }
+.vo-modal .vo-reste-bandeau { padding: 10px 12px; font-size: 14px; margin-top: 12px; }
+.vo-modal .vo-apercu-item { font-size: 12.5px; padding: 4px 9px; }
+.vo-modal .vo-nb .vo-chip { min-width: 38px; }
+.vo-modal .vo-nb-input { min-height: 34px !important; }
+
+.vo-brouillon {
+  margin-left: auto; margin-right: 14px; display: inline-flex; align-items: center; gap: 8px;
+  padding: 4px 6px 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+  background: var(--warning-light); color: var(--warning);
+}
+.vo-brouillon button {
+  border: none; background: var(--surface, #fff); color: var(--warning); font-size: 11px; font-weight: 700;
+  padding: 3px 9px; border-radius: 6px; cursor: pointer;
+}
+.vo-modal .vo-2col.vo-tranches { grid-template-columns: 1.4fr 1fr; }
+@media (max-width: 576px) { .vo-modal .vo-2col.vo-tranches { grid-template-columns: 1fr; } }

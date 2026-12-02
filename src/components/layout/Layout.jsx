@@ -7,6 +7,7 @@ import Header from './Header';
 import useAutoLogout from '../../hooks/useAutoLogout'; // ✅ AJOUT
 import EssaiTermine from './EssaiTermine';
 import RappelRetards from './RappelRetards';
+import RappelEcheancesOccasion from './RappelEcheancesOccasion';
 import NotificationsPush from './NotificationsPush';
 import AssistantChat from '../assistant/AssistantChat';
 import { useAuth } from '../../context/AuthContext';
@@ -65,6 +66,8 @@ const Layout = () => {
         <Header onToggleSidebar={toggleSidebar} />
         {/* ✅ Rappel sonore des réparations en retard (commercial + réparateur) */}
         <RappelRetards />
+        {/* ✅ Échéances de vente occasion : popup sonore, une fois par personne */}
+        <RappelEcheancesOccasion />
 
         <main className="app-content">
           <div className="fade-in-up">

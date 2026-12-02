@@ -88,6 +88,7 @@ const UsersCRUD = () => {
     // Gestion
     clients: { label: "Clients", icon: "👥", category: "gestion" },
     reparations: { label: "Réparations", icon: "🔧", category: "gestion" },
+    ventes_occasion: { label: "Vente occasion", icon: "📱", category: "gestion" },
     paiements: { label: "Paiements", icon: "💰", category: "gestion" },
 
     // Configuration - Familles
@@ -204,7 +205,7 @@ const UsersCRUD = () => {
     administration: { label: "Administration", color: "#ef4444" },
   };
   const CATEGORIE_DE = {
-    dashboard: "atelier", mon_dashboard: "atelier", reparations: "atelier", paiements: "atelier", statuses: "atelier", pannes: "atelier",
+    dashboard: "atelier", mon_dashboard: "atelier", reparations: "atelier", ventes_occasion: "atelier", paiements: "atelier", statuses: "atelier", pannes: "atelier",
     statistiques: "atelier", rapports: "atelier", remuneration: "atelier", remuneration_autrui: "atelier", remuneration_regles: "atelier",
     commissions_valider: "atelier", paiements_reparateurs: "atelier",
     fournisseurs: "achats", achats: "achats",

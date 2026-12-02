@@ -10,6 +10,7 @@ import {
   getStatutsStats, // ✅ NOUVEAU
   getBeneficeStats,
   getBeneficeFamillesStats,
+  getVentesOccasionStats,
 } from "../api/statistiques";
 
 export const useStatistiques = (tab) => {
@@ -36,6 +37,7 @@ export const useStatistiques = (tab) => {
       statuts:     getStatutsStats, // ✅ NOUVEAU
       benefice:    getBeneficeStats, // ✅ NOUVEAU
       beneficeFamilles: getBeneficeFamillesStats, // ✅ bénéfice détaillé
+      ventesOccasion: getVentesOccasionStats, // ✅ vente occasion
 
     };
 

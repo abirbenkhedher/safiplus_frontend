@@ -87,6 +87,17 @@ const OverviewTab = () => {
         <KpiCard icon="🔧" label="Nb Réparations" value={fmt(data?.nb_reparations)} variation={v.nb_reparations} />
       </KpiGrid>
 
+      {/* ✅ Vente occasion : module à part, hors CA des réparations (détail : onglet « Vente occasion ») */}
+      {data?.occasion && (data.occasion.nb_ventes > 0 || Number(data.occasion.encaisse || 0) !== 0) && (
+        <div style={{ marginTop: 12 }}>
+          <KpiGrid>
+            <KpiCard icon="📱" label="Ventes occasion" value={fmt(data.occasion.ca)} suffix=" DT" subtitle={`${fmt(data.occasion.nb_ventes)} vente(s) · hors CA réparations`} />
+            <KpiCard icon="💵" label="Encaissé occasion" value={fmt(data.occasion.encaisse)} suffix=" DT" subtitle="Acomptes + tranches reçus" />
+            <KpiCard icon="🤝" label="Occasion remis au client" value={fmt(data.occasion.nb_vendus)} subtitle="Passés en « Vendu »" />
+          </KpiGrid>
+        </div>
+      )}
+
       {/* Ligne 2 : Graphique d'évolution */}
       <div style={{ marginBottom: "20px" }}>
         <ChartCard 

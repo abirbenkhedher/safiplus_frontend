@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaPlus, FaCashRegister, FaFileInvoiceDollar, FaFileAlt, FaTools, FaUser, FaBox } from 'react-icons/fa';
+import { FaPlus, FaCashRegister, FaFileInvoiceDollar, FaFileAlt, FaTools, FaUser, FaBox, FaMobileAlt } from 'react-icons/fa';
 import { useAuth } from '../../context/AuthContext';
 import { useReparationModal } from '../../context/ReparationModalContext';
 
@@ -35,6 +35,7 @@ const NouveauMenu = () => {
   ];
   const atelier = [
     hasModule('atelier') && hasPermission('reparations') && { key: 'reparation', label: 'Réparation', icon: <FaTools />, go: () => openNewReparation() },
+    hasModule('atelier') && (hasPermission('ventes_occasion') || hasPermission('reparations')) && { key: 'occasion', label: 'Vente occasion', icon: <FaMobileAlt />, go: () => navigate('/ventes-occasion?nouvelle=1') },
   ];
   const communs = [
     hasPermission('clients') && { key: 'client', label: 'Client', icon: <FaUser />, go: () => navigate('/clients?nouveau=1') },

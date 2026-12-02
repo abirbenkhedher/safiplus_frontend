@@ -31,6 +31,7 @@ const ClientsList = lazy(() => import("./pages/Clients/ClientsList"));
 const ClientDetail = lazy(() => import("./pages/Clients/ClientDetail"));
 const ReparationsList = lazy(() => import("./pages/Reparations/ReparationsList"));
 const ReparationDetail = lazy(() => import("./pages/Reparations/ReparationDetail"));
+const VentesOccasion = lazy(() => import("./pages/VenteOccasion/VentesOccasion"));
 const UsersCRUD = lazy(() => import("./pages/Users/UsersCRUD"));
 const HistoryView = lazy(() => import("./pages/History/HistoryView"));
 const SuiviPublic = lazy(() => import("./pages/Reparations/SuiviPublic"));
@@ -130,6 +131,16 @@ function App() {
                 element={
                   <ProtectedRoute permission="clients">
                     <ClientDetail />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Vente occasion (module à part, sous Réparations) */}
+              <Route
+                path="ventes-occasion"
+                element={
+                  <ProtectedRoute module="atelier" anyPermission={["ventes_occasion", "reparations"]}>
+                    <VentesOccasion />
                   </ProtectedRoute>
                 }
               />

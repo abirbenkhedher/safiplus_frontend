@@ -760,7 +760,11 @@ const ReparationModal = ({
     return () => window.removeEventListener("keydown", handleKey);
   }, [show, saving, handleSubmit, onClose, showQuickModele, showQuickMarque]);
 
-  const categoriesTriees = useMemo(() => sortByOrdre(categories), [categories]);
+  // ✅ La vente occasion a son propre menu : ses catégories ne sont plus proposées ici
+  //    (sauf pour une ancienne réparation déjà enregistrée dans l'une d'elles)
+  const categoriesTriees = useMemo(() => sortByOrdre(categories.filter((c) =>
+    !/occasion/i.test(c.nom || "") || String(c._id) === String(formData.categorie)
+  )), [categories, formData.categorie]);
   const objetsTries = useMemo(() => sortByOrdre(objets), [objets]);
 
   const marquesFiltrees = useMemo(() => sortByOrdre(

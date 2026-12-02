@@ -8,7 +8,7 @@ import {
   FaChartLine, FaMapMarkerAlt, FaWarehouse, FaReceipt, FaStore, FaBuilding,
   FaTruck, FaWallet, FaLock, FaSlidersH,
   FaFileInvoiceDollar, FaHandHoldingUsd, FaCashRegister,
-  FaSearch, FaTimes, FaPlayCircle, FaRobot,
+  FaSearch, FaTimes, FaPlayCircle, FaRobot, FaMobileAlt,
 } from 'react-icons/fa';
 import { useAuth } from '../../context/AuthContext';
 import { useReparationModal } from '../../context/ReparationModalContext';
@@ -79,6 +79,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
         { path: '/mon-tableau-de-bord', icon: <FaUserClock />, label: 'Mon tableau de bord', module: 'mon_dashboard', employeOnly: true, espace: 'atelier' },
         { path: '/commerce', icon: <FaHome />, label: 'Tableau de bord', anyModule: ['rapport_commercial', 'rapports', 'ventes', 'ventes:read'], espace: 'commerce' },
         { path: '/reparations', icon: <FaTools />, label: 'Réparations', module: 'reparations', espace: 'atelier' },
+        { path: '/ventes-occasion', icon: <FaMobileAlt />, label: 'Vente occasion', anyModule: ['ventes_occasion', 'reparations'], requiresModule: 'atelier', espace: 'atelier' },
         { path: '/ventes', icon: <FaFileInvoiceDollar />, label: 'Factures & devis', anyModule: ['ventes', 'ventes:read'], espace: 'commerce', badge: 'aValider' },
         { path: '/reglements', icon: <FaHandHoldingUsd />, label: 'Paiements & créances', anyModule: ['reglements', 'ventes', 'ventes:read'], espace: 'commerce' },
         { path: '/clients', icon: <FaUsers />, label: 'Clients', module: 'clients' },
