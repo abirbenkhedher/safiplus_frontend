@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FaSlidersH, FaBoxes, FaPercent, FaHistory, FaSave, FaClone, FaFileInvoiceDollar, FaBell } from "react-icons/fa";
+import { FaSlidersH, FaBoxes, FaPercent, FaHistory, FaSave, FaClone, FaFileInvoiceDollar, FaBell, FaStore, FaTrash } from "react-icons/fa";
 import { getParametresAtelier, updateParametresAtelier } from "../../api/atelier";
 import { getUsers } from "../../api/users";
 import { getParametresVente } from "../../api/ventes";
@@ -150,6 +150,50 @@ const ParametresAtelier = () => {
       {form && (
         <div className="row g-3">
           {onglet === "atelier" && (<>
+          <div className="col-12">
+            <Card title="Identité de la boutique (tickets et factures)" icon={<FaStore />}>
+              <p className="at-hint" style={{ fontStyle: "normal", marginTop: 0 }}>
+                Imprimé sur les tickets de réparation, les factures et en signature des SMS. Champ vide : informations de la fiche boutique.
+              </p>
+              <div className="row g-3 align-items-start">
+                {[
+                  ["raisonSociale", "Nom affiché (raison sociale)", "col-12 col-md-6"],
+                  ["adresse", "Adresse", "col-12 col-md-6"],
+                  ["telephone", "Téléphone", "col-6 col-md-3"],
+                  ["email", "Email", "col-6 col-md-3"],
+                ].map(([k, label, col]) => (
+                  <Field key={k} label={label} col={col}>
+                    <input className="form-control-modern" value={form.commerce?.[k] ?? ""} disabled={!canEdit}
+                      onChange={(e) => set("commerce", { ...(form.commerce || {}), [k]: e.target.value })} />
+                  </Field>
+                ))}
+                <Field label="Logo (ticket de réparation)" col="col-12 col-md-6">
+                  <div className="d-flex align-items-center gap-3 flex-wrap">
+                    {form.logo
+                      ? <img src={form.logo} alt="Logo de la boutique" style={{ width: 64, height: 64, objectFit: "contain", border: "1px solid var(--border)", borderRadius: 8, background: "#fff" }} />
+                      : <span className="at-muted" style={{ fontSize: 13 }}>Aucun logo</span>}
+                    {canEdit && (<>
+                      <label className="btn-modern btn-modern-secondary mb-0" style={{ cursor: "pointer" }}>
+                        {form.logo ? "Changer" : "Choisir une image"}
+                        <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          if (!file) return;
+                          try { set("logo", await reduireLogo(file)); setMsg({ type: "info", text: "Logo prêt : cliquez sur « Enregistrer »." }); }
+                          catch (err) { setMsg({ type: "danger", text: err.message }); }
+                        }} />
+                      </label>
+                      {form.logo && (
+                        <button type="button" className="btn-modern btn-modern-secondary" onClick={() => set("logo", "")}>
+                          <FaTrash /> Retirer
+                        </button>
+                      )}
+                    </>)}
+                  </div>
+                </Field>
+              </div>
+            </Card>
+          </div>
           <div className="col-12 col-lg-6">
             <Card title="Stock et consommations" icon={<FaBoxes />} className="h-100">
               <div className="row g-3">
@@ -235,16 +279,12 @@ const ParametresAtelier = () => {
           {onglet === "ventes" && hasModule("commercial") && <div className="col-12">
             <Card title="Documents de vente (devis, factures, avoirs)" icon={<FaFileInvoiceDollar />}>
               <p className="at-hint" style={{ fontStyle: "normal", marginTop: 0 }}>
-                En-tête imprimé sur les documents de cette boutique. Les documents déjà validés gardent l'en-tête de leur date de validation.
+                Mentions des documents de cette boutique (nom, adresse, téléphone et logo : onglet « Atelier & stock »). Les documents déjà validés gardent l'en-tête de leur date de validation.
               </p>
               <div className="row g-3">
                 {[
-                  ["raisonSociale", "Raison sociale", "col-12 col-md-6"],
                   ["matriculeFiscal", "Matricule fiscal", "col-12 col-md-3"],
                   ["registreCommerce", "Registre de commerce", "col-12 col-md-3"],
-                  ["adresse", "Adresse", "col-12 col-md-6"],
-                  ["telephone", "Téléphone", "col-6 col-md-3"],
-                  ["email", "Email", "col-6 col-md-3"],
                   ["rib", "RIB (affiché sur les factures)", "col-12 col-md-6"],
                   ["piedPage", "Pied de page / mentions", "col-12 col-md-6"],
                 ].map(([k, label, col]) => (
@@ -327,5 +367,30 @@ const ParametresAtelier = () => {
     </Page>
   );
 };
+
+// ✅ Logo de la boutique : réduit à 300 px max dans le navigateur (PNG, sinon JPEG si trop lourd)
+const LOGO_MAX_OCTETS = 150 * 1024;
+const reduireLogo = (file) => new Promise((resolve, reject) => {
+  if (!/^image\/(png|jpe?g|webp)$/.test(file?.type || "")) { reject(new Error("Choisissez une image PNG, JPEG ou WebP")); return; }
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 300 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+    const ctx = c.getContext("2d");
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    let data = c.toDataURL("image/png");
+    if (data.length > LOGO_MAX_OCTETS) {
+      ctx.globalCompositeOperation = "destination-over"; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+      data = c.toDataURL("image/jpeg", 0.85);
+    }
+    URL.revokeObjectURL(url);
+    if (data.length > LOGO_MAX_OCTETS) reject(new Error("Logo trop lourd, même réduit : choisissez une image plus simple"));
+    else resolve(data);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Image illisible")); };
+  img.src = url;
+});
 
 export default ParametresAtelier;
