@@ -25,6 +25,10 @@ export const TUTORIELS = [
   { id: "presentation-atelier", theme: "decouvrir", espace: "atelier", fichier: "presentation/atelier.mp4", duree: "5:14",
     titre: "L'espace Atelier", resume: "Chaque page et ses boutons, expliqués.", pages: ["/dashboard", "/reparations"] },
 
+  // --- Atelier ---
+  { id: "vente-occasion", theme: "vendre", espace: "atelier", fichier: "atelier/vente-occasion.mp4", duree: "1:24",
+    titre: "Vente occasion", resume: "Réservé, échéance, vendu, annulé : tous les statuts.", pages: ["/ventes-occasion"] },
+
   // --- Série Commerce ---
   { id: "vente-comptant", theme: "vendre", espace: "commerce", fichier: "commerce/05-vente-comptant.mp4", duree: "0:39",
     titre: "Vente payée comptant", resume: "Le stock et la caisse se mettent à jour.", pages: ["/comptoir", "/fin-de-journee"] },
