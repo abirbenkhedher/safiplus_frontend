@@ -97,7 +97,7 @@ const Achats = () => {
   const setLigne = (i, k, v) => setEdit((e) => ({ ...e, lignes: e.lignes.map((l, j) => (j === i ? { ...l, [k]: v } : l)) }));
   // ✅ Recherche d'article ; au choix : TVA du produit (figée) + dernier prix d'achat HT proposé
   const optionsArticles = useMemo(() => articles.map((a) => ({
-    value: a._id, label: `${a.code ? `${a.code} — ` : ""}${articleLabel(a)} (stock ${a.quantite ?? 0})`,
+    value: a._id, code: a.code || "", label: `${a.code ? `${a.code} — ` : ""}${articleLabel(a)} (stock ${a.quantite ?? 0})`,
   })), [articles]);
   const choisirArticle = (i, id) => {
     const a = articles.find((x) => x._id === id);
@@ -174,6 +174,7 @@ const Achats = () => {
       <Table
         rows={rows}
         empty="Aucune facture d'achat sur cette période"
+        emptyGuide={{ texte: "Saisissez la facture de votre fournisseur : à la validation, le stock et le coût moyen se mettent à jour.", action: { label: "Nouvelle facture", onClick: openNew }, video: "facture-achat" }}
         cols={[
           { label: "N°", render: (r) => <b>{r.numero}</b> },
           { label: "Date", render: (r) => dateFr(r.dateDepense) },
@@ -241,7 +242,7 @@ const Achats = () => {
                     <div className="doc-ligne-tete">
                       <div className="doc-ligne-num">{i + 1}</div>
                       <div className="doc-ligne-article">
-                        <SearchSelect options={optionsArticles} value={l.stock} onChange={(v) => choisirArticle(i, v)} placeholder="Rechercher un article (vide = ligne libre)" />
+                        <SearchSelect scannable options={optionsArticles} value={l.stock} onChange={(v) => choisirArticle(i, v)} placeholder="Rechercher un article (vide = ligne libre)" />
                         {a && (
                           // ✅ État actuel du produit : stock, TVA figée, dernier achat, CMP
                           <div className="doc-etat">

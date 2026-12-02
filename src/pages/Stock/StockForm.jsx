@@ -8,6 +8,7 @@ import SearchSelect from "../../components/reparations/SearchSelect";
 import { useAuth } from "../../context/AuthContext";
 import { getParametresAtelier } from "../../api/atelier";
 import TvaInput from "../../components/common/TvaInput";
+import { CodeInput } from "../../components/common/ScanCode";
 import { versTTC, versHT } from "../../utils/tva";
 
 const getDraftKey = (stockId) =>
@@ -720,9 +721,9 @@ const StockForm = ({ stock, referentiels, onClose, onSaved }) => {
 
               {/* ✅ Fiche article : code, unité, coûts, commission */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(150px, 100%), 1fr))", gap: "12px", marginBottom: "16px" }}>
-                <div>
-                  <FieldLabel>Code article</FieldLabel>
-                  <input value={form.code} onChange={(e) => set("code", e.target.value.toUpperCase())} style={inputStyle} placeholder="ex : AFF-IP11" />
+                <div style={{ minWidth: 0 }}>
+                  <FieldLabel>Code / code-barres</FieldLabel>
+                  <CodeInput value={form.code} onChange={(v) => set("code", v)} placeholder="Écrire ou scanner (ex : AFF-IP11)" inputProps={{ style: inputStyle }} />
                 </div>
                 <div>
                   <FieldLabel>Unité</FieldLabel>

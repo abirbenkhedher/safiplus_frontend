@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, memo, useMemo } from "react";
+import Pourquoi from "../assistant/Pourquoi";
 import { createPortal } from "react-dom";
 import {
   FaTimes,
@@ -1107,7 +1108,7 @@ const ReparationModal = ({
               )}
               {error && (
                 <div style={{ padding: "10px 14px", background: "var(--danger-light)", color: "var(--danger)", borderRadius: "10px", marginBottom: "16px", fontSize: "12px", fontWeight: 500, border: "1px solid rgba(239,68,68,0.2)" }}>
-                  ⚠️ {error}
+                  ⚠️ {error} <Pourquoi message={error} />
                 </div>
               )}
 

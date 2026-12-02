@@ -72,7 +72,7 @@ const DocumentEditor = ({ doc, params, onClose, onSaved }) => {
   const [err, setErr] = useState(null);
   // ✅ Tous les hooks avant le retour anticipé (règle des hooks React)
   const optionsArticles = useMemo(() => articles.map((a) => ({
-    value: a._id, label: `${a.code ? `${a.code} — ` : ""}${articleLabel(a)} (stock ${a.quantite ?? 0})`,
+    value: a._id, code: a.code || "", label: `${a.code ? `${a.code} — ` : ""}${articleLabel(a)} (stock ${a.quantite ?? 0})`,
   })), [articles]);
   if (!f) return null;
 
@@ -237,7 +237,7 @@ const DocumentEditor = ({ doc, params, onClose, onSaved }) => {
                       <div className="at-mini-label"><FaBox /> Article du stock{l.stockSorti ? " · déjà livré (BL)" : ""}</div>
                       {l.stockSorti
                         ? <div className="at-chip">{l.designation || articleLabel(articles.find((x) => x._id === l.stock))}</div>
-                        : <SearchSelect options={optionsArticles} value={l.stock} onChange={(v) => choisirArticle(i, v)} placeholder="Rechercher un article (code, nom…)" />}
+                        : <SearchSelect scannable options={optionsArticles} value={l.stock} onChange={(v) => choisirArticle(i, v)} placeholder="Rechercher un article (code, nom…)" />}
                       {a && (
                         // ✅ État actuel du produit choisi
                         <div className="doc-etat">

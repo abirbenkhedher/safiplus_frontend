@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import Pourquoi from "../../components/assistant/Pourquoi";
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   FaPlus,
@@ -561,7 +562,7 @@ const ClientsList = () => {
       )}
       {error && (
         <div style={{ padding: '12px 16px', background: 'var(--danger-light)', color: 'var(--danger)', borderRadius: '10px', marginBottom: '20px', fontSize: '13px', fontWeight: '500' }}>
-          ⚠️ {error}
+          ⚠️ {error} <Pourquoi message={error} />
         </div>
       )}
 
@@ -685,6 +686,11 @@ const ClientsList = () => {
         }
         searchable={false}
         emptyMessage="Aucun client trouvé"
+        emptyGuide={{
+          texte: "Chaque client a sa fiche : téléphone, historique et ce qu'il vous doit. Vous pouvez aussi importer votre liste depuis Excel (bouton « Importer »).",
+          action: { label: "Ajouter un client", onClick: () => openFormModal() },
+          video: "page-clients",
+        }}
         selectableRows={true}
         onSelectedRowsChange={handleSelectedRowsChange}
         clearSelectedRows={toggleCleared}

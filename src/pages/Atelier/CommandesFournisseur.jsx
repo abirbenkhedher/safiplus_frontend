@@ -63,7 +63,7 @@ const CommandesFournisseur = ({ onFactureCreee }) => {
   useEffect(() => { getFournisseurs({ actifs: "true" }).then((r) => setFournisseurs(r.data.data)).catch(() => {}); }, []);
 
   const optionsArticles = useMemo(() => articles.map((a) => ({
-    value: a._id, label: `${a.code ? `${a.code} — ` : ""}${articleLabel(a)} (stock ${a.quantite ?? 0})`,
+    value: a._id, code: a.code || "", label: `${a.code ? `${a.code} — ` : ""}${articleLabel(a)} (stock ${a.quantite ?? 0})`,
   })), [articles]);
   const setLigne = (i, patch) => setEdit((e) => ({ ...e, lignes: e.lignes.map((l, j) => (j === i ? { ...l, ...patch } : l)) }));
   const choisirArticle = (i, id) => {
@@ -181,7 +181,7 @@ const CommandesFournisseur = ({ onFactureCreee }) => {
                     <div className="doc-ligne-tete">
                       <div className="doc-ligne-num">{i + 1}</div>
                       <div className="doc-ligne-article">
-                        <SearchSelect options={optionsArticles} value={l.stock} onChange={(v) => choisirArticle(i, v)} placeholder="Rechercher un article (vide = ligne libre)" />
+                        <SearchSelect scannable options={optionsArticles} value={l.stock} onChange={(v) => choisirArticle(i, v)} placeholder="Rechercher un article (vide = ligne libre)" />
                         {!l.stock && <input className="form-control-modern mt-2" placeholder="Désignation (ligne libre)" value={l.designation} onChange={(e) => setLigne(i, { designation: e.target.value })} />}
                         {a && (
                           <div className="doc-etat">

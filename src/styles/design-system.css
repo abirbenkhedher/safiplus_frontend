@@ -369,3 +369,6 @@ select.form-control-modern { padding-right: 30px; }
   background: #f59e0b; color: #fff; font-size: 11px; font-weight: 800;
   display: inline-flex; align-items: center; justify-content: center;
 }
+
+/* Vidéo d'aide : au-dessus des fenêtres et de l'assistant */
+.video-aide-backdrop { z-index: 10005 !important; }

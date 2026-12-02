@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { FaSearch, FaTimes, FaPlus } from 'react-icons/fa';
+import { ScanButton } from '../common/ScanCode';
 
 /**
  * ✅ Select avec recherche optimisée
@@ -19,6 +20,9 @@ const SearchSelect = ({
   disabled = false,
   onCreate = null,
   createLabel = 'Créer',
+  // ✅ Articles : bouton caméra + code exact prioritaire (douchette / caméra)
+  scannable = false,
+  codeField = 'code',
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -75,6 +79,22 @@ const SearchSelect = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const codeExact = (texte) => {
+    const t = String(texte || '').trim().toLowerCase();
+    if (!t) return null;
+    return options.find((opt) => opt[codeField] && String(opt[codeField]).toLowerCase() === t) || null;
+  };
+
+  // Code lu par la caméra : sélection directe si connu, sinon recherche avec ce texte
+  const handleScan = (code) => {
+    const exact = codeExact(code);
+    if (exact) { handleSelect(exact); return; }
+    setSearch(code);
+    setIsOpen(true);
+    setHighlightedIndex(0);
+    inputRef.current?.focus();
+  };
+
   // ✅ Navigation clavier
   const handleKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
@@ -85,7 +105,10 @@ const SearchSelect = ({
       setHighlightedIndex(prev => Math.max(prev - 1, 0));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (filteredOptions[highlightedIndex]) {
+      // Douchette : le code exact gagne sur la ligne surlignée
+      const exact = scannable && codeExact(search);
+      if (exact) handleSelect(exact);
+      else if (filteredOptions[highlightedIndex]) {
         handleSelect(filteredOptions[highlightedIndex]);
       }
     } else if (e.key === 'Escape') {
@@ -110,6 +133,17 @@ const SearchSelect = ({
   const showCreateBtn = Boolean(onCreate) && !disabled;
   const paddingRight = showCreateBtn ? '68px' : '36px';
 
+  if (scannable) {
+    return (
+      <div className="scan-group">
+        <div className="scan-grow">{renderSelect()}</div>
+        <ScanButton disabled={disabled} onScan={handleScan} />
+      </div>
+    );
+  }
+  return renderSelect();
+
+  function renderSelect() {
   return (
     <div ref={containerRef} style={{ position: 'relative' }}>
       <div style={{ position: 'relative' }}>
@@ -246,6 +280,7 @@ const SearchSelect = ({
       )}
     </div>
   );
+  }
 };
 
 export default SearchSelect;

@@ -152,7 +152,7 @@ const Remuneration = () => {
             <option value="panne">Intervention / panne (ex. écran cassé)</option>
           </select>
         </Field>
-        {f.cible === "article" && <Field label="Article"><ArticleSelect articles={articles} required value={f.article} onChange={(v) => set("article", v)} /></Field>}
+        {f.cible === "article" && <Field label="Article"><ArticleSelect articles={articles} value={f.article} onChange={(v) => set("article", v)} /></Field>}
         {f.cible === "categorie" && (
           <Field label="Catégorie"><select required className="form-control-modern" value={f.categorie || ""} onChange={(e) => set("categorie", e.target.value)}>
             <option value="">—</option>{refs.categories.map((c) => <option key={c._id} value={c._id}>{c.nom}</option>)}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import Pourquoi from "../../components/assistant/Pourquoi";
 import {
   FaPlus,
   FaEdit,
@@ -783,7 +784,7 @@ const UsersCRUD = () => {
             fontWeight: "500",
           }}
         >
-          ⚠️ {error}
+          ⚠️ {error} <Pourquoi message={error} />
         </div>
       )}
 
@@ -1030,7 +1031,7 @@ const UsersCRUD = () => {
                         fontSize: "13px",
                       }}
                     >
-                      ⚠️ {error}
+                      ⚠️ {error} <Pourquoi message={error} />
                     </div>
                   )}
 

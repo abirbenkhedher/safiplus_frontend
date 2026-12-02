@@ -8,6 +8,7 @@ import useAutoLogout from '../../hooks/useAutoLogout'; // ✅ AJOUT
 import EssaiTermine from './EssaiTermine';
 import RappelRetards from './RappelRetards';
 import NotificationsPush from './NotificationsPush';
+import AssistantChat from '../assistant/AssistantChat';
 import { useAuth } from '../../context/AuthContext';
 
 const Layout = () => {
@@ -77,6 +78,9 @@ const Layout = () => {
           </div>
         </main>
       </div>
+
+      {/* ✅ Assistant IA : aide à l'utilisation (masqué si non configuré sur le serveur) */}
+      <AssistantChat />
 
       <style>{`
         .app-layout {

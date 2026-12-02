@@ -1699,6 +1699,11 @@ const ReparationsList = () => {
             navigate(url);
           }}
           emptyMessage={isRetardMode ? "Aucune réparation en retard 🎉" : "Aucune réparation trouvée"}
+          emptyGuide={isRetardMode ? null : {
+            texte: "Chaque appareil reçu devient une réparation : client, appareil, panne, prix et acompte. Un reçu avec QR code de suivi est imprimé pour le client.",
+            action: { label: "Nouvelle réparation", onClick: handleNew },
+            video: "presentation-atelier",
+          }}
 
           pagination
           paginationServer

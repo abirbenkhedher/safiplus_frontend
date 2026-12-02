@@ -56,6 +56,8 @@ const CatalogueHub = lazy(() => import("./pages/Hubs/Hubs").then((m) => ({ defau
 const FinDeJourneeHub = lazy(() => import("./pages/Hubs/Hubs").then((m) => ({ default: m.FinDeJourneeHub })));
 // ✅ Vidéos d'aide
 const Aide = lazy(() => import("./pages/Aide/Aide"));
+// ✅ Assistant IA : questions des utilisateurs (super admin)
+const RetoursAssistant = lazy(() => import("./pages/Assistant/RetoursAssistant"));
 
 setupRefreshDetection();
 
@@ -264,6 +266,7 @@ function App() {
               <Route path="reglements" element={<ProtectedRoute module="commercial" anyPermission={["reglements", "ventes", "ventes:read"]}><Reglements /></ProtectedRoute>} />
 
               <Route path="aide" element={<ProtectedRoute><Aide /></ProtectedRoute>} />
+              <Route path="assistant-questions" element={<ProtectedRoute superAdmin><RetoursAssistant /></ProtectedRoute>} />
 
               <Route
                 path="history"

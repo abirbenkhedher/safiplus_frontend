@@ -7,6 +7,7 @@ import {
   FaQuestionCircle,
   FaInfoCircle,
 } from 'react-icons/fa';
+import Pourquoi from '../assistant/Pourquoi';
 
 // ============================================================
 // Boîte de confirmation unique de l'application.
@@ -138,6 +139,12 @@ const ConfirmDialog = ({
             >
               {message}
             </p>
+          )}
+          {/* ✅ Message d'erreur : l'assistant peut expliquer pourquoi */}
+          {message && variant === 'danger' && hideCancel && (
+            <div style={{ marginTop: '-12px', marginBottom: '20px' }}>
+              <Pourquoi message={message} onClick={onClose} style={{ marginLeft: 0 }} />
+            </div>
           )}
 
           {/* Champ de saisie (motif, date…) */}

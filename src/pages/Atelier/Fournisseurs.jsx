@@ -46,6 +46,7 @@ const Fournisseurs = () => {
       <Table
         rows={filtered}
         empty="Aucun fournisseur"
+        emptyGuide={{ texte: "Enregistrez vos fournisseurs pour les retrouver dans vos factures d'achat.", action: canEdit ? { label: "Nouveau fournisseur", onClick: () => setEdit({ ...EMPTY }) } : null }}
         cols={[
           { label: "Nom", render: (r) => <b>{r.nom}</b> },
           { key: "telephone", label: "Téléphone" },

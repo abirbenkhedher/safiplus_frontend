@@ -383,3 +383,4 @@
   background: var(--at-surface); border: 1px solid var(--at-border); border-radius: var(--radius-sm);
 }
 .grille-config-glisse { opacity: .5; border-style: dashed; }
+.at-alert > span:first-child { flex: 1; min-width: 0; }

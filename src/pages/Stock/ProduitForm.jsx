@@ -6,6 +6,7 @@ import { getParametresAtelier } from "../../api/atelier";
 import { FormModal, Field, Alert } from "../../components/atelier/ui";
 import { tnd, errMsg, nomArticle } from "../../utils/atelier";
 import TvaInput from "../../components/common/TvaInput";
+import { CodeInput } from "../../components/common/ScanCode";
 import { versTTC, versHT } from "../../utils/tva";
 
 // ============================================================
@@ -172,8 +173,8 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
             </div>
           )}
         </Field>
-        <Field label="Code / code-barres" col="col-12 col-md-5" hint="Facultatif : scannez le code-barres">
-          <input className="form-control-modern" value={f.code} onChange={(e) => set("code", e.target.value.toUpperCase())} />
+        <Field label="Code / code-barres" col="col-12 col-md-5" hint="Facultatif : écrivez-le, ou scannez (douchette ou 📷)">
+          <CodeInput value={f.code} onChange={(v) => set("code", v)} />
         </Field>
         <Field label="TVA %" col="col-6 col-md-3" hint={tvaFigee ? "Figée : le produit a déjà eu des mouvements" : undefined}>
           <TvaInput value={f.tauxTVA} onChange={setTVA} taux={params?.tauxTVAAutorises} locked={tvaFigee} />

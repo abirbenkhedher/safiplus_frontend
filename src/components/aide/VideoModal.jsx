@@ -6,7 +6,8 @@ import { videoSrc, posterSrc } from "../../utils/tutoriels";
 // qu'à l'ouverture ; nginx la sert par morceaux (lecture immédiate).
 // ============================================================
 const VideoModal = ({ tutoriel, onClose }) => (
-  <Modal show={!!tutoriel} onHide={onClose} centered size="xl" dialogClassName="video-aide-modal">
+  <Modal show={!!tutoriel} onHide={onClose} centered size="xl" dialogClassName="video-aide-modal"
+    style={{ zIndex: 10010 }} backdropClassName="video-aide-backdrop">
     {tutoriel && (
       <>
         <Modal.Header closeButton>

@@ -7,6 +7,7 @@ import { useArticles } from "../../hooks/useAtelierRefs";
 import { Page, PageHeader, Card, Alert, Table, Field } from "../../components/atelier/ui";
 import { tnd, errMsg, articleLabel } from "../../utils/atelier";
 import { confirmer } from "../../utils/dialog";
+import { ScanButton } from "../../components/common/ScanCode";
 /** Stock détaillé : transferts entre boutiques et inventaire. */
 const StockOperations = () => {
   const { boutiques, activeBoutique } = useAuth();
@@ -22,8 +23,21 @@ const StockOperations = () => {
 
   const transfert = async (e) => {
     e.preventDefault();
+    if (!tr.stockId) { setMsg({ text: "Choisissez l'article (nom, ou code écrit / scanné)" }); return; }
     try { const r = await transfertStock(tr); setMsg({ type: "success", text: `${r.data.message} (coût unitaire ${tnd(r.data.data.coutUnitaire)})` }); }
     catch (err) { setMsg({ text: errMsg(err) }); }
+  };
+
+  // ✅ Inventaire au scan : chaque code lu (douchette, caméra ou écrit + Entrée) compte +1
+  const [codeInv, setCodeInv] = useState("");
+  const compterCode = (code) => {
+    const c = String(code || "").trim().toLowerCase();
+    if (!c) return;
+    const a = articles.find((x) => x.code && x.code.toLowerCase() === c);
+    setCodeInv("");
+    if (!a) { setMsg({ text: `Aucun article pour le code ${code}` }); return; }
+    setCounts((m) => ({ ...m, [a._id]: String((Number(m[a._id]) || 0) + 1) }));
+    setMsg({ type: "success", text: `${articleLabel(a)} : ${(Number(counts[a._id]) || 0) + 1} compté(s)` });
   };
 
   const nbSaisis = Object.values(counts).filter((v) => v !== "").length;
@@ -50,7 +64,7 @@ const StockOperations = () => {
           <p className="at-muted mb-0">Aucune autre boutique accessible.</p>
         ) : (
           <form className="row g-3 align-items-end" onSubmit={transfert}>
-            <Field label="Article" col="col-12 col-lg-5"><ArticleSelect articles={articles} required value={tr.stockId} onChange={(v) => setTr({ ...tr, stockId: v })} /></Field>
+            <Field label="Article" col="col-12 col-lg-5"><ArticleSelect articles={articles} value={tr.stockId} onChange={(v) => setTr({ ...tr, stockId: v })} /></Field>
             <Field label="Boutique de destination" col="col-12 col-md-6 col-lg-3">
               <select required className="form-control-modern" value={tr.boutiqueDestination} onChange={(e) => setTr({ ...tr, boutiqueDestination: e.target.value })}>
                 <option value="">— Choisir —</option>
@@ -68,7 +82,13 @@ const StockOperations = () => {
         icon={<FaClipboardCheck />}
         actions={<button className="btn-modern btn-modern-primary" disabled={!detaille || !nbSaisis} onClick={inventaire}><FaSave /> Enregistrer ({nbSaisis})</button>}
       >
-        <p className="at-muted">Saisissez la quantité comptée ; laissez vide les articles non inventoriés.</p>
+        <p className="at-muted">Saisissez la quantité comptée, ou scannez chaque pièce (+1 par scan) ; laissez vide les articles non inventoriés.</p>
+        <div className="scan-group mb-3" style={{ maxWidth: 460 }}>
+          <input className="form-control-modern" placeholder="Scanner ou écrire un code puis Entrée (+1)" value={codeInv} disabled={!detaille}
+            onChange={(e) => setCodeInv(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); compterCode(codeInv); } }} />
+          <ScanButton disabled={!detaille} onScan={compterCode} />
+        </div>
         <Table
           rows={articles}
           empty="Aucun article en stock"

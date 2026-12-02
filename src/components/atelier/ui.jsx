@@ -2,6 +2,8 @@ import { Modal } from "react-bootstrap";
 import { FaInbox } from "react-icons/fa";
 import "../../styles/atelier.css";
 import StatCard from "../common/StatCard";
+import Pourquoi from "../assistant/Pourquoi";
+import EtatVide from "../aide/EtatVide";
 
 // ============================================================
 // ✅ Composants partagés du module atelier (design system Safi)
@@ -80,6 +82,7 @@ export const Alert = ({ msg, type = "danger", onClose }) =>
   msg ? (
     <div className={`at-alert at-alert-${type}`} role="alert">
       <span>{msg}</span>
+      {(type === "danger" || type === "warning") && <Pourquoi message={msg} />}
       {onClose && <button type="button" className="at-alert-close" onClick={onClose} aria-label="Fermer">×</button>}
     </div>
   ) : null;
@@ -128,7 +131,7 @@ export const Field = ({ label, children, col = "col-12", hint }) => (
   </div>
 );
 
-export const Table = ({ cols, rows, empty = "Aucune donnée pour cette période", rowKey = (r, i) => r._id || i }) => (
+export const Table = ({ cols, rows, empty = "Aucune donnée pour cette période", emptyGuide = null, rowKey = (r, i) => r._id || i }) => (
   <div className="card-modern at-table-wrap">
     <table className="at-table">
       <thead>
@@ -140,6 +143,7 @@ export const Table = ({ cols, rows, empty = "Aucune donnée pour cette période"
             <td colSpan={cols.length} className="at-empty">
               <FaInbox className="at-empty-icon" />
               {empty}
+              <EtatVide guide={emptyGuide} />
             </td>
           </tr>
         )}

@@ -8,7 +8,7 @@ import {
   FaChartLine, FaMapMarkerAlt, FaWarehouse, FaReceipt, FaStore, FaBuilding,
   FaTruck, FaWallet, FaLock, FaSlidersH,
   FaFileInvoiceDollar, FaHandHoldingUsd, FaCashRegister,
-  FaSearch, FaTimes, FaPlayCircle,
+  FaSearch, FaTimes, FaPlayCircle, FaRobot,
 } from 'react-icons/fa';
 import { useAuth } from '../../context/AuthContext';
 import { useReparationModal } from '../../context/ReparationModalContext';
@@ -139,6 +139,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
       title: 'Plateforme',
       items: [
         { path: '/organisations', icon: <FaBuilding />, label: 'Backoffice (sociétés)', superAdmin: true, badge: 'demandes' },
+        { path: '/assistant-questions', icon: <FaRobot />, label: "Questions à l'assistant", superAdmin: true },
       ],
     },
   ];

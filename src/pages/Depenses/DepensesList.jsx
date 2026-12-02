@@ -440,6 +440,10 @@ const DepensesList = () => {
         }
         searchable={false}
         emptyMessage="Aucune dépense enregistrée"
+        emptyGuide={{
+          texte: "Loyer, électricité, transport… Notez vos dépenses pour connaître votre vrai bénéfice. Payée en espèces, une dépense sort aussi de la caisse.",
+          action: { label: "Nouvelle dépense", onClick: () => { setEditing(null); setShowForm(true); } },
+        }}
       />
 
       {/* ============================================ */}

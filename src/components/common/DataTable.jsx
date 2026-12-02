@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import EtatVide from "../aide/EtatVide";
 import DataTableRDTC from 'react-data-table-component';
 import { FaEdit, FaTrash, FaEye, FaFileExcel, FaSearch } from 'react-icons/fa';
 
@@ -84,6 +85,7 @@ const DataTable = ({
   onSelectedRowsChange,
   clearSelectedRows = false,
   emptyMessage = 'Aucune donnée à afficher',
+  emptyGuide = null, // ✅ liste vide qui guide : { texte, action: { label, onClick }, video }
   exportable = false,
   onExport,
   exportLabel = 'Exporter',
@@ -190,6 +192,7 @@ const DataTable = ({
       <div className="empty-state-text">
         {search && !paginationServer ? `Aucun résultat pour "${search}"` : emptyMessage}
       </div>
+      {!(search && !paginationServer) && <EtatVide guide={emptyGuide} />}
     </div>
   );
 

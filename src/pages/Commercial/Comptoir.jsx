@@ -17,6 +17,7 @@ import { tnd, errMsg, nomArticle } from "../../utils/atelier";
 import { ClientPicker } from "../../components/commercial/commun";
 import { calcLigne, calcTotaux, baseCommerce, prixVersBase } from "../../components/commercial/calculs";
 import { imprimerTicket, imprimerDocument } from "../../components/commercial/imprimer";
+import { ScanButton } from "../../components/common/ScanCode";
 
 // ============================================================
 // ✅ Vente comptoir : panier → encaissement → ticket
@@ -127,18 +128,23 @@ const Comptoir = () => {
   const ajouterLibre = () => setPanier((p) => [...p, { type: "libre", designation: "", quantite: 1, prixUnitaire: 0, remisePct: 0, tauxTVA: tva }]);
   const setLigne = (i, patch) => setPanier((p) => p.map((l, j) => (j === i ? { ...l, ...patch } : l)));
 
-  // Douchette : le code suivi de Entrée ajoute directement l'article
-  const onSearchKey = async (e) => {
+  // Douchette (code + Entrée) ou caméra : ajoute directement l'article
+  const chercherCode = async (code) => {
+    const c = String(code || "").trim();
+    if (!c) return;
+    try {
+      const r = await getArticlesComptoir(c);
+      const list = r.data.data || [];
+      const exact = list.find((a) => a.code && a.code.toLowerCase() === c.toLowerCase());
+      if (exact || list.length === 1) ajouter(exact || list[0]);
+      else if (!list.length) { setSearch(c); setInconnu(c); } // ✅ code inconnu : proposer de créer le produit
+      else { setSearch(c); setResultats(list); }
+    } catch (err) { setMsg({ text: errMsg(err) }); }
+  };
+  const onSearchKey = (e) => {
     if (e.key !== "Enter" || !terme) return;
     e.preventDefault();
-    try {
-      const r = await getArticlesComptoir(terme);
-      const list = r.data.data || [];
-      const exact = list.find((a) => a.code && a.code.toLowerCase() === terme.toLowerCase());
-      if (exact || list.length === 1) ajouter(exact || list[0]);
-      else if (!list.length) setInconnu(terme); // ✅ code inconnu : proposer de créer le produit
-      else setResultats(list);
-    } catch (err) { setMsg({ text: errMsg(err) }); }
+    chercherCode(terme);
   };
 
   const creerProduit = async (code) => {
@@ -251,8 +257,11 @@ const Comptoir = () => {
         <div className="col-12 col-lg-7">
           <Card title="Panier" icon={<FaReceipt />}>
             <div className="at-picker mb-3">
-              <input ref={searchRef} autoFocus className="form-control-modern" placeholder="Scanner ou rechercher un article (code, nom)…"
-                value={search} disabled={lectureSeule} onChange={(e) => setSearch(e.target.value)} onKeyDown={onSearchKey} />
+              <div className="scan-group">
+                <input ref={searchRef} autoFocus className="form-control-modern" placeholder="Scanner ou écrire le code, ou chercher par nom…"
+                  value={search} disabled={lectureSeule} onChange={(e) => setSearch(e.target.value)} onKeyDown={onSearchKey} />
+                <ScanButton disabled={lectureSeule} onScan={chercherCode} />
+              </div>
               {visibles.length > 0 && (
                 <div className="at-picker-list">
                   {visibles.map((a) => (

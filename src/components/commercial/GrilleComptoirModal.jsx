@@ -3,6 +3,7 @@ import { FaArrowUp, FaArrowDown, FaTimes, FaGripVertical, FaPlus } from "react-i
 import { getArticlesComptoir, setGrilleComptoir } from "../../api/ventes";
 import { FormModal, Alert } from "../atelier/ui";
 import { tnd, errMsg } from "../../utils/atelier";
+import { ScanButton } from "../common/ScanCode";
 
 // ============================================================
 // ✅ Grille de la vente comptoir : choisir les produits affichés et leur ordre
@@ -33,6 +34,17 @@ const GrilleComptoirModal = ({ actuels = [], perso, onClose, onSaved }) => {
     if (liste.length >= MAX) return setErreur(`${MAX} produits au maximum`);
     setListe((l) => [...l, { _id: a._id, designation: a.designation, code: a.code, prix: a.prix }]);
     setQ(""); setResultats([]); setErreur("");
+  };
+  // Douchette (code + Entrée) ou caméra : le code exact est ajouté directement
+  const ajouterCode = async (code) => {
+    const c = String(code || "").trim();
+    if (!c) return;
+    try {
+      const list = ((await getArticlesComptoir(c)).data.data || []).filter((a) => !choisis.has(String(a._id)));
+      const exact = list.find((a) => a.code && a.code.toLowerCase() === c.toLowerCase());
+      if (exact || list.length === 1) ajouter(exact || list[0]);
+      else { setQ(c); setResultats(list); if (!list.length) setErreur(`Aucun produit (ou déjà sur la grille) pour « ${c} »`); }
+    } catch (e) { setErreur(errMsg(e)); }
   };
   const deplacer = (de, vers) => setListe((l) => {
     if (vers < 0 || vers >= l.length || de === vers) return l;
@@ -67,8 +79,11 @@ const GrilleComptoirModal = ({ actuels = [], perso, onClose, onSaved }) => {
       {erreur && <Alert type="danger" msg={erreur} />}
 
       <div className="at-picker mb-3">
-        <input className="form-control-modern" placeholder="Ajouter un produit (code, nom)…" value={q}
-          onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (visibles[0]) ajouter(visibles[0]); } }} />
+        <div className="scan-group">
+          <input className="form-control-modern" placeholder="Ajouter un produit : scanner ou écrire le code, ou le nom…" value={q}
+            onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (terme) ajouterCode(terme); } }} />
+          <ScanButton onScan={ajouterCode} />
+        </div>
         {visibles.length > 0 && (
           <div className="at-picker-list">
             {visibles.map((a) => (

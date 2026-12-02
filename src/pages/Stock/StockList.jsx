@@ -22,6 +22,7 @@ import StockHistory from "./StockHistory";
 import { blockInGlobalView } from "../../utils/boutiqueStorage";
 import { informer } from "../../utils/dialog";
 import StatCard from "../../components/common/StatCard";
+import { ScanButton } from "../../components/common/ScanCode";
 // ============================================================
 // ✅ Filtres par défaut (tous des tableaux)
 // ============================================================
@@ -756,16 +757,19 @@ const StockList = () => {
       <div className="card-modern mb-3" style={{ padding: "18px 20px" }}>
         <div className="filters-line filters-line-1">
           <div className="filter-item filter-item-search">
-            <div className="filter-search-wrapper">
-              <FaSearch className="filter-search-icon" />
-              <input
-                type="text"
-                name="search"
-                className="form-control-modern"
-                placeholder="Rechercher : catégorie, marque, modèle, type d'article..."
-                value={filters.search}
-                onChange={handleFilterChange}
-              />
+            <div className="scan-group">
+              <div className="filter-search-wrapper scan-grow">
+                <FaSearch className="filter-search-icon" />
+                <input
+                  type="text"
+                  name="search"
+                  className="form-control-modern"
+                  placeholder="Rechercher : code (écrit ou scanné), nom, marque, modèle…"
+                  value={filters.search}
+                  onChange={handleFilterChange}
+                />
+              </div>
+              <ScanButton onScan={(code) => setFilters((prev) => ({ ...prev, search: code }))} />
             </div>
           </div>
 
@@ -878,6 +882,11 @@ const StockList = () => {
           loading={loading}
           searchable={false}
           emptyMessage="Aucune ligne de stock"
+          emptyGuide={{
+            texte: "Ajoutez ici ce que vous vendez ou utilisez en réparation : nom, prix, quantité. Le stock se met ensuite à jour tout seul à chaque vente.",
+            action: canWrite ? { label: ficheProduitPour(null) ? "Ajouter un produit" : "Ajouter une pièce", onClick: () => { setEditing(null); setFormulaireProduit(ficheProduitPour(null)); if (!blockInGlobalView()) setShowForm(true); } } : null,
+            video: "ajout-produit",
+          }}
           selectableRows={true}
           onSelectedRowsChange={handleSelectedRowsChange}
           clearSelectedRows={toggleCleared}

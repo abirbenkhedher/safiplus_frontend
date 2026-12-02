@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams, Link } from "react-router-dom";
+import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import { FaFileInvoiceDollar, FaPlus, FaTools, FaEye, FaCheckCircle, FaUndo, FaMoneyBillWave, FaExclamationTriangle } from "react-icons/fa";
 import { getDocuments, getDocument, getParametresVente, getSynthese, getNombreAValider, TYPES_DOC } from "../../api/ventes";
 import { imprimerDocument } from "../../components/commercial/imprimer";
@@ -32,6 +32,7 @@ const Ventes = () => {
   const { hasPermission, hasModule } = useAuth();
   const canWrite = hasPermission("ventes");
   const [sp, setSp] = useSearchParams();
+  const navigate = useNavigate();
   const [type, setTypeRaw] = useState(ONGLETS.some(([k]) => k === sp.get("type")) ? sp.get("type") : "FACTURE");
   const setType = (t) => { setTypeRaw(t); setStatut(""); setPaiement(""); setSp(t === "FACTURE" ? {} : { type: t }, { replace: true }); };
   const [range, setRange] = usePeriode();
@@ -170,7 +171,16 @@ const Ventes = () => {
       {type === "AVOIR" && <div className="at-hint mb-2" style={{ fontStyle: "normal" }}>Un client rapporte un article : ouvrez sa facture ou son ticket, puis « Retour / remboursement ». Au comptoir : bouton « Retour client ».</div>}
       {type === "BC" && <div className="at-hint mb-2" style={{ fontStyle: "normal" }}>Bon de commande client : ni stock ni argent. Une fois finalisé, transformez-le en bon de livraison ou en facture.</div>}
 
-      <Table rows={rows} cols={cols} empty={`Aucun(e) ${label.label.toLowerCase()} sur cette période`} />
+      <Table rows={rows} cols={cols} empty={`Aucun(e) ${label.label.toLowerCase()} sur cette période`}
+        emptyGuide={type === "TICKET"
+          ? { texte: "Les tickets sont créés par la vente au comptoir.", action: canWrite ? { label: "Vente comptoir", onClick: () => navigate("/comptoir") } : null, video: "vente-comptant" }
+          : ["FACTURE", "DEVIS"].includes(type)
+            ? {
+              texte: type === "DEVIS" ? "Un devis accepté se transforme en facture en un clic (« Créer la facture »)." : "Une facture pour un client : articles du stock ou lignes libres, puis impression ou PDF.",
+              action: canWrite ? { label: type === "DEVIS" ? "Nouveau devis" : "Nouvelle facture", onClick: () => setEdit({ type, lignes: [] }) } : null,
+              video: "page-ventes",
+            }
+            : null} />
 
       {edit && (
         <DocumentEditor

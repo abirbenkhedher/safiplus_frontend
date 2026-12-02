@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import Pourquoi from "../../components/assistant/Pourquoi";
 import {
   FaSave,
   FaTimes,
@@ -371,7 +372,8 @@ const ClientFormModal = ({ show, onClose, onSuccess, client = null, initial = nu
                   }}
                 >
                   <span>⚠️</span>
-                  {error}
+                  <span style={{ flex: 1 }}>{error}</span>
+                  <Pourquoi message={error} />
                 </div>
               )}
 

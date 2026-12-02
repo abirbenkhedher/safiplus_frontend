@@ -1,16 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import SearchSelect from "../reparations/SearchSelect";
 import { getReparations } from "../../api/reparations";
 import { articleLabel, userName } from "../../utils/atelier";
 
 
-export const ArticleSelect = ({ articles, value, onChange, required }) => (
-  <select className="form-control-modern" value={value || ""} required={required} onChange={(e) => onChange(e.target.value)}>
-    <option value="">— Article —</option>
-    {articles.filter((a) => a.isActive !== false).map((a) => (
-      <option key={a._id} value={a._id}>{articleLabel(a)} (stock {a.quantite})</option>
-    ))}
-  </select>
-);
+// ✅ Article : recherche par nom, ou code écrit / scanné (douchette ou caméra)
+export const ArticleSelect = ({ articles, value, onChange }) => {
+  const options = useMemo(() => articles.filter((a) => a.isActive !== false).map((a) => ({
+    value: a._id, code: a.code || "", label: `${a.code ? `${a.code} — ` : ""}${articleLabel(a)} (stock ${a.quantite})`,
+  })), [articles]);
+  return <SearchSelect scannable options={options} value={value || ""} onChange={(v) => onChange(v || "")} placeholder="Article : nom, ou code écrit / scanné" />;
+};
 
 
 export const ReparateurSelect = ({ reparateurs, value, onChange, allLabel, required }) => (

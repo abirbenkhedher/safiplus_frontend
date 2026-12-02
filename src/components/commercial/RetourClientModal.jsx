@@ -5,6 +5,7 @@ import { FormModal, Alert, Field, IconBtn } from "../atelier/ui";
 import { errMsg } from "../../utils/atelier";
 import { ClientPicker } from "./commun";
 import { imprimerDocument } from "./imprimer";
+import { ScanButton } from "../common/ScanCode";
 
 // ============================================================
 // ✅ Retour client en un seul écran (comptoir)
@@ -43,16 +44,21 @@ const RetourClientModal = ({ params, onClose, onDone }) => {
     setSearch(""); setResultats([]);
     searchRef.current?.focus();
   };
-  // Douchette : code + Entrée
-  const onKey = async (e) => {
+  // Douchette (code + Entrée) ou caméra
+  const chercherCode = async (code) => {
+    const c = String(code || "").trim();
+    if (!c) return;
+    try {
+      const list = (await getArticlesComptoir(c)).data.data || [];
+      const exact = list.find((a) => a.code && a.code.toLowerCase() === c.toLowerCase());
+      if (exact || list.length === 1) ajouter(exact || list[0]);
+      else { setSearch(c); setResultats(list); if (!list.length) setErr(`Aucun article pour le code ${c}`); }
+    } catch (er) { setErr(errMsg(er)); }
+  };
+  const onKey = (e) => {
     if (e.key !== "Enter" || !terme) return;
     e.preventDefault();
-    try {
-      const list = (await getArticlesComptoir(terme)).data.data || [];
-      const exact = list.find((a) => a.code && a.code.toLowerCase() === terme.toLowerCase());
-      if (exact || list.length === 1) ajouter(exact || list[0]);
-      else setResultats(list);
-    } catch (er) { setErr(errMsg(er)); }
+    chercherCode(terme);
   };
 
   const valider = async () => {
@@ -89,8 +95,11 @@ const RetourClientModal = ({ params, onClose, onDone }) => {
 
       <label className="form-label">Articles rapportés</label>
       <div className="at-picker mb-2">
-        <input ref={searchRef} autoFocus className="form-control-modern" placeholder="Scanner ou rechercher l'article…"
-          value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={onKey} />
+        <div className="scan-group">
+          <input ref={searchRef} autoFocus className="form-control-modern" placeholder="Scanner ou écrire le code, ou chercher par nom…"
+            value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={onKey} />
+          <ScanButton onScan={chercherCode} />
+        </div>
         {visibles.length > 0 && (
           <div className="at-picker-list">
             {visibles.map((a) => (
