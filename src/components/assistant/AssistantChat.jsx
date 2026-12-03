@@ -9,7 +9,10 @@ import { TUTORIELS } from "../../utils/tutoriels";
 import VideoModal from "../aide/VideoModal";
 
 // ============================================================
-// ✅ Assistant IA : bulle en bas à droite, sur toutes les pages.
+// ✅ Assistant IA : bulle flottante sur toutes les pages.
+// - déplaçable (souris / doigt), aimantée au bord gauche ou droit, position mémorisée par utilisateur
+// - cachée quand une fenêtre est ouverte (ne couvre plus « Enregistrer ») et en caisse tactile
+// - discrète au repos (petite, semi-transparente), normale au survol
 // Il explique l'application (base de connaissances côté serveur) et propose
 // des boutons « Aller à » et des vidéos. Il n'a accès à aucune donnée.
 // Conversation gardée pendant la session du navigateur (par utilisateur).
@@ -53,11 +56,24 @@ const Texte = ({ texte }) => {
       : <ol key={i}>{b.items.map((x, j) => <li key={j}>{enLigne(x)}</li>)}</ol>));
 };
 
+// Bulle : taille, marge au bord, position par défaut (en bas à droite)
+const TAILLE = 48;
+const MARGE = 16;
+const POSITION_DEFAUT = { cote: "droite", bas: 20 };
+const lirePosition = (cle) => {
+  try {
+    const p = JSON.parse(localStorage.getItem(cle) || "null");
+    return p && ["gauche", "droite"].includes(p.cote) && Number.isFinite(p.bas) ? p : POSITION_DEFAUT;
+  } catch { return POSITION_DEFAUT; }
+};
+// Hauteur gardée dans l'écran même si la fenêtre a été réduite depuis
+const bornerBasSur = (bas) => Math.round(Math.min(Math.max(bas, MARGE), Math.max(MARGE, window.innerHeight - TAILLE - 90)));
+
 const lireSession = (cle) => { try { return JSON.parse(sessionStorage.getItem(cle) || "[]"); } catch { return []; } };
 
 const AssistantChat = () => {
   const { user, espaceActif } = useAuth();
-  const { openNewReparation } = useReparationModal();
+  const { openNewReparation, show: dossierOuvert } = useReparationModal();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const cle = `assistant.conversation.${user?._id || user?.id || ""}`;
@@ -70,6 +86,50 @@ const AssistantChat = () => {
   const [video, setVideo] = useState(null);
   const finRef = useRef(null);
   const champRef = useRef(null);
+
+  // ---------- Position de la bulle (déplaçable, aimantée au bord) ----------
+  const clePos = `assistant.bulle.${user?._id || user?.id || ""}`;
+  const [pos, setPos] = useState(() => lirePosition(clePos));
+  const [glisse, setGlisse] = useState(null); // { x, y } pendant le déplacement
+  const depart = useRef(null);
+  useEffect(() => { setPos(lirePosition(clePos)); }, [clePos]);
+  const bornerBas = (bas) => Math.round(Math.min(Math.max(bas, MARGE), window.innerHeight - TAILLE - 90));
+  const debut = (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    depart.current = { x: e.clientX, y: e.clientY, bouge: false };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const deplacer = (e) => {
+    const d = depart.current;
+    if (!d) return;
+    if (!d.bouge && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return; // simple clic
+    d.bouge = true;
+    setGlisse({ x: e.clientX, y: e.clientY });
+  };
+  const fin = (e) => {
+    const d = depart.current;
+    depart.current = null;
+    if (!d) return;
+    if (!d.bouge) { setOuvert(true); return; }
+    // Aimant : bord le plus proche ; hauteur gardée (dans l'écran)
+    const nouvelle = { cote: e.clientX < window.innerWidth / 2 ? "gauche" : "droite", bas: bornerBas(window.innerHeight - e.clientY - TAILLE / 2) };
+    setGlisse(null);
+    setPos(nouvelle);
+    try { localStorage.setItem(clePos, JSON.stringify(nouvelle)); } catch { /* stockage indisponible */ }
+  };
+  const styleBulle = glisse
+    ? { left: glisse.x - TAILLE / 2, top: glisse.y - TAILLE / 2, right: "auto", bottom: "auto", transition: "none" }
+    : { [pos.cote === "gauche" ? "left" : "right"]: MARGE, bottom: `calc(${bornerBasSur(pos.bas)}px + env(safe-area-inset-bottom, 0px))` };
+
+  // ---------- Fenêtre ouverte (modal, dossier de réparation, caisse tactile) : bulle cachée ----------
+  const [fenetreOuverte, setFenetreOuverte] = useState(false);
+  useEffect(() => {
+    const verifier = () => setFenetreOuverte(document.body.classList.contains("modal-open") || !!document.querySelector(".caisse-tactile"));
+    verifier();
+    const obs = new MutationObserver(verifier);
+    obs.observe(document.body, { childList: true, attributes: true, attributeFilter: ["class"] });
+    return () => obs.disconnect();
+  }, []);
 
   useEffect(() => {
     let vivant = true;
@@ -143,14 +203,18 @@ const AssistantChat = () => {
 
   return (
     <>
-      {!ouvert && (
-        <button type="button" className="assistant-bulle" onClick={() => setOuvert(true)} aria-label="Ouvrir l'assistant d'aide" title="Une question ? Demandez à l'assistant">
+      {!ouvert && !(fenetreOuverte || dossierOuvert) && (
+        <button type="button" className={`assistant-bulle ${glisse ? "glisse" : ""}`} style={styleBulle}
+          onPointerDown={debut} onPointerMove={deplacer} onPointerUp={fin}
+          onPointerCancel={() => { depart.current = null; setGlisse(null); }}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOuvert(true); } }}
+          aria-label="Ouvrir l'assistant d'aide" title="Une question ? Demandez à l'assistant (glissez pour déplacer la bulle)">
           <FaCommentDots />
         </button>
       )}
 
       {ouvert && (
-        <section className={`assistant-panneau ${video ? "sous-video" : ""}`} role="dialog" aria-label="Assistant d'aide">
+        <section className={`assistant-panneau ${video ? "sous-video" : ""} ${pos.cote === "gauche" ? "a-gauche" : ""}`} role="dialog" aria-label="Assistant d'aide">
           <header className="assistant-entete">
             <span className="assistant-avatar"><FaRobot /></span>
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -239,13 +303,15 @@ const AssistantChat = () => {
 
       <style>{`
         .assistant-bulle {
-          position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 1040;
-          width: 56px; height: 56px; border-radius: 50%; border: none; cursor: pointer;
-          background: var(--primary); color: #fff; font-size: 24px;
+          position: fixed; z-index: 1040; touch-action: none; user-select: none;
+          width: 48px; height: 48px; border-radius: 50%; border: none; cursor: grab;
+          background: var(--primary); color: #fff; font-size: 20px;
           display: flex; align-items: center; justify-content: center;
-          box-shadow: 0 8px 24px rgba(0,0,0,0.22); transition: transform 150ms ease;
+          box-shadow: 0 6px 18px rgba(0,0,0,0.2); opacity: 0.6;
+          transition: opacity 150ms ease, transform 150ms ease, left 200ms ease, right 200ms ease, bottom 200ms ease;
         }
-        .assistant-bulle:hover { transform: scale(1.06); }
+        .assistant-bulle:hover, .assistant-bulle:focus-visible { opacity: 1; transform: scale(1.06); }
+        .assistant-bulle.glisse { opacity: 1; cursor: grabbing; transform: scale(1.1); box-shadow: 0 10px 28px rgba(0,0,0,0.3); }
         .assistant-bulle:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
         .assistant-panneau {
           position: fixed; right: 20px; bottom: 20px; z-index: 10000; /* au-dessus des fenêtres (bouton « Pourquoi ? ») */
@@ -288,6 +354,7 @@ const AssistantChat = () => {
         }
         .assistant-action:hover { background: var(--primary); color: #fff; }
         .assistant-panneau.sous-video { z-index: 1040; }
+        .assistant-panneau.a-gauche { right: auto; left: 20px; }
         .assistant-avis { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--gray-500); padding-left: 4px; }
         .assistant-avis button { background: transparent; border: none; color: var(--gray-500); width: 28px; height: 28px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
         .assistant-avis button:hover { background: var(--gray-100); color: var(--primary); }
@@ -308,7 +375,7 @@ const AssistantChat = () => {
         [data-theme="dark"] .assistant-msg.assistant .assistant-texte { background: #1f2430; color: #e5e7eb; }
         [data-theme="dark"] .assistant-msg.erreur .assistant-texte { background: #3b1d1d; color: #fca5a5; }
         @media (max-width: 576px) {
-          .assistant-bulle { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: 52px; height: 52px; }
+          .assistant-bulle { width: 42px; height: 42px; font-size: 18px; }
           .assistant-panneau { inset: 0; width: auto; height: 100dvh; border-radius: 0; border: none; padding-bottom: env(safe-area-inset-bottom, 0px); }
         }
         @media print { .assistant-bulle, .assistant-panneau { display: none !important; } }

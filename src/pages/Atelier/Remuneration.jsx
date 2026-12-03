@@ -21,9 +21,16 @@ const TABS = [
   ["contrats", "Contrats"], ["ecritures", "Primes / ajustements"], ["paiements", "Avances & paiements"],
 ];
 const CALC = { pourcentage: "Pourcentage", fixe_unite: "Montant fixe / unité", forfait_intervention: "Forfait par intervention", palier: "Barème (paliers)" };
-const BASES = { prix_vente: "Prix du dossier (HT)", main_oeuvre: "Main-d'œuvre", marge: "Marge", cout_achat: "Coût d'achat", benefice_net: "Bénéfice net (TTC, mensuel)" };
+const BASES = { prix_vente: "Prix du dossier (TTC)", main_oeuvre: "Main-d'œuvre", marge: "Marge", cout_achat: "Coût d'achat", benefice_net: "Bénéfice net (TTC, mensuel)" };
 // ✅ Cibles possibles d'une règle « bénéfice net »
 const CIBLES_BENEFICE = ["", "famille", "categorie"];
+// ✅ Bénéfice : sur quel bénéfice et comment le répartir
+const REPARTITIONS = {
+  propre: "Chacun sur son propre bénéfice",
+  chacun: "Bénéfice clôturé de toute la famille / catégorie — le taux pour chaque réparateur",
+  partage: "Bénéfice clôturé de toute la famille / catégorie — le taux partagé entre les réparateurs",
+};
+const CLES = { prorata_marge: "Au prorata de la marge apportée", prorata_nb: "Au prorata du nombre de réparations", egal: "À parts égales" };
 const MODES = { salaire: "Salaire fixe", commission: "Commission", mixte: "Mixte (salaire + commission)" };
 
 // ✅ Aide de la cible d'une règle (du plus large au plus précis)
@@ -34,6 +41,78 @@ const CIBLE_AIDE = {
   categorie: "Les pièces de la catégorie d'appareil choisie (ex. Smartphone).",
   panne: "Commission sur l'intervention elle-même (main-d'œuvre), pas sur les pièces.",
   famille: "Toutes les réparations d'une famille (ex. Informatique) : % du bénéfice net du mois.",
+};
+
+// ✅ EXEMPLE DE CALCUL dans le formulaire de règle : l'admin voit tout de suite
+//    combien touche le réparateur sur un dossier type (valeurs d'exemple modifiables).
+const r3 = (v) => Math.round((Number(v) || 0) * 1000) / 1000;
+const lirePaliers = (txt) => (txt || "").split(";").map((s) => s.trim()).filter(Boolean).map((s) => {
+  const [plage, val = ""] = s.split(":").map((x) => x.trim());
+  const [de, a] = (plage || "").split("-").map((x) => x.trim());
+  const pc = val.endsWith("%");
+  return { de: Number(de), a: a ? Number(a) : null, taux: pc ? Number(val.slice(0, -1)) : null, montant: pc ? null : Number(val) };
+});
+const ExempleCalcul = ({ f }) => {
+  const [ex, setEx] = useState({ prix: 250, cout: 120, rang: 12, benef: 10000, nb: 3 });
+  const n = (k) => Number(ex[k]) || 0;
+  const champ = (k, label, step = "0.001") => (
+    <label className="d-inline-flex align-items-center gap-1 me-3 mb-1" style={{ fontSize: 13 }}>
+      {label}
+      <input type="number" step={step} min="0" className="form-control-modern" style={{ width: 100, padding: "2px 6px" }}
+        value={ex[k]} onChange={(e) => setEx({ ...ex, [k]: e.target.value })} />
+    </label>
+  );
+  const taux = Number(f.taux) || 0;
+  const fixe = Number(f.montantFixe) || 0;
+  const bases = { prix_vente: n("prix"), cout_achat: n("cout"), marge: n("prix") - n("cout"), main_oeuvre: Math.max(0, n("prix") - n("cout")) };
+  const nomBase = { prix_vente: "du prix du dossier", cout_achat: "du coût des pièces", marge: "de la marge", main_oeuvre: "de la main-d'œuvre" };
+  let entrees = null; let lignes = [];
+
+  if (f.base === "benefice_net" && f.typeCalcul === "pourcentage") {
+    const mode = f.repartitionBenefice || "propre";
+    entrees = <>{champ("benef", mode === "propre" ? "Son bénéfice du mois (DT)" : "Bénéfice de la famille (DT)")}{mode !== "propre" && champ("nb", "Réparateurs", "1")}</>;
+    const b = Math.max(0, n("benef"));
+    const nb = Math.max(1, Math.round(n("nb")));
+    if (mode === "propre") lignes = [`${taux} % × ${tnd(b)} = ${tnd(r3((b * taux) / 100))} pour ce réparateur`];
+    else if (mode === "chacun") lignes = [`${taux} % × ${tnd(b)} = ${tnd(r3((b * taux) / 100))} pour CHACUN des ${nb} réparateurs`, `Total payé : ${tnd(r3((b * taux * nb) / 100))}`];
+    else {
+      const pot = r3((b * taux) / 100);
+      lignes = [`${taux} % × ${tnd(b)} = ${tnd(pot)} à partager entre ${nb} réparateurs`,
+        (f.cleRepartition || "prorata_marge") === "egal" ? `À parts égales : ${tnd(r3(pot / nb))} chacun`
+          : `${CLES[f.cleRepartition || "prorata_marge"]} : celui qui a fait plus touche plus (à parts égales ce serait ${tnd(r3(pot / nb))})`];
+    }
+  } else if (f.typeCalcul === "pourcentage") {
+    entrees = <>{champ("prix", "Prix du dossier TTC")}{champ("cout", "Coût des pièces TTC")}</>;
+    const base = bases[f.base] ?? 0;
+    lignes = [`${taux} % ${nomBase[f.base] || ""} (${tnd(base)}) = ${tnd(r3((base * taux) / 100))}`];
+  } else if (f.typeCalcul === "fixe_unite") {
+    lignes = [`${tnd(fixe)} par pièce posée : 1 pièce = ${tnd(fixe)} · 3 pièces = ${tnd(r3(fixe * 3))}`];
+  } else if (f.typeCalcul === "forfait_intervention") {
+    lignes = [`${tnd(fixe)} par réparation${f.panne ? ` « ${f.panne} »` : ""}, quel que soit le prix du dossier`];
+  } else if (f.typeCalcul === "palier") {
+    entrees = <>{champ("rang", "N-ième du mois", "1")}{f.paliersTxt?.includes("%") && <>{champ("prix", "Prix du dossier TTC")}{champ("cout", "Coût des pièces TTC")}</>}</>;
+    const rang = Math.round(n("rang"));
+    const p = lirePaliers(f.paliersTxt).find((x) => rang >= x.de && (x.a === null || rang <= x.a));
+    if (!p) lignes = [`La ${rang}e unité du mois n'est dans aucun palier : 0 DT`];
+    else if (p.montant !== null && !Number.isNaN(p.montant)) lignes = [`La ${rang}e unité du mois (palier ${p.de}–${p.a ?? "∞"}) rapporte ${tnd(p.montant)}`];
+    else {
+      const base = bases[f.base] ?? 0;
+      lignes = [`La ${rang}e unité du mois (palier ${p.de}–${p.a ?? "∞"}) : ${p.taux} % de ${tnd(base)} = ${tnd(r3((base * p.taux) / 100))}`];
+    }
+  }
+  if (!lignes.length) return null;
+  return (
+    <div className="col-12">
+      <div className="at-alert at-alert-success mb-0">
+        <div style={{ width: "100%" }}>
+          <div className="mb-1"><b>Exemple de calcul</b></div>
+          {entrees && <div className="d-flex flex-wrap align-items-center">{entrees}</div>}
+          {lignes.map((l) => <div key={l} style={{ fontWeight: 600 }}>➜ {l}</div>)}
+          {f.base !== "benefice_net" && <div className="at-muted" style={{ fontSize: 12 }}>Réparation partagée entre deux réparateurs : chacun touche ce montant × sa part (%).</div>}
+        </div>
+      </div>
+    </div>
+  );
 };
 
 const Remuneration = () => {
@@ -101,6 +180,8 @@ const Remuneration = () => {
     return "Générale";
   };
   const regleValeur = (r) => {
+    if (r.typeCalcul === "pourcentage" && r.base === "benefice_net" && r.repartitionBenefice === "chacun") return `${r.taux} % du bénéfice clôturé de la cible, pour chaque réparateur`;
+    if (r.typeCalcul === "pourcentage" && r.base === "benefice_net" && r.repartitionBenefice === "partage") return `${r.taux} % du bénéfice clôturé de la cible, partagé (${(CLES[r.cleRepartition] || CLES.prorata_marge).toLowerCase()})`;
     if (r.typeCalcul === "pourcentage") return `${r.taux} % ${BASES[r.base] || r.base}`;
     if (r.typeCalcul === "palier") return (r.paliers || []).map((p) => `${p.de}–${p.a ?? "∞"} : ${p.montant != null ? tnd(p.montant) : `${p.taux} %`}`).join(" ; ");
     return tnd(r.montantFixe);
@@ -196,17 +277,45 @@ const Remuneration = () => {
           </Field>
         )}
         {["pourcentage", "palier"].includes(f.typeCalcul) && f.base === "main_oeuvre" && (
-          <div className="col-12"><div className="at-alert at-alert-info mb-0">
-            Main-d'œuvre = prix du dossier de réparation HT − coût d'achat HT des pièces consommées (le prix de réparation des articles est indicatif). Calculée une fois par réparation{f.cible === "panne" ? " ayant cette panne" : ""}.
-          </div></div>
+          <div className="col-12"><div className="at-alert at-alert-info mb-0"><div>
+            Main-d'œuvre = prix du dossier de réparation TTC − coût d'achat TTC des pièces consommées (le prix de réparation des articles est indicatif). Calculée une fois par réparation{f.cible === "panne" ? " ayant cette panne" : ""}.
+          </div></div></div>
         )}
         {f.base === "benefice_net" && (
-          <div className="col-12"><div className="at-alert at-alert-info mb-0">
-            <b>Bénéfice net du mois (TTC)</b> = Σ (prix du dossier − coût d'achat des pièces) des réparations clôturées du réparateur
-            {f.cible === "famille" ? " dans cette famille" : f.cible === "categorie" ? " dans cette catégorie" : ""}
-            {" "}− sa part des dépenses imputées à la famille (au prorata de sa marge ; hors factures d'achat de stock).
-            Commission = taux × bénéfice (0 si négatif). Calculée avec « Calculer » ou à la clôture du mois.
-          </div></div>
+          <Field label="Sur quel bénéfice ?" col={f.repartitionBenefice === "partage" ? "col-12 col-md-6" : "col-12"}>
+            <select className="form-control-modern" value={f.repartitionBenefice || "propre"} onChange={(e) => set("repartitionBenefice", e.target.value)}>
+              {Object.entries(REPARTITIONS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </Field>
+        )}
+        {f.base === "benefice_net" && f.repartitionBenefice === "partage" && (
+          <Field label="Comment partager ?" col="col-12 col-md-6">
+            <select className="form-control-modern" value={f.cleRepartition || "prorata_marge"} onChange={(e) => set("cleRepartition", e.target.value)}>
+              {Object.entries(CLES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </Field>
+        )}
+        {f.base === "benefice_net" && (
+          <div className="col-12"><div className="at-alert at-alert-info mb-0"><div>
+            {(f.repartitionBenefice || "propre") === "propre" ? (
+              <>
+                <b>Bénéfice net du mois (TTC)</b> = Σ (prix du dossier − coût d'achat des pièces) des réparations clôturées du réparateur
+                {f.cible === "famille" ? " dans cette famille" : f.cible === "categorie" ? " dans cette catégorie" : ""}
+                {" "}− sa part des dépenses imputées à la famille (au prorata de sa marge ; hors factures d'achat de stock).
+                Commission = taux × bénéfice (0 si négatif).
+              </>
+            ) : (
+              <>
+                <b>Bénéfice clôturé du mois (TTC)</b> = Σ (prix du dossier − coût d'achat des pièces) de <b>toutes</b> les réparations clôturées
+                (sortie réparé, reste 0){f.cible === "famille" ? " de cette famille" : f.cible === "categorie" ? " de cette catégorie" : ""}, tous réparateurs confondus,
+                − les dépenses imputées à la famille. Participants : les réparateurs ayant au moins une réparation clôturée ce mois (hors salaire fixe).
+                <br />Exemple avec 10 000 DT de bénéfice, taux 25 %, 3 réparateurs :{" "}
+                {f.repartitionBenefice === "chacun" ? "2 500 DT pour chacun." : "2 500 DT au total, partagés entre les 3."}
+                {" "}0 si le bénéfice est négatif.
+              </>
+            )}
+            {" "}Calculée avec « Calculer » ou à la clôture du mois.
+          </div></div></div>
         )}
         {f.typeCalcul === "pourcentage" && <Field label="Taux (%)" col="col-6"><input type="number" step="0.01" min="0" max="100" required className="form-control-modern" value={f.taux} onChange={(e) => set("taux", e.target.value)} /></Field>}
         {["fixe_unite", "forfait_intervention"].includes(f.typeCalcul) && <Field label="Montant (TND)" col="col-6"><input type="number" step="0.001" min="0" required className="form-control-modern" value={f.montantFixe} onChange={(e) => set("montantFixe", e.target.value)} /></Field>}
@@ -215,6 +324,7 @@ const Remuneration = () => {
             <input required className="form-control-modern" value={f.paliersTxt || ""} onChange={(e) => set("paliersTxt", e.target.value)} />
           </Field>
         )}
+        <ExempleCalcul f={f} />
         <Field label={f._id ? "Prise d'effet de la modification" : "Valide à partir du"} col="col-6"><input type="date" required className="form-control-modern" value={f.validFrom} onChange={(e) => set("validFrom", e.target.value)} /></Field>
         <Field label="Jusqu'au (facultatif)" col="col-6"><input type="date" className="form-control-modern" value={f.validTo || ""} onChange={(e) => set("validTo", e.target.value || null)} /></Field>
         <Field label="Priorité (départage)" col="col-6"><input type="number" className="form-control-modern" value={f.priorite} onChange={(e) => set("priorite", e.target.value)} /></Field>
@@ -311,7 +421,15 @@ const Remuneration = () => {
           {r.panne && <div className="at-muted">{r.panne}</div>}
           {r.sourceType === "BENEFICE_NET" && r.details && (
             <div className="at-muted" style={{ fontSize: 12 }} title={(r.details.reparations || []).join(", ")}>
+              {r.details.mode && r.details.mode !== "propre" && <div>Bénéfice clôturé de toute la cible :</div>}
               Marge {tnd(r.details.marge)} − dépenses {tnd(r.details.depenses)} = <b>{tnd(r.details.benefice)}</b> TTC · {r.details.nbReparations} réparation(s)
+              {r.details.mode === "chacun" && <div>Taux pour chaque réparateur ({r.details.participants} participant(s)) · ses réparations : {r.details.nbReparationsPropres}</div>}
+              {r.details.mode === "partage" && (
+                <div>
+                  Pot {tnd(r.details.pot)} partagé entre {r.details.participants} ({(CLES[r.details.cle] || "").toLowerCase()}) · sa part {r.partPourcentage} %
+                  {" "}· sa marge {tnd(r.details.margePropre)} · ses réparations : {r.details.nbReparationsPropres}
+                </div>
+              )}
             </div>
           )}
         </div>

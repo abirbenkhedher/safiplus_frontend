@@ -15,6 +15,7 @@ export const THEMES = [
   { id: "decouvrir", titre: "Découvrir l'application" },
   { id: "vendre", titre: "Vendre" },
   { id: "stock", titre: "Produits, stock & achats" },
+  { id: "remuneration", titre: "Rémunération des réparateurs" },
   { id: "pages", titre: "Les pages, une par une" },
 ];
 
@@ -28,6 +29,14 @@ export const TUTORIELS = [
   // --- Atelier ---
   { id: "vente-occasion", theme: "vendre", espace: "atelier", fichier: "atelier/vente-occasion.mp4", duree: "1:24",
     titre: "Vente occasion", resume: "Réservé, échéance, vendu, annulé : tous les statuts.", pages: ["/ventes-occasion"] },
+
+  // --- Rémunération des réparateurs (3 vidéos, dans l'ordre) ---
+  { id: "remuneration-contrats", theme: "remuneration", espace: "atelier", fichier: "atelier/remuneration-1-contrats.mp4", duree: "1:19",
+    titre: "1. La page et les contrats", resume: "Qui est payé comment : fixe, commission ou les deux.", pages: ["/remuneration"] },
+  { id: "remuneration-regles", theme: "remuneration", espace: "atelier", fichier: "atelier/remuneration-2-regles.mp4", duree: "2:50",
+    titre: "2. Les règles de commission", resume: "Laquelle choisir ? Exemples avec de vrais dossiers.", pages: ["/remuneration"] },
+  { id: "remuneration-benefice", theme: "remuneration", espace: "atelier", fichier: "atelier/remuneration-3-benefice.mp4", duree: "2:32",
+    titre: "3. Bénéfice et paiement", resume: "Le % du bénéfice, la paie, et ce que voit le réparateur.", pages: ["/remuneration", "/ma-remuneration"] },
 
   // --- Série Commerce ---
   { id: "vente-comptant", theme: "vendre", espace: "commerce", fichier: "commerce/05-vente-comptant.mp4", duree: "0:39",
