@@ -11,14 +11,14 @@ import VideoModal from "../aide/VideoModal";
 // page affichée (point de couleur s'il y en a), puis « Toutes les vidéos ».
 // ============================================================
 const AideVideo = () => {
-  const { hasModule } = useAuth();
+  const { hasModule, isAdmin } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [ouvert, setOuvert] = useState(false);
   const [lecture, setLecture] = useState(null);
   const ref = useRef(null);
 
-  const ici = tutorielsDeLaPage(tutorielsVisibles(hasModule), pathname);
+  const ici = tutorielsDeLaPage(tutorielsVisibles(hasModule, isAdmin()), pathname);
 
   useEffect(() => {
     if (!ouvert) return undefined;

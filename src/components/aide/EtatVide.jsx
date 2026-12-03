@@ -11,10 +11,10 @@ import VideoModal from "./VideoModal";
 // (rendu sous le message « Aucun … » de DataTable / Table)
 // ============================================================
 const EtatVide = ({ guide }) => {
-  const { hasModule } = useAuth();
+  const { hasModule, isAdmin } = useAuth();
   const [lecture, setLecture] = useState(null);
   if (!guide) return null;
-  const video = guide.video && tutorielsVisibles(hasModule).find((t) => t.id === guide.video)
+  const video = guide.video && tutorielsVisibles(hasModule, isAdmin()).find((t) => t.id === guide.video)
     ? TUTORIELS.find((t) => t.id === guide.video) : null;
   return (
     <div className="etat-vide-guide">

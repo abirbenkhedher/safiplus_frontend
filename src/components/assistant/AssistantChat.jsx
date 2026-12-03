@@ -72,7 +72,7 @@ const bornerBasSur = (bas) => Math.round(Math.min(Math.max(bas, MARGE), Math.max
 const lireSession = (cle) => { try { return JSON.parse(sessionStorage.getItem(cle) || "[]"); } catch { return []; } };
 
 const AssistantChat = () => {
-  const { user, espaceActif } = useAuth();
+  const { user, espaceActif, isAdmin } = useAuth();
   const { openNewReparation, show: dossierOuvert } = useReparationModal();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -252,7 +252,7 @@ const AssistantChat = () => {
                     ))}
                     {m.videos?.map((id) => {
                       const t = TUTORIELS.find((x) => x.id === id);
-                      return t ? (
+                      return t && (!t.admin || isAdmin()) ? (
                         <button key={id} type="button" className="assistant-action video" onClick={() => setVideo(t)}>
                           <FaPlayCircle /> {t.titre} <span className="assistant-duree">{t.duree}</span>
                         </button>

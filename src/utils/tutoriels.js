@@ -5,6 +5,7 @@
 // En local : VITE_VIDEOS_URL=https://safiteck.com/videos (ou un autre serveur).
 // pages : écrans où la vidéo est proposée par le bouton « Vidéos d'aide » de l'en-tête.
 // espace : 'atelier' | 'commerce' → n'apparaît qu'avec le module souscrit.
+// admin : true → réservée à l'administrateur (ex. rémunération des réparateurs).
 // ============================================================
 export const VIDEOS_URL = String(import.meta.env.VITE_VIDEOS_URL || "/videos").replace(/\/+$/, "");
 
@@ -31,12 +32,12 @@ export const TUTORIELS = [
     titre: "Vente occasion", resume: "Réservé, échéance, vendu, annulé : tous les statuts.", pages: ["/ventes-occasion"] },
 
   // --- Rémunération des réparateurs (3 vidéos, dans l'ordre) ---
-  { id: "remuneration-contrats", theme: "remuneration", espace: "atelier", fichier: "atelier/remuneration-1-contrats.mp4", duree: "1:19",
+  { id: "remuneration-contrats", theme: "remuneration", espace: "atelier", admin: true, fichier: "atelier/remuneration-1-contrats.mp4", duree: "1:19",
     titre: "1. La page et les contrats", resume: "Qui est payé comment : fixe, commission ou les deux.", pages: ["/remuneration"] },
-  { id: "remuneration-regles", theme: "remuneration", espace: "atelier", fichier: "atelier/remuneration-2-regles.mp4", duree: "2:50",
+  { id: "remuneration-regles", theme: "remuneration", espace: "atelier", admin: true, fichier: "atelier/remuneration-2-regles.mp4", duree: "2:50",
     titre: "2. Les règles de commission", resume: "Laquelle choisir ? Exemples avec de vrais dossiers.", pages: ["/remuneration"] },
-  { id: "remuneration-benefice", theme: "remuneration", espace: "atelier", fichier: "atelier/remuneration-3-benefice.mp4", duree: "2:32",
-    titre: "3. Bénéfice et paiement", resume: "Le % du bénéfice, la paie, et ce que voit le réparateur.", pages: ["/remuneration", "/ma-remuneration"] },
+  { id: "remuneration-benefice", theme: "remuneration", espace: "atelier", admin: true, fichier: "atelier/remuneration-3-benefice.mp4", duree: "2:32",
+    titre: "3. Bénéfice et paiement", resume: "Le % du bénéfice, la paie, et ce que voit le réparateur.", pages: ["/remuneration"] },
 
   // --- Série Commerce ---
   { id: "vente-comptant", theme: "vendre", espace: "commerce", fichier: "commerce/05-vente-comptant.mp4", duree: "0:39",
@@ -67,9 +68,9 @@ export const TUTORIELS = [
     titre: "Le tableau de bord Vente", resume: "Votre journée en un coup d'œil.", pages: ["/commerce"] },
 ];
 
-// Tutoriels autorisés pour cette société (module atelier / commercial souscrit)
-export const tutorielsVisibles = (hasModule) =>
-  TUTORIELS.filter((t) => !t.espace || hasModule(t.espace === "commerce" ? "commercial" : "atelier"));
+// Tutoriels autorisés : module souscrit (atelier / commercial) et, pour les vidéos « admin », administrateur seulement
+export const tutorielsVisibles = (hasModule, estAdmin = false) =>
+  TUTORIELS.filter((t) => (!t.espace || hasModule(t.espace === "commerce" ? "commercial" : "atelier")) && (!t.admin || estAdmin));
 
 // Tutoriels de la page affichée (/clients/123 → /clients)
 export const tutorielsDeLaPage = (liste, pathname) =>

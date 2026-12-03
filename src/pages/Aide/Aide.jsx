@@ -11,9 +11,9 @@ import { Page, PageHeader } from "../../components/atelier/ui";
 // (seulement celles des modules souscrits).
 // ============================================================
 const Aide = () => {
-  const { hasModule } = useAuth();
+  const { hasModule, isAdmin } = useAuth();
   const [lecture, setLecture] = useState(null);
-  const liste = tutorielsVisibles(hasModule);
+  const liste = tutorielsVisibles(hasModule, isAdmin());
 
   return (
     <Page>
