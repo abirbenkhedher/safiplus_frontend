@@ -14,7 +14,7 @@ const PRIX_COMPLET = import.meta.env.VITE_PRIX_ATELIER_COMMERCE || "79";
 const dateFr = (d) => (d ? new Date(d).toLocaleDateString("fr-FR") : "");
 
 const OFFRES = [
-  { nom: "Atelier", prix: PRIX_ATELIER, points: ["Réparations et suivi client", "Stock des pièces", "Caisse et fin de journée", "Rémunération des réparateurs"] },
+  { nom: "Atelier", prix: PRIX_ATELIER, points: ["Réparations et suivi client", "Stock des pièces", "Caisse et clôture du jour", "Rémunération des réparateurs"] },
   { nom: "Atelier + Commerce", prix: PRIX_COMPLET, conseil: true, points: ["Tout l'atelier", "Vente comptoir et tickets", "Factures, devis, retours", "Achats et fournisseurs"] },
   { nom: "Sur mesure", prix: null, points: ["Plusieurs boutiques", "Utilisateurs supplémentaires", "Accompagnement dédié"] },
 ];

@@ -199,7 +199,7 @@ const UsersCRUD = () => {
 
   // ✅ Permissions rangées PAR MODULE (celles d'un module non souscrit sont masquées)
   const CATEGORIES = {
-    gestion: { label: "Commun : clients, stock, dépenses, fin de journée", icon: "💼", color: "#3b82f6" },
+    gestion: { label: "Commun : clients, stock, dépenses, caisse", icon: "💼", color: "#3b82f6" },
     atelier: { label: "Module Atelier : réparations, rémunérations", color: "#10b981" },
     commercial: { label: "Module Ventes : comptoir, factures, règlements, caisse", color: "#8b5cf6" },
     achats: { label: "Module Achats : fournisseurs, factures d'achat", color: "#0ea5e9" },

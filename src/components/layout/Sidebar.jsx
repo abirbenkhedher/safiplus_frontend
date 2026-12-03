@@ -6,7 +6,7 @@ import {
   FaChevronLeft, FaChevronRight, FaChevronDown,
   FaExclamationTriangle, FaPlus,
   FaChartLine, FaMapMarkerAlt, FaWarehouse, FaReceipt, FaStore, FaBuilding,
-  FaTruck, FaWallet, FaLock, FaSlidersH,
+  FaTruck, FaWallet, FaSlidersH,
   FaFileInvoiceDollar, FaHandHoldingUsd, FaCashRegister,
   FaSearch, FaTimes, FaPlayCircle, FaRobot, FaMobileAlt,
 } from 'react-icons/fa';
@@ -99,7 +99,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
       title: 'Argent',
       collapsible: true,
       items: [
-        { path: '/fin-de-journee', icon: <FaLock />, label: 'Fin de journée', anyModule: ['caisse', 'clotures', 'clotures_rouvrir'] },
+        { path: '/fin-de-journee', icon: <FaCashRegister />, label: 'Caisse', anyModule: ['caisse', 'clotures', 'clotures_rouvrir'] },
         { path: '/depenses', icon: <FaReceipt />, label: 'Dépenses', module: 'depenses' },
         { path: '/remuneration', icon: <FaMoneyBillWave />, label: 'Rémunérations', anyModule: ['remuneration', 'remuneration_autrui', 'remuneration_regles', 'commissions_valider', 'paiements_reparateurs'], espace: 'atelier' },
         { path: '/ma-remuneration', icon: <FaWallet />, label: 'Ma rémunération', roles: ['REPARATEUR', 'COMMERCIAL'], espace: 'atelier' },

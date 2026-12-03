@@ -18,7 +18,7 @@ const BienDemarrer = ({ produits = 0, ventes = false, caisseFermee = false, avec
     { fait: ventes, titre: "Faites votre première vente", detail: "Touchez un produit puis « Encaisser »",
       action: <button type="button" className="at-link" onClick={onVente}>Vendre</button> },
     ...(avecCaisse ? [{ fait: caisseFermee, titre: "Fermez votre caisse le soir", detail: "Comptez les espèces : l'écart s'affiche tout seul",
-      action: <Link to="/fin-de-journee?onglet=caisse">Fin de journée</Link> }] : []),
+      action: <Link to="/fin-de-journee?onglet=caisse">Caisse</Link> }] : []),
   ];
   const faites = etapes.filter((e) => e.fait).length;
   if (masque || faites === etapes.length) return null;
