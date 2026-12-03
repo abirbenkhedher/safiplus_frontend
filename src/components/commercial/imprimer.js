@@ -8,8 +8,8 @@ import { calcLigne, montantEnLettres, remiseLabel } from "./calculs";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const m3 = (v) => Number(v || 0).toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const d = (v) => (v ? new Date(v).toLocaleDateString("fr-FR") : "");
-/** Téléphones de la boutique (1 ou 2 numéros), imprimés sans « Tél ». */
-const telsVendeur = (v) => [v?.telephone, v?.telephone2].map((x) => String(x || "").trim()).filter(Boolean).join(" / ");
+/** Téléphones de la boutique, sans « Tél » : un par ligne (le 2e sous le premier), déjà échappés. */
+const telsVendeur = (v) => [v?.telephone, v?.telephone2].map((x) => String(x || "").trim()).filter(Boolean).map(esc).join("<br/>");
 
 /** Ticket de caisse (58 / 80 mm, PC ou RawBT) : selon le réglage du poste — voir imprimanteTicket.js */
 export { imprimerTicketPoste as imprimerTicket } from "./imprimanteTicket";
@@ -78,7 +78,7 @@ ${doc.statut === "annule" ? '<div class="wm">ANNULÉ</div>' : ""}
   <div class="vendeur">
     <b>${esc(v.raisonSociale || v.boutique || "")}</b><br/>
     ${v.adresse ? `${esc(v.adresse)}<br/>` : ""}
-    ${telsVendeur(v) ? `${esc(telsVendeur(v))}<br/>` : ""}
+    ${telsVendeur(v) ? `${telsVendeur(v)}<br/>` : ""}
     ${v.email ? `${esc(v.email)}<br/>` : ""}
     ${v.matriculeFiscal ? `MF : ${esc(v.matriculeFiscal)}<br/>` : ""}
     ${v.registreCommerce ? `RC : ${esc(v.registreCommerce)}` : ""}
@@ -181,7 +181,7 @@ ${dep.statut === "brouillon" ? '<div class="wm">BROUILLON</div>' : ""}
 ${dep.statut === "annulee" ? '<div class="wm">ANNULÉE</div>' : ""}
 <div class="head">
   <div><b style="font-size:15px">${esc(v.raisonSociale || "")}</b><br/>
-    ${v.adresse ? `${esc(v.adresse)}<br/>` : ""}${telsVendeur(v) ? `${esc(telsVendeur(v))}<br/>` : ""}${v.matriculeFiscal ? `MF : ${esc(v.matriculeFiscal)}` : ""}</div>
+    ${v.adresse ? `${esc(v.adresse)}<br/>` : ""}${telsVendeur(v) ? `${telsVendeur(v)}<br/>` : ""}${v.matriculeFiscal ? `MF : ${esc(v.matriculeFiscal)}` : ""}</div>
   <div class="titre">
     <h1>FACTURE D'ACHAT</h1>
     <div>N° interne <b>${esc(dep.numero || "—")}</b></div>

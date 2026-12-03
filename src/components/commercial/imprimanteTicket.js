@@ -39,7 +39,7 @@ export const contenuTicket = (doc, { params = {}, recu = null, rendu = null } = 
   const c = doc.clientSnapshot || doc.client || {};
   return {
     nom: v.raisonSociale || v.boutique || "",
-    entete: [v.adresse, [v.telephone, v.telephone2].map((x) => String(x || "").trim()).filter(Boolean).join(" / "), v.matriculeFiscal ? `MF ${v.matriculeFiscal}` : ""].filter(Boolean),
+    entete: [v.adresse, ...[v.telephone, v.telephone2].map((x) => String(x || "").trim()), v.matriculeFiscal ? `MF ${v.matriculeFiscal}` : ""].filter(Boolean),
     numero: doc.numero || "",
     date: doc.date ? new Date(doc.date).toLocaleString("fr-FR") : "",
     client: c.nom && !/comptoir/i.test(c.nom) ? c.nom : "",
