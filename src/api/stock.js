@@ -45,3 +45,9 @@ export const getMouvements = (id) =>
 export const deleteStock = (id) => apiClient.delete(`/stock/${id}`);
 // ✅ Entrée en stock d'un produit existant : { quantite, coutUnitaireHT, motif } → CMUP recalculé
 export const entreeStock = (id, data) => apiClient.post(`/stock/${id}/entree`, data);
+
+// ============================================================
+// ✅ §2.2 Code-barres généré (EAN-13 interne 200…) et étiquettes
+// ============================================================
+export const genererCodeBarre = () => apiClient.post("/stock/code-barres/generer");
+export const completerCodesBarres = (ids) => apiClient.post("/stock/code-barres/completer", { ids });

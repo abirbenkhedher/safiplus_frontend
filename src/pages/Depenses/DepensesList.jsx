@@ -420,7 +420,7 @@ const DepensesList = () => {
       {/* ============================================ */}
       {/* DATATABLE */}
       {/* ============================================ */}
-      <DataTable
+      <DataTable tableId="depenses"
         columns={withBoutiqueColumn(columns, isAllBoutiques, boutiqueOf, "Administrative")}
         data={depenses}
         loading={loading}

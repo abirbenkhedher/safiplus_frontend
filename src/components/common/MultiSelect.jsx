@@ -114,7 +114,7 @@ const MultiSelect = ({
           gap: 6,
           padding: "0 10px",
           cursor: disabled ? "not-allowed" : "pointer",
-          background: disabled ? "var(--gray-100)" : "white",
+          background: disabled ? "var(--gray-100)" : "var(--surface)",
           overflow: "hidden",
           opacity: disabled ? 0.6 : 1,
         }}
@@ -307,7 +307,7 @@ const MultiSelect = ({
                         height: 16,
                         borderRadius: 4,
                         border: `1.5px solid ${checked ? "var(--primary)" : "var(--gray-300)"}`,
-                        background: checked ? "var(--primary)" : "white",
+                        background: checked ? "var(--primary)" : "var(--surface)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",

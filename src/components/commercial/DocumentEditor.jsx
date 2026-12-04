@@ -61,6 +61,7 @@ const versFormulaire = (doc, params) => ({
     retourStock: !!l.retourStock,
     stockSorti: !!l.stockSorti,
     origineDocument: l.origineDocument || null,
+    ligneOrigine: l.ligneOrigine || null, // transformation partielle : lien vers la ligne d'origine
   })),
 });
 
@@ -83,7 +84,7 @@ const EditeurDocument = ({ doc, params, onClose, onSaved }) => {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const optionsArticles = useMemo(() => articles.map((a) => ({
-    value: a._id, code: a.code || "", label: `${a.code ? `${a.code} — ` : ""}${articleLabel(a)} (stock ${a.quantite ?? 0})`,
+    value: a._id, code: a.code || "", reference: a.reference || "", label: `${articleLabel(a)} (stock ${a.quantite ?? 0})`,
   })), [articles]);
 
   // ✅ Clavier : focus d'un champ d'une ligne, raccourcis (Paramètres > Raccourcis clavier)
@@ -225,6 +226,7 @@ const EditeurDocument = ({ doc, params, onClose, onSaved }) => {
           remiseType: l.remiseType, remisePct: Number(l.remisePct) || 0, remiseMontant: Number(l.remiseMontant) || 0,
           tauxTVA: Number(l.tauxTVA) || 0, retourStock: l.retourStock,
           origineDocument: l.origineDocument || null,
+          ligneOrigine: l.ligneOrigine || null,
         })),
       };
       const r = f._id ? await updateDocument(f._id, body) : await createDocument(body);
@@ -320,6 +322,12 @@ const EditeurDocument = ({ doc, params, onClose, onSaved }) => {
           La date et le numéro sont attribués quand le document est créé (numérotation sans trou).
         </div>
       )}
+      {f.lignes.some((l) => l.ligneOrigine) && (
+        <div className="at-hint mb-3" style={{ fontStyle: "normal" }}>
+          Les quantités proposées sont ce qui reste à {f.type === "BL" ? "livrer" : f.type === "FACTURE" ? "facturer" : "reprendre"}.
+          Baissez-les pour une {f.type === "BL" ? "livraison" : "facturation"} partielle : le reste pourra être repris plus tard depuis le document d'origine.
+        </div>
+      )}
 
       <div className="at-card-title">Lignes</div>
       {/* ✅ Une ligne = une rangée ; Tab = champ suivant ; Entrée = ligne suivante (créée si besoin) */}
@@ -359,7 +367,7 @@ const EditeurDocument = ({ doc, params, onClose, onSaved }) => {
                       : (
                         <div data-l={i} data-c="article">
                           <SearchSelect scannable tabBoutons={-1} options={optionsArticles} value={l.stock}
-                            onChange={(v) => choisirArticle(i, v)} placeholder="Code ou nom de l'article" />
+                            onChange={(v) => choisirArticle(i, v)} placeholder="Référence, code-barres ou nom" />
                         </div>
                       ))}
                     {l.type === "reparation" && <div className="doc-type-ligne"><FaTools /> Réparation {l.code}</div>}

@@ -3,7 +3,7 @@ import {
   FaPrint, FaCheck, FaEdit, FaTrash, FaBan, FaExchangeAlt, FaUndo, FaMoneyBillWave, FaThumbsUp, FaThumbsDown, FaFileInvoice,
 } from "react-icons/fa";
 import {
-  getDocument, validerDocument, deleteDocument, annulerDocument, transformerDocument, statutDevis, modeLabel,
+  getDocument, validerDocument, deleteDocument, annulerDocument, transformerDocument, solderDocument, statutDevis, modeLabel,
   typeDocDe, MODES_REGLEMENT,
 } from "../../api/ventes";
 import { useAuth } from "../../context/AuthContext";
@@ -56,6 +56,8 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
   // ✅ Mode simple : pas de BC / BL ni de facture en brouillon proposés
   const modeComplet = !!params?.commerce?.modeComplet;
   const ouvrirNouveau = (d) => { if (d) onEdit?.(d); };
+  // Avancement ligne à ligne (devis / BC / BL repris en partie)
+  const av = doc?.avancement && !doc.avancement.complet ? doc.avancement.lignes : null;
 
   // ✅ Validation d'un brouillon : puis impression directe (plus besoin de repasser par la liste)
   const validerEtImprimer = (id, label) => run(async () => {
@@ -68,7 +70,7 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
   const factureDirecte = async () => {
     const ok = await confirmer({
       title: "Créer la facture",
-      message: `La facture est créée avec les mêmes lignes, reçoit son numéro définitif et s'imprime.${modeComplet ? "\nPour la modifier avant, utilisez « → Facture (brouillon) »." : ""}`,
+      message: `La facture est créée avec ${doc.transformePartiel ? "ce qui reste à facturer" : "les mêmes lignes"}, reçoit son numéro définitif et s'imprime.${modeComplet ? "\nPour la modifier avant, utilisez « → Facture (brouillon) »." : ""}`,
       confirmText: "Créer la facture",
     });
     if (!ok) return;
@@ -141,6 +143,13 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
           {modeComplet && <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => run(() => transformerDocument(doc._id, "FACTURE"), "Facture créée (brouillon)", ouvrirNouveau)}><FaFileInvoice /> → Facture (brouillon)</button>}
         </>
       )}
+      {/* ✅ Livré / facturé en partie : le client ne veut plus le reste */}
+      {canWrite && doc.transformePartiel && ["valide", "accepte"].includes(s) && (
+        <button type="button" className="btn-modern btn-modern-outline btn-sm" title="Le reste ne sera ni livré ni facturé ; ce qui est déjà fait ne change pas" onClick={async () => {
+          const m = await askMotif("Pourquoi abandonner le reste ? (ex. : le client n'en veut plus)");
+          if (m) run(() => solderDocument(doc._id, m), "Reste soldé : le document est clôturé");
+        }}><FaCheck /> Solder le reste</button>
+      )}
       {canWrite && ["DEVIS", "BC", "BL"].includes(doc.type) && ["valide", "accepte", "refuse"].includes(s) && (
         <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={async () => {
           const m = await askMotif("Motif d'annulation :");
@@ -149,6 +158,13 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
       )}
       {doc.type === "TICKET" && (
         <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => imprimerTicket(doc, { params })}><FaPrint /> Ticket</button>
+      )}
+      {/* ✅ §2.5 Correction tracée : les tickets redeviennent « non facturés » */}
+      {canWrite && doc.type === "FACTURE_TICKETS" && s === "valide" && (
+        <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={async () => {
+          const m = await askMotif("Motif d'annulation de la facture de tickets (les tickets redeviennent « non facturés ») :");
+          if (m) run(() => annulerDocument(doc._id, m), "Facture de tickets annulée : tickets de nouveau à facturer");
+        }}><FaBan /> Annuler la facture</button>
       )}
       {doc.type === "AVOIR" && s === "valide" && canPay && (
         <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => setRembourser(true)}><FaMoneyBillWave /> Rembourser le client</button>
@@ -204,7 +220,7 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
           <>
             <div className="mb-3">{actions}</div>
             <div className="row g-3 mb-3">
-              <div className="col-6 col-md-3"><div className="at-stat-label">Statut</div><StatutDoc statut={s} type={doc.type} /> <PaiementBadge paiement={doc.paiement} /></div>
+              <div className="col-6 col-md-3"><div className="at-stat-label">Statut</div><StatutDoc statut={s} type={doc.type} partiel={doc.transformePartiel} solde={!!doc.soldeLe} /> <PaiementBadge paiement={doc.paiement} /></div>
               <div className="col-6 col-md-3"><div className="at-stat-label">Client</div><div className="at-stat-value">{doc.clientSnapshot?.nom || doc.client?.nom}</div><div className="at-muted">{doc.client?.phone}</div></div>
               <div className="col-6 col-md-3"><div className="at-stat-label">Date</div><div className="at-stat-value">{dateFr(doc.date)}</div>
                 {doc.dateEcheance && (doc.type === "FACTURE" || doc.modePaiement === "TRAITE") && <div className="at-muted">Échéance {dateFr(doc.dateEcheance)}</div>}
@@ -214,6 +230,26 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
               <div className="col-6 col-md-3"><div className="at-stat-label">{doc.type === "AVOIR" ? "Montant" : "Net à payer"}</div><div className="at-stat-value">{tnd(doc.netAPayer)}</div></div>
             </div>
             {doc.motifAnnulation && <Alert type="warning" msg={`Annulé : ${doc.motifAnnulation}`} />}
+            {/* ✅ §2.5 Liens permanents tickets ↔ facture */}
+            {doc.type === "FACTURE_TICKETS" && (
+              <div className="at-alert at-alert-info">
+                Facture établie à partir de {doc.tickets?.length || 0} ticket(s) déjà réglé(s) lors de la vente : aucun nouvel encaissement, chiffre d'affaires ni mouvement de stock.
+                <div className="d-flex flex-wrap gap-2 mt-2">
+                  {(doc.tickets || []).map((x) => (
+                    <button key={x._id} type="button" className="at-chip" style={{ border: "none", cursor: "pointer" }} onClick={() => onOpen?.(x._id)}>
+                      {x.numero} · {dateFr(x.date)} · {tnd(x.netAPayer)}{x.clientSnapshot?.nom ? ` · ${x.clientSnapshot.nom}` : ""}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {doc.type === "TICKET" && doc.facturation?.facture && (
+              <div className="at-alert at-alert-info">
+                Ticket {doc.facturation.statut === "individuel" ? "facturé individuellement" : "facturé par regroupement"} :{" "}
+                <button type="button" className="at-link" onClick={() => onOpen?.(doc.facturation.facture._id)}>facture {doc.facturation.facture.numero}</button>
+              </div>
+            )}
+            {doc.soldeLe && <Alert type="info" msg={`Reste soldé le ${dateFr(doc.soldeLe)} : ${doc.motifSolde}`} />}
             {(doc.origines?.length > 0 || doc.factureOrigine || doc.derives?.length > 0 || doc.avoirs?.length > 0) && (
               <div className="d-flex flex-wrap gap-2 mb-3 align-items-center">
                 <span className="at-muted">Documents liés :</span>
@@ -225,9 +261,20 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
               </div>
             )}
 
-            <Table rows={doc.lignes} empty="Aucune ligne" cols={[
+            <Table choixColonnes={false} rows={doc.lignes} empty="Aucune ligne" cols={[
               { label: "Désignation", render: (l) => <>{l.designation}{l.type === "article" && l.stockSorti && doc.type !== "AVOIR" ? <span className="at-muted"> · stock sorti</span> : null}{doc.type === "AVOIR" && l.retourStock ? <span className="at-muted"> · retour stock</span> : null}</> },
               { label: "Qté", right: true, render: (l) => l.quantite },
+              // ✅ Transformation partielle : déjà livré / facturé et reste, ligne par ligne
+              ...(av ? [
+                { label: doc.type === "BL" ? "Facturé" : "Livré / facturé", right: true, render: (l) => {
+                  const a = av[l._id]; if (!a) return "—";
+                  return <>{a.fait}{a.enCours > 0 ? <span className="at-muted" title="En brouillon"> (+{a.enCours})</span> : null}</>;
+                } },
+                { label: "Reste", right: true, render: (l) => {
+                  const a = av[l._id]; if (!a) return "—";
+                  return doc.soldeLe && a.reste > 0 ? <span className="at-muted">{a.reste} (soldé)</span> : <b style={{ color: a.reste > 0 ? "#d97706" : undefined }}>{a.reste}</b>;
+                } },
+              ] : []),
               { label: `PU ${doc.prixSaisis}`, right: true, render: (l) => tnd(l.prixUnitaire) },
               { label: "Remise", right: true, render: (l) => remiseLabel(l) || "—" },
               { label: "TVA", right: true, render: (l) => `${l.tauxTVA} %` },
@@ -267,7 +314,7 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
                 {doc.reparations?.length > 0 && (
                   <div className="at-hint mb-2" style={{ fontStyle: "normal" }}>Les acomptes saisis dans les dossiers de réparation sont comptés comme réglés.</div>
                 )}
-                <Table rows={doc.reglements || []} empty="Aucun règlement enregistré sur cette facture" cols={[
+                <Table choixColonnes={false} rows={doc.reglements || []} empty="Aucun règlement enregistré sur cette facture" cols={[
                   { label: "N°", render: (r) => <b>{r.numero}</b> },
                   { label: "Date", render: (r) => dateFr(r.date) },
                   { label: "Mode", render: (r) => `${modeLabel(r.mode)}${r.reference ? ` · ${r.reference}` : ""}` },

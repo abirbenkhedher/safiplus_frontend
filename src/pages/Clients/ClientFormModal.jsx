@@ -1,3 +1,4 @@
+import { majusculeNom } from "../../utils/texte";
 import { useState, useEffect, useMemo } from "react";
 import Pourquoi from "../../components/assistant/Pourquoi";
 import {
@@ -141,7 +142,7 @@ const ClientFormModal = ({ show, onClose, onSuccess, client = null, initial = nu
 
     setFormData({
       ...formData,
-      [name]: type === "checkbox" ? checked : value,
+      [name]: type === "checkbox" ? checked : name === "nom" ? majusculeNom(value) : value,
     });
   };
 
@@ -340,7 +341,7 @@ const ClientFormModal = ({ show, onClose, onSuccess, client = null, initial = nu
                 e.currentTarget.style.color = "var(--danger)";
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.background = "white";
+                e.currentTarget.style.background = "var(--surface)";
                 e.currentTarget.style.color = "var(--gray-500)";
               }}
             >

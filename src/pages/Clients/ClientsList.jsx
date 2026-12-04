@@ -669,7 +669,7 @@ const ClientsList = () => {
       </div>
 
       {/* ==================== TABLEAU (PAGINATION SERVEUR) ==================== */}
-      <DataTable
+      <DataTable tableId="clients"
         columns={voirDettes ? columns.filter((c) => !["Réparations", "Payé", "Restant"].includes(c.name)) : columns}
         data={clients}
         loading={loading}

@@ -525,7 +525,7 @@ const CategoriesCRUD = () => {
                 e.currentTarget.style.color = 'var(--danger)';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'white';
+                e.currentTarget.style.background = 'var(--surface)';
                 e.currentTarget.style.color = 'var(--gray-500)';
               }}
             >

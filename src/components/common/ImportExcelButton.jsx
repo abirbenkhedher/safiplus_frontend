@@ -162,7 +162,7 @@ const ImportExcelButton = ({
               label={L.notCreated}
               value={preview.notCreated?.length || 0}
               color="#ef4444"
-              bg="#fee2e2"
+              bg="var(--danger-light)"
               icon={<FaBan />}
             />
             <StatCard
@@ -289,7 +289,7 @@ const ImportExcelButton = ({
               label="Non créés"
               value={report.notCreated?.length || 0}
               color="#ef4444"
-              bg="#fee2e2"
+              bg="var(--danger-light)"
               icon={<FaBan />}
             />
             <StatCard
@@ -522,7 +522,7 @@ const DataGrid = ({ items, columns, showLine = true }) => (
   <div className="table-scroll">
   <table style={{ width: "100%", fontSize: "12px", borderCollapse: "collapse" }}>
     <thead>
-      <tr style={{ background: "#f9fafb", textAlign: "left" }}>
+      <tr style={{ background: "var(--gray-50)", textAlign: "left" }}>
         {showLine && <th style={thStyle}>Ligne</th>}
         {columns.map((col) => (
           <th key={col.key} style={thStyle}>

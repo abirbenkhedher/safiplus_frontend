@@ -77,7 +77,7 @@ const RentabiliteCard = ({ reparation, users = [], onChanged }) => {
           </div>
         )}
         {data && data.lignes.length > 0 && (
-          <Table rows={data.lignes} rowKey={(r, i) => i} cols={[
+          <Table choixColonnes={false} rows={data.lignes} rowKey={(r, i) => i} cols={[
             { label: "Pièce", render: (l) => l.designation || "—" }, { key: "quantite", label: "Qté", right: true },
             { label: "Coût unitaire TTC", right: true, render: (l) => tnd(l.coutUnitaire) }, { label: "Coût TTC", right: true, render: (l) => <b>{tnd(l.coutTotal)}</b> },
             { label: "Valorisation", render: (l) => <span className={`badge-modern badge-modern-${l.sourceCout === "ESTIME" ? "warning" : "gray"}`}>{l.sourceCout === "ESTIME" ? "Estimé" : l.sourceCout}</span> },

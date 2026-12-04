@@ -1,3 +1,4 @@
+import { majusculeNom } from "../../utils/texte";
 import { useState } from 'react';
 import { Modal, Form } from 'react-bootstrap';
 import { 
@@ -24,7 +25,7 @@ const ClientQuickCreate = ({ show, onClose, onClientCreated }) => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
+    setFormData({ ...formData, [name]: name === 'nom' ? majusculeNom(value) : value });
   };
 
   const handleSubmit = async (e) => {
@@ -122,7 +123,7 @@ const ClientQuickCreate = ({ show, onClose, onClientCreated }) => {
               e.currentTarget.style.color = 'var(--danger)';
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'white';
+              e.currentTarget.style.background = 'var(--surface)';
               e.currentTarget.style.color = 'var(--gray-500)';
             }}
           >

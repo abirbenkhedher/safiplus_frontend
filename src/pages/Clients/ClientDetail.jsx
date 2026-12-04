@@ -332,7 +332,7 @@ const ClientDetail = () => {
             <div className="card-modern" style={{ 
               padding: '20px', display: 'flex', alignItems: 'center', gap: '16px',
               border: soldeTotalDu > 0 ? '1.5px solid var(--danger)' : '1px solid var(--gray-200)',
-              background: soldeTotalDu > 0 ? 'var(--danger-light)' : 'white',
+              background: soldeTotalDu > 0 ? 'var(--danger-light)' : 'var(--surface)',
             }}>
               <div style={{
                 width: '52px', height: '52px', borderRadius: '14px',
@@ -550,11 +550,11 @@ const ClientDetail = () => {
                           cursor: 'pointer',
                           borderBottom: '1px solid var(--gray-100)',
                           transition: 'background 150ms ease',
-                          background: index % 2 === 0 ? 'white' : 'var(--gray-50)',
+                          background: index % 2 === 0 ? 'var(--surface)' : 'var(--gray-50)',
                         }}
                         onClick={() => navigate(`/reparations/${rep._id}`)}
                         onMouseEnter={(e) => e.currentTarget.style.background = 'var(--primary-light)'}
-                        onMouseLeave={(e) => e.currentTarget.style.background = index % 2 === 0 ? 'white' : 'var(--gray-50)'}
+                        onMouseLeave={(e) => e.currentTarget.style.background = index % 2 === 0 ? 'var(--surface)' : 'var(--gray-50)'}
                       >
                         <td style={{ padding: '14px 20px' }}>
                           <span style={{
@@ -708,7 +708,7 @@ const ClientDetail = () => {
                     const pill = vente.type === 'BL'
                       ? PILL[vente.statut === 'transforme' ? 'facture' : 'non_facture']
                       : PILL[p?.etat];
-                    const rowBg = index % 2 === 0 ? 'white' : 'var(--gray-50)';
+                    const rowBg = index % 2 === 0 ? 'var(--surface)' : 'var(--gray-50)';
 
                     return (
                       <tr

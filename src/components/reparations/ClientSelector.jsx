@@ -1,3 +1,4 @@
+import { majusculeNom } from "../../utils/texte";
 import { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
 import {
   FaTimes,
@@ -580,7 +581,7 @@ const ClientSelector = ({ value, onChange, onClientChange }) => {
                     transition: 'background 100ms ease',
                   }}
                   onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--primary-light)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = 'white'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--surface)'; }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -656,7 +657,7 @@ const ClientSelector = ({ value, onChange, onClientChange }) => {
                     transition: 'background 100ms ease',
                   }}
                   onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--primary-light)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = 'white'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--surface)'; }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -781,7 +782,7 @@ const ClientSelector = ({ value, onChange, onClientChange }) => {
             <input
               type="text"
               value={formData.nom}
-              onChange={(e) => setFormData({ ...formData, nom: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, nom: majusculeNom(e.target.value) })}
               placeholder="Nom complet *"
               aria-label="Nom complet"
               className="form-control-modern"

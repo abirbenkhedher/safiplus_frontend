@@ -7,9 +7,9 @@ import { articleLabel, userName } from "../../utils/atelier";
 // ✅ Article : recherche par nom, ou code écrit / scanné (douchette ou caméra)
 export const ArticleSelect = ({ articles, value, onChange }) => {
   const options = useMemo(() => articles.filter((a) => a.isActive !== false).map((a) => ({
-    value: a._id, code: a.code || "", label: `${a.code ? `${a.code} — ` : ""}${articleLabel(a)} (stock ${a.quantite})`,
+    value: a._id, code: a.code || "", reference: a.reference || "", label: `${articleLabel(a)} (stock ${a.quantite})`,
   })), [articles]);
-  return <SearchSelect scannable options={options} value={value || ""} onChange={(v) => onChange(v || "")} placeholder="Article : nom, ou code écrit / scanné" />;
+  return <SearchSelect scannable options={options} value={value || ""} onChange={(v) => onChange(v || "")} placeholder="Article : référence, code-barres (écrit / scanné) ou nom" />;
 };
 
 

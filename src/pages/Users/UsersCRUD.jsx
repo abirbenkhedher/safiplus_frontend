@@ -858,7 +858,7 @@ const UsersCRUD = () => {
         </div>
       </div>
 
-      <DataTable
+      <DataTable tableId="utilisateurs"
         columns={columns}
         data={filteredUsers}
         loading={loading}
@@ -983,7 +983,7 @@ const UsersCRUD = () => {
                       padding: "14px 20px",
                       border: "none",
                       background:
-                        activeTab === tab.id ? "white" : "transparent",
+                        activeTab === tab.id ? "var(--surface)" : "transparent",
                       borderBottom:
                         activeTab === tab.id
                           ? "2px solid var(--primary)"
@@ -1562,7 +1562,7 @@ const UsersCRUD = () => {
                                         borderRadius: "10px",
                                         background: isSelected
                                           ? `${categoryConfig.color}10`
-                                          : "white",
+                                          : "var(--surface)",
                                         cursor: isDisabled
                                           ? "not-allowed"
                                           : "pointer",
@@ -1597,7 +1597,7 @@ const UsersCRUD = () => {
                                           border: `2px solid ${isSelected ? categoryConfig.color : "var(--gray-300)"}`,
                                           background: isSelected
                                             ? categoryConfig.color
-                                            : "white",
+                                            : "var(--surface)",
                                           display: "flex",
                                           alignItems: "center",
                                           justifyContent: "center",

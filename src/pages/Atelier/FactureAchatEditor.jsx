@@ -50,6 +50,7 @@ const FactureAchatEditor = ({
     focusChamp(n, "article");
   };
   const supprimerLigne = (i) => {
+    if (lignes[i]?.stockEntre) return; // ligne reçue (bon de réception) : non supprimable
     setEdit((e) => ({ ...e, lignes: e.lignes.length > 1 ? e.lignes.filter((_, j) => j !== i) : [nouvelleLigne()] }));
     focusChamp(Math.max(0, i - 1), lignes.length > 1 ? "qte" : "article");
   };
@@ -115,8 +116,21 @@ const FactureAchatEditor = ({
             <select className="form-control-modern" value={edit.modePaiement} onChange={(e) => setEdit({ ...edit, modePaiement: e.target.value })}>
               {[["ESPECES", "Espèces"], ["CHEQUE", "Chèque"], ["TRAITE", "Traite"], ["VIREMENT", "Virement"], ["CARTE", "Carte"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
+            {/* ✅ Dette fournisseur : payée plus tard (Achats › Ce que je dois) */}
+            <label className="d-flex align-items-center gap-2 mt-2" style={{ fontSize: 13, cursor: "pointer" }}>
+              <input type="checkbox" checked={!!edit.paiementDiffere} onChange={(e) => setEdit({ ...edit, paiementDiffere: e.target.checked })} />
+              À payer plus tard (crédit fournisseur)
+            </label>
           </Field>
         </div>
+        {edit.paiementDiffere && !edit.fournisseurRef && (
+          <div className="at-alert at-alert-warning mb-3">Facture à crédit : choisissez le fournisseur dans la liste pour suivre ce que vous lui devez.</div>
+        )}
+        {lignes.some((l) => l.stockEntre) && (
+          <div className="at-hint mb-3" style={{ fontStyle: "normal" }}>
+            Marchandise déjà entrée en stock par le bon de réception : les quantités reçues sont fixées, seul le prix peut changer (le coût moyen sera corrigé).
+          </div>
+        )}
 
         <div className="at-card-title">Lignes de la facture</div>
         <div className="doc-table-wrap">
@@ -162,7 +176,8 @@ const FactureAchatEditor = ({
                         : <input data-l={i} data-c="designation" className="form-control-modern" placeholder="Désignation (ligne libre)" value={l.designation} onChange={(e) => setLigne(i, "designation", e.target.value)} />}
                     </td>
                     <td className="doc-col-qte" data-titre="Qté">
-                      <input data-l={i} data-c="qte" type="number" step="0.001" min="0" className="form-control-modern" value={l.quantite} onChange={(e) => setLigne(i, "quantite", e.target.value)} />
+                      <input data-l={i} data-c="qte" type="number" step="0.001" min="0" className={`form-control-modern${l.stockEntre ? " doc-champ-gris" : ""}`} value={l.quantite}
+                        disabled={!!l.stockEntre} title={l.stockEntre ? "Quantité reçue (bon de réception)" : undefined} onChange={(e) => setLigne(i, "quantite", e.target.value)} />
                     </td>
                     <td className="doc-col-prix" data-titre="PU HT">
                       <input data-l={i} data-c="puHT" type="number" step="0.001" min="0" className="form-control-modern" value={puHT(l)} tabIndex={l.prixSaisis === "TTC" ? -1 : undefined}
@@ -187,7 +202,7 @@ const FactureAchatEditor = ({
                     </td>
                     <td className="doc-col-total" data-titre="Montant TTC">{tnd(calcLigne(l).ttc)}</td>
                     <td className="doc-col-sup">
-                      <IconBtn tabIndex={-1} title={`Supprimer la ligne${touches.supprimerLigne ? ` (${libelleTouche(touches.supprimerLigne)})` : ""}`} tone="danger" onClick={() => supprimerLigne(i)}><FaTrash /></IconBtn>
+                      {!l.stockEntre && <IconBtn tabIndex={-1} title={`Supprimer la ligne${touches.supprimerLigne ? ` (${libelleTouche(touches.supprimerLigne)})` : ""}`} tone="danger" onClick={() => supprimerLigne(i)}><FaTrash /></IconBtn>}
                     </td>
                   </tr>
                 );

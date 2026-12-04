@@ -24,7 +24,7 @@ const EntreeStockModal = ({ stock, onClose, onSaved }) => {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
 
-  const designation = [nomOf(stock.typeArticle), nomOf(stock.marque), nomOf(stock.modele)].filter(Boolean).join(" ")
+  const designation = [nomOf(stock.typeArticle), nomOf(stock.marque), nomOf(stock.modele), nomOf(stock.qualite)].filter(Boolean).join(" ")
     || stock.code || "Produit";
   const tva = Number(stock.tauxTVA ?? params?.tauxTVA ?? 19);
   const dernierHT = stock.dernierCoutAchat ?? null;

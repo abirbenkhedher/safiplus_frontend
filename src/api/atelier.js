@@ -88,3 +88,16 @@ export const deleteCommandeFournisseur = (id) => apiClient.delete(`/commandes-fo
 export const validerCommandeFournisseur = (id) => apiClient.post(`/commandes-fournisseurs/${id}/valider`);
 export const annulerCommandeFournisseur = (id, motif) => apiClient.post(`/commandes-fournisseurs/${id}/annuler`, { motif });
 export const facturerCommandeFournisseur = (id) => apiClient.post(`/commandes-fournisseurs/${id}/facturer`);
+// ✅ Achats lot B : réceptions, dette et règlements fournisseur, retours / avoirs
+export const getCommandeFournisseur = (id) => apiClient.get(`/commandes-fournisseurs/${id}`);
+export const receptionnerCommande = (id, data) => apiClient.post(`/commandes-fournisseurs/${id}/receptionner`, data, idem());
+export const annulerReception = (id, motif) => apiClient.post(`/achats/receptions/${id}/annuler`, { motif }, idem());
+export const getDettesFournisseurs = () => apiClient.get("/achats/dettes");
+export const getDetteFournisseur = (id) => apiClient.get(`/achats/dettes/${id}`);
+export const createReglementFournisseur = (data) => apiClient.post("/achats/reglements", data, idem());
+export const annulerReglementFournisseur = (id, motif) => apiClient.post(`/achats/reglements/${id}/annuler`, { motif }, idem());
+export const getSuiviFactureAchat = (id) => apiClient.get(`/achats/factures/${id}/suivi`);
+export const retourFournisseur = (id, data) => apiClient.post(`/achats/factures/${id}/retour`, data, idem());
+// ✅ §2.3 lot 3 : proposition d'achat → bons de commande par fournisseur
+export const getPropositionsAchat = (params) => apiClient.get("/achats/propositions", { params });
+export const creerCommandesProposition = (lignes) => apiClient.post("/achats/propositions/commandes", { lignes }, idem());

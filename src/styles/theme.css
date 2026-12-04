@@ -606,7 +606,42 @@ body {
 }
 
 [data-theme="dark"] ::placeholder {
-  color: #6b7280 !important;
+  color: #8b93a3 !important;
+}
+
+/* ✅ Champs bien visibles en mode sombre : bordure contrastée, curseur clair */
+[data-theme="dark"] .form-control,
+[data-theme="dark"] .form-control-modern,
+[data-theme="dark"] .form-select,
+[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+[data-theme="dark"] textarea,
+[data-theme="dark"] select {
+  border-color: #475066 !important;
+  caret-color: #f9fafb;
+}
+[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+[data-theme="dark"] textarea:focus,
+[data-theme="dark"] select:focus {
+  border-color: #5b7cfa !important;
+  color: #f9fafb !important;
+}
+[data-theme="dark"] input:disabled,
+[data-theme="dark"] textarea:disabled,
+[data-theme="dark"] select:disabled {
+  color: #9ca3af !important;
+  -webkit-text-fill-color: #9ca3af;
+}
+/* ✅ Auto-remplissage du navigateur (nom, téléphone…) : Chrome impose un fond clair → texte invisible */
+[data-theme="dark"] input:-webkit-autofill,
+[data-theme="dark"] input:-webkit-autofill:hover,
+[data-theme="dark"] input:-webkit-autofill:focus,
+[data-theme="dark"] textarea:-webkit-autofill,
+[data-theme="dark"] select:-webkit-autofill {
+  -webkit-text-fill-color: #f3f4f6 !important;
+  -webkit-box-shadow: 0 0 0 1000px #242838 inset !important;
+  box-shadow: 0 0 0 1000px #242838 inset !important;
+  caret-color: #f9fafb;
+  transition: background-color 9999s ease-out 0s;
 }
 
 /* MODALS */

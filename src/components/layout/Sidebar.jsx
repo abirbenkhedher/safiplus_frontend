@@ -80,7 +80,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
         { path: '/commerce', icon: <FaHome />, label: 'Tableau de bord', anyModule: ['rapport_commercial', 'rapports', 'ventes', 'ventes:read'], espace: 'commerce' },
         { path: '/reparations', icon: <FaTools />, label: 'Réparations', module: 'reparations', espace: 'atelier' },
         { path: '/ventes-occasion', icon: <FaMobileAlt />, label: 'Vente occasion', anyModule: ['ventes_occasion', 'reparations'], requiresModule: 'atelier', espace: 'atelier' },
-        { path: '/ventes', icon: <FaFileInvoiceDollar />, label: 'Factures & devis', anyModule: ['ventes', 'ventes:read'], espace: 'commerce', badge: 'aValider' },
+        { path: '/ventes', icon: <FaFileInvoiceDollar />, label: 'Ventes', anyModule: ['ventes', 'ventes:read'], espace: 'commerce', badge: 'aValider' },
         { path: '/reglements', icon: <FaHandHoldingUsd />, label: 'Paiements & créances', anyModule: ['reglements', 'ventes', 'ventes:read'], espace: 'commerce' },
         { path: '/clients', icon: <FaUsers />, label: 'Clients', module: 'clients' },
       ],
@@ -91,7 +91,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
       collapsible: true,
       items: [
         { path: '/stock', icon: <FaWarehouse />, label: espaceActif === 'commerce' ? 'Produits' : 'Pièces & stock', anyModule: ['stock', 'stock:read'] },
-        { path: '/achats', icon: <FaTruck />, label: 'Achats & fournisseurs', anyModule: ['achats', 'depenses', 'fournisseurs'], requiresModule: 'achats' },
+        { path: '/achats', icon: <FaTruck />, label: 'Achats', anyModule: ['achats', 'depenses', 'fournisseurs'], requiresModule: 'achats' },
       ],
     },
     {
@@ -166,7 +166,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
   const sectionsVisibles = menuSections
     .map((s) => ({ ...s, items: s.items.filter(isVisible) }))
     .filter((s) => s.items.length > 0);
-  // ✅ Espace Commerce : 3 entrées (Factures & devis, Clients, Produits), le reste dans « Plus » (replié) ; vente comptoir = bouton d'action
+  // ✅ Espace Commerce : 3 entrées (Ventes, Clients, Produits), le reste dans « Plus » (replié) ; vente comptoir = bouton d'action
   const sections = espaceActif === 'commerce' ? (() => {
     const aPart = ['aide', 'plateforme'];
     const tous = sectionsVisibles.filter((x) => !aPart.includes(x.id)).flatMap((x) => x.items);

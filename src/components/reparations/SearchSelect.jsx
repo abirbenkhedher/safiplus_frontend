@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { FaSearch, FaTimes, FaPlus } from 'react-icons/fa';
 import { ScanButton } from '../common/ScanCode';
+import { scoreRecherche, estExact } from '../../utils/recherche';
 
 /**
  * ✅ Select avec recherche optimisée
@@ -32,14 +33,16 @@ const SearchSelect = ({
   const containerRef = useRef(null);
   const inputRef = useRef(null);
 
-  // ✅ Filtrer les options
+  // ✅ Filtrer les options (§2.2) : code / référence exact en tête, puis tous les mots
+  //    dans n'importe quel ordre, sans accents ; espaces et tirets ignorés en second choix
   const filteredOptions = useMemo(() => {
     if (!search) return options;
-    const term = search.toLowerCase();
-    return options.filter(opt =>
-      String(opt[labelField]).toLowerCase().includes(term)
-    );
-  }, [options, search, labelField]);
+    return options
+      .map((opt, i) => ({ opt, i, s: scoreRecherche({ code: opt[codeField] || '', reference: opt.reference || '', texte: String(opt[labelField] ?? '') }, search) }))
+      .filter((x) => x.s > 0)
+      .sort((a, b) => b.s - a.s || a.i - b.i)
+      .map((x) => x.opt);
+  }, [options, search, labelField, codeField]);
 
   // ✅ Option sélectionnée (avec fallback "fantôme")
   const selectedOption = useMemo(() => {
@@ -81,10 +84,10 @@ const SearchSelect = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // Code-barres OU référence exacte (§2.2) : « CH-045 », « ch045 » ou le code scanné
   const codeExact = (texte) => {
-    const t = String(texte || '').trim().toLowerCase();
-    if (!t) return null;
-    return options.find((opt) => opt[codeField] && String(opt[codeField]).toLowerCase() === t) || null;
+    if (!String(texte || '').trim()) return null;
+    return options.find((opt) => estExact({ code: opt[codeField] || '', reference: opt.reference || '' }, texte)) || null;
   };
 
   // Code lu par la caméra : sélection directe si connu, sinon recherche avec ce texte
@@ -271,7 +274,7 @@ const SearchSelect = ({
                   padding: '10px 14px',
                   cursor: 'pointer',
                   fontSize: '13px',
-                  background: index === highlightedIndex ? 'var(--primary-light)' : 'white',
+                  background: index === highlightedIndex ? 'var(--primary-light)' : 'var(--surface)',
                   color: index === highlightedIndex ? 'var(--primary)' : 'var(--gray-700)',
                   borderBottom: index < filteredOptions.length - 1 ? '1px solid var(--gray-100)' : 'none',
                   transition: 'background 100ms ease',

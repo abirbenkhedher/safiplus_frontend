@@ -12,7 +12,7 @@ import { useAuth } from "../../context/AuthContext";
 const REFRESH_MS = 5 * 60 * 1000;
 
 const libelle = (s) =>
-  [s.code, ...(s.designation ? [s.designation] : [s.typeArticle?.nom, s.categorie?.nom, s.marque?.nom, s.modele?.nom])]
+  [s.code, ...(s.designation ? [s.designation] : [s.typeArticle?.nom, s.categorie?.nom, s.marque?.nom, s.modele?.nom, s.qualite?.nom])]
     .filter(Boolean)
     .join(" ") || "Pièce sans nom";
 

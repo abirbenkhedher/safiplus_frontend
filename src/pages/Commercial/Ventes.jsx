@@ -108,13 +108,13 @@ const Ventes = () => {
     cols.push({ label: "Reste", right: true, render: (r) => (r.paiement ? <span style={{ color: r.paiement.reste > 0 ? "#ef4444" : undefined }}>{tnd(r.paiement.reste)}</span> : "—") });
   }
   cols.push(
-    { label: "Statut", render: (r) => <div className="d-flex gap-1 flex-wrap"><StatutDoc statut={r.statut} type={r.type} /><PaiementBadge paiement={r.paiement} /></div> },
+    { label: "Statut", render: (r) => <div className="d-flex gap-1 flex-wrap"><StatutDoc statut={r.statut} type={r.type} partiel={r.transformePartiel} solde={!!r.soldeLe} /><PaiementBadge paiement={r.paiement} /></div> },
     { label: "", render: (r) => <div className="at-actions"><IconBtn title="Ouvrir" onClick={() => setViewId(r._id)}><FaEye /></IconBtn></div> },
   );
 
   return (
     <Page>
-      <PageHeader icon={<FaFileInvoiceDollar />} title="Factures & devis" subtitle={modeComplet ? "Devis, commandes, livraisons, factures et retours" : "Devis, factures, tickets et retours"}>
+      <PageHeader icon={<FaFileInvoiceDollar />} title="Ventes" subtitle={modeComplet ? "Devis, commandes, livraisons, factures et retours" : "Devis, factures, tickets et retours"}>
         {canWrite && (
           <>
             {hasModule("atelier") && (

@@ -172,7 +172,7 @@ const Remuneration = () => {
   };
 
   const reglesCible = (r) => {
-    if (r.article) return `Article ${[r.article.code, r.article.typeArticle?.nom, r.article.marque?.nom, r.article.modele?.nom].filter(Boolean).join(" ")}`;
+    if (r.article) return `Article ${[r.article.code, r.article.typeArticle?.nom, r.article.marque?.nom, r.article.modele?.nom, r.article.qualite?.nom].filter(Boolean).join(" ")}`;
     if (r.categorie) return `Catégorie ${r.categorie.nom}`;
     if (r.famille) return `Famille ${r.famille.nom}`;
     if (r.typeArticle) return `Type ${r.typeArticle.nom}`;

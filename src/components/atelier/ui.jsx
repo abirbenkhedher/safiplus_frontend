@@ -4,6 +4,9 @@ import "../../styles/atelier.css";
 import StatCard from "../common/StatCard";
 import Pourquoi from "../assistant/Pourquoi";
 import EtatVide from "../aide/EtatVide";
+import ChoixColonnes from "../common/ChoixColonnes";
+import { useAuth } from "../../context/AuthContext";
+import { useColonnesMasquees, idTableauAuto } from "../../utils/colonnes";
 
 // ============================================================
 // ✅ Composants partagés du module atelier (design system Safi)
@@ -131,7 +134,31 @@ export const Field = ({ label, children, col = "col-12", hint }) => (
   </div>
 );
 
-export const Table = ({ cols, rows, empty = "Aucune donnée pour cette période", emptyGuide = null, rowKey = (r, i) => r._id || i }) => (
+/**
+ * Tableau du module. ✅ Bouton « Colonnes » (réglage de l'utilisateur, gardé sur son compte) :
+ * clé d'une colonne = `id`, sinon son titre texte ; 1re colonne, colonnes sans titre et `fixe` toujours affichées.
+ * `choixColonnes={false}` pour un tableau de document (lignes de facture…).
+ */
+export const Table = ({ cols: colsBrutes, rows, empty = "Aucune donnée pour cette période", emptyGuide = null, rowKey = (r, i) => r._id || i, tableId, choixColonnes = true }) => {
+  const { user } = useAuth();
+  const toutes = colsBrutes.filter(Boolean);
+  const cleDe = (c) => c.id || (typeof c.label === "string" && c.label.trim() ? c.label.trim() : null);
+  const infos = toutes.filter(cleDe).map((c) => ({
+    cle: cleDe(c), label: typeof c.label === "string" ? c.label : cleDe(c), fixe: !!c.fixe || c === toutes[0],
+  }));
+  const idTableau = tableId || idTableauAuto(infos.map((c) => c.cle));
+  const [masquees, setMasquees] = useColonnesMasquees(idTableau, user?._id || user?.id);
+  const avecChoix = choixColonnes && infos.filter((c) => !c.fixe).length >= 3;
+  const caches = new Set(avecChoix ? masquees : []);
+  const fixes = new Set(infos.filter((c) => c.fixe).map((c) => c.cle));
+  const cols = toutes.filter((c) => { const k = cleDe(c); return !k || fixes.has(k) || !caches.has(k); });
+  return (
+  <>
+  {avecChoix && (
+    <div className="tableau-outils">
+      <ChoixColonnes colonnes={infos} masquees={masquees} onChange={setMasquees} />
+    </div>
+  )}
   <div className="card-modern at-table-wrap">
     <table className="at-table">
       <thead>
@@ -159,4 +186,6 @@ export const Table = ({ cols, rows, empty = "Aucune donnée pour cette période"
       </tbody>
     </table>
   </div>
-);
+  </>
+  );
+};

@@ -239,7 +239,7 @@ const Reglements = () => {
       )}
       {viewId && (
         <DocumentView key={viewId} id={viewId} params={params} onClose={() => { setViewId(null); reload(); }} onChanged={reload} onOpen={setViewId}
-          onEdit={() => setMsg({ type: "info", text: "Ouvrez « Factures & devis » pour modifier un brouillon." })} />
+          onEdit={() => setMsg({ type: "info", text: "Ouvrez « Ventes » pour modifier un brouillon." })} />
       )}
     </Page>
   );

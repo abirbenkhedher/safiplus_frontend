@@ -193,7 +193,7 @@ const Charts = ({ stats, chartsData }) => {
                     borderRadius: "8px",
                     cursor: "pointer",
                     background:
-                      activeTab === tab.id ? "white" : "transparent",
+                      activeTab === tab.id ? "var(--surface)" : "transparent",
                     color:
                       activeTab === tab.id
                         ? "var(--primary)"
@@ -411,7 +411,7 @@ const Charts = ({ stats, chartsData }) => {
                             "translateX(4px)";
                         }}
                         onMouseLeave={(e) => {
-                          e.currentTarget.style.background = "white";
+                          e.currentTarget.style.background = "var(--surface)";
                           e.currentTarget.style.transform = "translateX(0)";
                         }}
                       >
@@ -836,7 +836,7 @@ const Charts = ({ stats, chartsData }) => {
                             "translateX(4px)";
                         }}
                         onMouseLeave={(e) => {
-                          e.currentTarget.style.background = "white";
+                          e.currentTarget.style.background = "var(--surface)";
                           e.currentTarget.style.transform = "translateX(0)";
                         }}
                       >

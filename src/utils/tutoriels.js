@@ -59,7 +59,7 @@ export const TUTORIELS = [
   { id: "page-comptoir", theme: "pages", espace: "commerce", fichier: "pages/01-vente-comptoir.mp4", duree: "0:41",
     titre: "La page Vente comptoir", resume: "Encaisser vite, au comptoir.", pages: ["/comptoir"] },
   { id: "page-ventes", theme: "pages", espace: "commerce", fichier: "pages/02-factures-devis.mp4", duree: "0:56",
-    titre: "La page Factures & devis", resume: "Suivre, modifier et imprimer vos documents.", pages: ["/ventes"] },
+    titre: "La page Ventes (factures & devis)", resume: "Suivre, modifier et imprimer vos documents.", pages: ["/ventes"] },
   { id: "page-clients", theme: "pages", fichier: "pages/03-clients.mp4", duree: "0:35",
     titre: "La page Clients", resume: "Fiches, historique et ce que chacun vous doit.", pages: ["/clients"] },
   { id: "page-produits", theme: "pages", espace: "commerce", fichier: "pages/04-produits.mp4", duree: "0:37",

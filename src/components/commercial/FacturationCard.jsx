@@ -51,12 +51,12 @@ const FacturationCard = ({ reparation, onChanged }) => {
         {docs.length === 0 ? (
           <div className="at-muted">Aucun devis ni facture pour ce dossier.</div>
         ) : (
-          <Table rows={docs} cols={[
+          <Table choixColonnes={false} rows={docs} cols={[
             { label: "Document", render: (d) => <button type="button" className="at-link" onClick={() => ouvrir(d)}>{TYPES_DOC[d.type]?.label} {d.numero || "(brouillon)"}</button> },
             { label: "Date", render: (d) => dateFr(d.date) },
             { label: "Montant", right: true, render: (d) => tnd(d.netAPayer) },
             { label: "Reste", right: true, render: (d) => (d.paiement ? tnd(d.paiement.reste) : "—") },
-            { label: "Statut", render: (d) => <div className="d-flex gap-1 flex-wrap"><StatutDoc statut={d.statut} type={d.type} /><PaiementBadge paiement={d.paiement} /></div> },
+            { label: "Statut", render: (d) => <div className="d-flex gap-1 flex-wrap"><StatutDoc statut={d.statut} type={d.type} partiel={d.transformePartiel} solde={!!d.soldeLe} /><PaiementBadge paiement={d.paiement} /></div> },
           ]} />
         )}
       </Card>

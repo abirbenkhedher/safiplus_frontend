@@ -2,13 +2,17 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import {
   FaTimes, FaPlus, FaTag, FaBox, FaCheck, FaBan, FaSave,
 } from "react-icons/fa";
-import { createStock, updateStock } from "../../api/stock";
+import { createStock, updateStock, genererCodeBarre } from "../../api/stock";
 import { createTypeArticle } from "../../api/typeArticles";
+import { createQualite } from "../../api/qualites";
 import SearchSelect from "../../components/reparations/SearchSelect";
 import { useAuth } from "../../context/AuthContext";
 import { getParametresAtelier } from "../../api/atelier";
 import TvaInput from "../../components/common/TvaInput";
 import { CodeInput } from "../../components/common/ScanCode";
+import ReferenceInput from "../../components/stock/ReferenceInput";
+import CataloguePicker from "../../components/stock/CataloguePicker";
+import { useCatalogue } from "../../hooks/useCatalogue";
 import { versTTC, versHT } from "../../utils/tva";
 import { raccourcisDe, useRaccourcis, libelleTouche } from "../../utils/raccourcis";
 
@@ -17,8 +21,10 @@ const getDraftKey = (stockId) =>
 
 // onCreated : pièce créée par « Enregistrer et ajouter une autre » (liste à recharger, formulaire gardé ouvert)
 const StockForm = ({ stock, referentiels, onClose, onSaved, onCreated }) => {
-  const { espaceActif, isAdmin, hasPermission } = useAuth();
+  const { espaceActif, isAdmin, hasPermission, orgBoutiques = [] } = useAuth();
+  const [toutesBoutiques, setToutesBoutiques] = useState(false); // ✅ §2.4
   const isEdit = !!stock;
+  const catalogue = useCatalogue(); // ✅ §2.3
   // ✅ ADMIN ou permission « Modifier tous les champs d'un produit » : classement, TVA figée, CMP modifiables
   const peutTout = isAdmin() || hasPermission("stock_modifier_tout");
   const verrou = isEdit && !peutTout;
@@ -30,6 +36,7 @@ const StockForm = ({ stock, referentiels, onClose, onSaved, onCreated }) => {
     typeArticle: stock?.typeArticle?._id || stock?.typeArticle || "",
     marque: stock?.marque?._id || stock?.marque || "",
     modele: stock?.modele?._id || stock?.modele || "",
+    qualite: stock?.qualite?._id || stock?.qualite || "",
     quantite: stock?.quantite ?? 0,
     seuilAlerte: stock?.seuilAlerte ?? 2,
     prixIndicatif: stock?.prixIndicatif ?? 0,
@@ -41,6 +48,7 @@ const StockForm = ({ stock, referentiels, onClose, onSaved, onCreated }) => {
     // ✅ Fiche article (module atelier)
     code: stock?.code || "",
     reference: stock?.reference || "",
+    catalogue: stock?.catalogue?._id || stock?.catalogue || "", // ✅ §2.3
     cmp: stock?.cmp ?? "",
     unite: stock?.unite || "pièce",
     coutManuel: stock?.coutManuel ?? "",
@@ -208,6 +216,34 @@ const StockForm = ({ stock, referentiels, onClose, onSaved, onCreated }) => {
     // eslint-disable-next-line
   }, [form.marque]);
 
+  // ✅ Qualités du type d'article choisi (LCD : Original / OLED / TFT…)
+  const [qualites, setQualites] = useState(referentiels.qualites || []);
+  useEffect(() => { setQualites(referentiels.qualites || []); }, [referentiels.qualites]);
+  const qualitesFiltrees = useMemo(
+    () => qualites.filter((q) => String(q.typeArticle?._id || q.typeArticle) === String(form.typeArticle)),
+    [qualites, form.typeArticle]
+  );
+  useEffect(() => {
+    if (form.qualite && qualites.length && !qualitesFiltrees.some((q) => String(q._id) === String(form.qualite))) set("qualite", "");
+    // eslint-disable-next-line
+  }, [form.typeArticle, qualitesFiltrees.length]);
+  // Qualité déjà donnée : seul « Modifier tous les champs » peut la changer
+  const qualiteVerrou = isEdit && !peutTout && !!(stock?.qualite?._id || stock?.qualite);
+  const [nouvelleQualite, setNouvelleQualite] = useState(null); // null = fermé, sinon texte saisi
+  const creerQualite = async () => {
+    const nom = (nouvelleQualite || "").trim();
+    if (!nom || !form.typeArticle) return;
+    try {
+      const r = await createQualite({ nom, typeArticle: form.typeArticle });
+      const q = r.data.data;
+      setQualites((l) => (l.some((x) => String(x._id) === String(q._id)) ? l : [...l, q]));
+      set("qualite", q._id);
+      setNouvelleQualite(null);
+    } catch (err) {
+      setError(err?.response?.data?.message || "Erreur création qualité");
+    }
+  };
+
   // ============================================================
   // Création type à la volée
   // ============================================================
@@ -260,6 +296,7 @@ const StockForm = ({ stock, referentiels, onClose, onSaved, onCreated }) => {
         typeArticle: form.typeArticle,
         marque: form.marque || null,
         modele: form.modele || null,
+        ...(qualiteVerrou ? {} : { qualite: form.qualite || null }),
         quantite: Number(form.quantite),
         seuilAlerte: Number(form.seuilAlerte),
         prixIndicatif: Number(form.prixIndicatif) || 0,
@@ -268,6 +305,8 @@ const StockForm = ({ stock, referentiels, onClose, onSaved, onCreated }) => {
         observation: form.observation,
         code: form.code || null,
         reference: (form.reference || "").trim(),
+        ...(catalogue.actif ? { catalogue: form.catalogue || null } : {}),
+        ...(isEdit && toutesBoutiques ? { toutesBoutiques: true } : {}),
         ...(isEdit && peutTout && String(form.cmp) !== String(stock?.cmp ?? "") ? { cmp: form.cmp === "" ? null : Number(form.cmp) } : {}),
         unite: form.unite || "pièce",
         coutManuel: form.coutManuel === "" ? null : Number(form.coutManuel),
@@ -405,7 +444,7 @@ const StockForm = ({ stock, referentiels, onClose, onSaved, onCreated }) => {
               }
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.background = "white";
+              e.currentTarget.style.background = "var(--surface)";
               e.currentTarget.style.color = "var(--gray-500)";
             }}
           >
@@ -679,9 +718,43 @@ const StockForm = ({ stock, referentiels, onClose, onSaved, onCreated }) => {
                 />
               </div></Field>
 
+              {/* ✅ Qualité de la pièce (même principe que le modèle : dépend du type d'article) */}
+              <Field label="Qualité"><div data-c="qualite">
+                {nouvelleQualite === null ? (
+                  <SearchSelect
+                    options={qualitesFiltrees.map((q) => ({ value: q._id, label: q.nom }))}
+                    value={form.qualite}
+                    onChange={(val) => { set("qualite", val); avancer(val); }}
+                    tabBoutons={-1}
+                    placeholder={!form.typeArticle ? "Choisir un type d'article d'abord"
+                      : qualitesFiltrees.length ? "Original, OLED, Adaptable… (optionnel)" : "Aucune qualité : + pour en créer"}
+                    disabled={qualiteVerrou || !form.typeArticle}
+                    onCreate={() => setNouvelleQualite("")}
+                    createLabel="Créer une qualité pour ce type"
+                  />
+                ) : (
+                  <div style={{ display: "flex", gap: "6px" }}>
+                    <input
+                      className="form-control-modern" autoFocus value={nouvelleQualite}
+                      placeholder="Ex : OLED, Original, Adaptable…"
+                      onChange={(e) => setNouvelleQualite(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") { e.preventDefault(); creerQualite(); }
+                        else if (e.key === "Escape") setNouvelleQualite(null);
+                      }}
+                      style={{ flex: 1, minWidth: 0 }}
+                    />
+                    <button type="button" className="btn btn-success btn-sm" title="Créer cette qualité"
+                      disabled={!nouvelleQualite.trim()} onClick={creerQualite}><FaCheck size={12} /></button>
+                    <button type="button" className="btn btn-outline-danger btn-sm" title="Annuler"
+                      onClick={() => setNouvelleQualite(null)}><FaBan size={12} /></button>
+                  </div>
+                )}
+              </div></Field>
+
               {verrou && (
                 <InfoBanner>
-                  ℹ️ Catégorie / Objet / Type / Marque / Modèle ne sont modifiables qu'avec la permission
+                  ℹ️ Catégorie / Objet / Type / Marque / Modèle (et une qualité déjà donnée) ne sont modifiables qu'avec la permission
                   « Modifier tous les champs d'un produit ».
                 </InfoBanner>
               )}
@@ -787,13 +860,26 @@ const StockForm = ({ stock, referentiels, onClose, onSaved, onCreated }) => {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(150px, 100%), 1fr))", gap: "12px", marginBottom: "16px" }}>
                 <div style={{ minWidth: 0 }}>
                   <FieldLabel>Code-barres</FieldLabel>
-                  <CodeInput value={form.code} onChange={(v) => set("code", v)} placeholder="Scanner ou écrire" inputProps={{ style: inputStyle }} />
+                  <CodeInput value={form.code} onChange={(v) => set("code", v)} placeholder="Scanner ou écrire" inputProps={{ style: inputStyle }} onGenerer={async () => (await genererCodeBarre()).data.data.code} />
                 </div>
                 <div>
-                  <FieldLabel>Référence</FieldLabel>
-                  <input value={form.reference} onChange={(e) => set("reference", e.target.value)} placeholder="Ex : AFF-IP11" style={inputStyle} />
-                  <div style={hintStyle}>Fournisseur ou interne</div>
+                  <FieldLabel>Référence interne</FieldLabel>
+                  <ReferenceInput value={form.reference} onChange={(v) => set("reference", v)} typeArticle={form.typeArticle} existante={stock?.reference || ""} style={inputStyle} className="" />
+                  <div style={hintStyle}>{stock?._id ? "Unique ; vide = inchangée" : "Vide = automatique"}</div>
                 </div>
+                {catalogue.actif && (
+                  <div style={{ gridColumn: "1 / -1" }}>
+                    <FieldLabel>Catalogue</FieldLabel>
+                    <CataloguePicker noeuds={catalogue.noeuds} niveaux={catalogue.niveaux} value={form.catalogue} onChange={(v) => set("catalogue", v)} />
+                    <div style={hintStyle}>Facultatif : {catalogue.niveaux.join(" › ")}</div>
+                  </div>
+                )}
+                {isEdit && isAdmin() && orgBoutiques.length > 1 && (
+                  <label style={{ gridColumn: "1 / -1", display: "flex", gap: 8, alignItems: "center", fontSize: 13, cursor: "pointer" }}>
+                    <input type="checkbox" checked={toutesBoutiques} onChange={(e) => setToutesBoutiques(e.target.checked)} />
+                    Appliquer aussi le classement dans les autres boutiques (même référence ; le stock de chaque boutique ne change pas)
+                  </label>
+                )}
                 <div>
                   <FieldLabel>Unité</FieldLabel>
                   <input value={form.unite} onChange={(e) => set("unite", e.target.value)} style={inputStyle} />

@@ -18,6 +18,11 @@ import MultiSelect from "../../components/common/MultiSelect";
 import StockForm from "./StockForm";
 import ProduitForm from "./ProduitForm";
 import EntreeStockModal from "./EntreeStockModal";
+import EtiquettesModal from "../../components/stock/EtiquettesModal";
+import CataloguePicker from "../../components/stock/CataloguePicker";
+import { useCatalogue } from "../../hooks/useCatalogue";
+import { classerArticles } from "../../api/catalogue";
+import { FormModal } from "../../components/atelier/ui";
 import StockHistory from "./StockHistory";
 import { blockInGlobalView } from "../../utils/boutiqueStorage";
 import { informer } from "../../utils/dialog";
@@ -33,11 +38,13 @@ const DEFAULT_FILTERS = {
   typeArticle: [],
   marque: [],
   modele: [],
+  qualite: [], // ✅ qualité de la pièce (OLED, Original…)
   etat: [],
+  catalogue: "", // ✅ §2.3 nœud (et tout ce qui est en dessous) ou « aucun »
 };
 
 const StockList = () => {
-  const { user, hasPermission, isAllBoutiques, boutiqueOf, espaceActif } = useAuth();
+  const { user, hasPermission, isAllBoutiques, boutiqueOf, espaceActif, isAdmin, orgBoutiques = [] } = useAuth();
   // ✅ Usage affiché : pièces (Atelier) ou produits (Commerce) ; "" = tous
   const [usage, setUsage] = useState(espaceActif === "commerce" ? "vente" : "reparation");
   // Fiche à ouvrir : produit de vente (commerce) ou pièce de réparation (atelier)
@@ -58,6 +65,7 @@ const StockList = () => {
     objets: [],
     marques: [],
     modeles: [],
+    qualites: [],
   });
   const [loading, setLoading] = useState(true);
 
@@ -76,6 +84,9 @@ const StockList = () => {
   const [editQte, setEditQte] = useState({});
 
   const [selectedRows, setSelectedRows] = useState([]);
+  const [etiquettesPour, setEtiquettesPour] = useState(null); // ✅ §2.2 articles à étiqueter
+  const catalogue = useCatalogue(); // ✅ §2.3
+  const [classement, setClassement] = useState(null); // { noeud } : « Classer dans… » la sélection
   const [toggleCleared, setToggleCleared] = useState(false);
 
   // ============================================================
@@ -235,6 +246,7 @@ const StockList = () => {
       if (name === "marque") {
         next.modele = [];
       }
+      if (name === "typeArticle") next.qualite = [];
       return next;
     });
   };
@@ -300,6 +312,18 @@ const StockList = () => {
         .map((m) => ({ value: m._id, label: m.nom })),
     [modelesFiltres]
   );
+
+  // ✅ Qualités : celles des types filtrés (sinon toutes, préfixées par leur type)
+  const qualiteOptions = useMemo(() => {
+    const types = new Map((referentiels.typesArticle || []).map((t) => [String(t._id), t.nom]));
+    return (referentiels.qualites || [])
+      .filter((q) => filters.typeArticle.length === 0 || filters.typeArticle.includes(String(q.typeArticle)))
+      .map((q) => ({
+        value: q._id,
+        label: filters.typeArticle.length === 1 ? q.nom : `${types.get(String(q.typeArticle)) || "?"} — ${q.nom}`,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [referentiels.qualites, referentiels.typesArticle, filters.typeArticle]);
 
   const etatOptions = useMemo(
     () => [
@@ -372,6 +396,8 @@ const StockList = () => {
         cell: (row) => (
           <div>
           {row.designation && <div style={{ fontWeight: 700, fontSize: "12.5px", color: "var(--gray-800)", marginBottom: 3 }}>{row.designation}</div>}
+          {row.reference && <div style={{ fontFamily: "monospace", fontSize: "11.5px", color: "var(--gray-600)", marginBottom: 3 }} title="Référence interne">{row.reference}</div>}
+          {catalogue.actif && row.catalogue?.chemin && <div style={{ fontSize: "11px", color: "var(--gray-500)", marginBottom: 3 }} title="Catalogue">📂 {row.catalogue.chemin}</div>}
           <span
             style={{
               display: "inline-block",
@@ -424,6 +450,15 @@ const StockList = () => {
             {row.modele?.nom || "—"}
           </span>
         ),
+      },
+      {
+        name: "Qualité",
+        selector: (row) => row.qualite?.nom || "",
+        sortable: true,
+        minWidth: "100px",
+        cell: (row) => (row.qualite?.nom
+          ? <span className="badge" style={{ background: "var(--info-light, #e0f2fe)", color: "var(--info, #0369a1)", fontWeight: 600 }}>{row.qualite.nom}</span>
+          : <span style={{ color: "var(--gray-400)" }}>—</span>),
       },
       {
         // ✅ Prix TTC : vente (comptoir / factures) et réparation (indicatif), séparés
@@ -592,7 +627,7 @@ const StockList = () => {
                     : "1px solid var(--gray-300)",
                   borderRadius: "6px",
                   outline: "none",
-                  background: hasEdit ? "var(--primary-light)" : "white",
+                  background: hasEdit ? "var(--primary-light)" : "var(--surface)",
                 }}
               />
 
@@ -674,6 +709,20 @@ const StockList = () => {
               onClick={clearSelection}
             >
               <FaTimes /> Désélectionner
+            </button>
+          )}
+
+          {/* ✅ §2.3 Classement groupé dans le catalogue */}
+          {selectedRows.length > 0 && catalogue.actif && canWrite && (
+            <button className="btn-modern btn-modern-outline" onClick={() => setClassement({ noeud: "" })} title="Classer les articles sélectionnés dans le catalogue">
+              📂 Classer dans… ({selectedRows.length})
+            </button>
+          )}
+
+          {/* ✅ §2.2 Étiquettes code-barres des articles sélectionnés */}
+          {selectedRows.length > 0 && (
+            <button className="btn-modern btn-modern-outline" onClick={() => setEtiquettesPour(selectedRows)} title="Imprimer les étiquettes (code-barres, référence, prix)">
+              <FaTag /> Étiquettes ({selectedRows.length})
             </button>
           )}
 
@@ -764,7 +813,7 @@ const StockList = () => {
                   type="text"
                   name="search"
                   className="form-control-modern"
-                  placeholder="Rechercher : code (écrit ou scanné), nom, marque, modèle…"
+                  placeholder="Rechercher : référence, code-barres (écrit ou scanné), nom, marque…"
                   value={filters.search}
                   onChange={handleFilterChange}
                 />
@@ -800,6 +849,17 @@ const StockList = () => {
               placeholder="Toutes"
             />
           </div>
+
+          {catalogue.actif && (
+            <div className="filter-item">
+              <label className="form-label" style={{ fontSize: 12, marginBottom: 2 }}>📂 Catalogue</label>
+              <select className="form-control-modern" value={filters.catalogue} onChange={(e) => setFilters((prev) => ({ ...prev, catalogue: e.target.value }))}>
+                <option value="">Tout</option>
+                <option value="aucun">Non classés</option>
+                {catalogue.noeuds.map((n) => <option key={n._id} value={n._id}>{"  ".repeat(n.niveau - 1)}{n.nom}</option>)}
+              </select>
+            </div>
+          )}
 
           <div className="filter-item">
             <MultiSelect
@@ -845,6 +905,19 @@ const StockList = () => {
             />
           </div>
 
+          {qualiteOptions.length > 0 && (
+            <div className="filter-item">
+              <MultiSelect
+                label="Qualité"
+                icon={<FaTag size={10} />}
+                options={qualiteOptions}
+                value={filters.qualite}
+                onChange={(v) => handleMultiChange("qualite", v)}
+                placeholder="Toutes"
+              />
+            </div>
+          )}
+
           <div className="filter-item">
             <MultiSelect
               label="État"
@@ -876,7 +949,7 @@ const StockList = () => {
 
       {/* ✅ DATATABLE — avec icône FaHistory pour "Voir" */}
       <div style={{ width: "100%", overflow: "hidden" }}>
-        <DataTable
+        <DataTable tableId={`stock-${usage || "tous"}`}
           columns={withBoutiqueColumn(columns, isAllBoutiques, boutiqueOf)}
           data={stocks}
           loading={loading}
@@ -914,6 +987,30 @@ const StockList = () => {
       </div>
 
       {/* MODALES */}
+      {classement && (
+        <FormModal show title={`Classer ${selectedRows.length} article(s) dans le catalogue`} submitLabel="Classer" busy={false} onClose={() => setClassement(null)}
+          onSubmit={async () => {
+            try {
+              const r = await classerArticles(selectedRows.map((x) => x._id), classement.noeud || null, !!classement.toutes);
+              setClassement(null);
+              clearSelection();
+              load();
+              informer({ title: "Catalogue", message: r.data.message, variant: "success" });
+            } catch (e) { informer({ title: "Catalogue", message: e?.response?.data?.message || "Erreur", variant: "danger" }); }
+          }}>
+          <CataloguePicker noeuds={catalogue.noeuds} niveaux={catalogue.niveaux} value={classement.noeud} onChange={(v) => setClassement((c) => ({ ...c, noeud: v }))} />
+          {isAdmin() && orgBoutiques.length > 1 && (
+            <label className="d-flex align-items-center gap-2 mt-2" style={{ fontSize: 13, cursor: "pointer" }}>
+              <input type="checkbox" checked={!!classement.toutes} onChange={(e) => setClassement((c) => ({ ...c, toutes: e.target.checked }))} />
+              Aussi dans les autres boutiques (articles de même référence)
+            </label>
+          )}
+          <div className="at-hint mt-2" style={{ fontStyle: "normal" }}>Le stock, les prix et l'historique des articles ne changent pas. Leurs ventes passées comptent dans ce niveau du catalogue.</div>
+        </FormModal>
+      )}
+      {etiquettesPour && (
+        <EtiquettesModal articles={etiquettesPour} onClose={() => setEtiquettesPour(null)} onCodesGeneres={() => load()} />
+      )}
       {entreePour && (
         <EntreeStockModal
           stock={entreePour}

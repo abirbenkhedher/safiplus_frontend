@@ -1,0 +1,212 @@
+/* ============================================================
+   Filtres de liste (Périodes / Critères) + barre de recherche
+   Partagés : liste des réparations, ventes occasion.
+   ============================================================ */
+/* ==================== CARTE FILTRES ==================== */
+.filter-card { padding: 18px 20px; }
+
+.filter-section + .filter-section {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--gray-200);
+}
+
+.filter-section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--gray-500);
+  margin-bottom: 10px;
+}
+
+/* ---- Grilles responsive ---- */
+.filter-grid {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+
+.filter-grid-dates {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.filter-grid-criteria {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.filter-field .form-control-modern {
+  height: 44px;
+  width: 100%;
+}
+
+.filter-field-success .form-control-modern {
+  border-color: var(--success) !important;
+}
+
+.filter-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--gray-500);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-left: 2px;
+}
+
+.filter-field-success .filter-label {
+  color: var(--success);
+}
+
+/* ---- Actions ---- */
+.filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.filter-action-btn {
+  height: 38px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.filter-action-danger {
+  border-color: var(--danger) !important;
+  color: var(--danger) !important;
+}
+
+/* ==================== BARRE DE RECHERCHE ==================== */
+.search-bar-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.search-bar {
+  position: relative;
+  flex: 1 1 100%;
+  min-width: min(240px, 100%);
+}
+
+.search-bar-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--gray-400);
+  font-size: 14px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.search-bar-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 44px 0 44px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 13.5px;
+  color: var(--gray-800);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.search-bar-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(var(--primary-rgb), 0.1);
+}
+
+.search-bar-clear {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--gray-100);
+  border: none;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--gray-600);
+  transition: background 150ms ease;
+}
+
+.search-bar-clear:hover { background: var(--gray-200); }
+
+.search-bar-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--gray-500);
+  white-space: nowrap;
+}
+
+.search-bar-meta strong { color: var(--gray-800); }
+
+.search-bar-selected {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* ==================== RESPONSIVE ==================== */
+@media (max-width: 1200px) {
+  .filter-grid-dates,
+  .filter-grid-criteria {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .filter-grid-dates,
+  .filter-grid-criteria {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-actions { justify-content: stretch; }
+  .filter-action-btn { flex: 1 1 100%; justify-content: center; }
+
+  .search-bar-wrapper { flex-direction: column; align-items: stretch; }
+  .search-bar-meta { justify-content: flex-start; }
+}
+
+@media (max-width: 480px) {
+  .filter-grid-dates,
+  .filter-grid-criteria {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==================== TABLEAU (mêmes dimensions que la liste des réparations) ==================== */
+.liste-dense .rdt_TableHeadRow { min-height: 42px !important; }
+.liste-dense .rdt_TableRow { min-height: 52px !important; }
+.liste-dense .rdt_TableCell { padding: 8px 10px !important; font-size: 12.5px !important; }
+.liste-dense .rdt_TableCol { padding: 8px 10px !important; }
+.liste-dense .rdt_TableWrapper { width: 100% !important; overflow-x: auto !important; }
+.liste-dense .rdt_Table { width: 100% !important; }

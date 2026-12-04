@@ -8,3 +8,6 @@ export const createTypeArticle = (nom) =>
 
 export const deleteTypeArticle = (id) =>
   apiClient.delete(`/typearticles/${id}`);
+// ✅ §2.2 Préfixe des références internes (les références existantes ne changent pas)
+export const updateTypeArticle = (id, data) =>
+  apiClient.put(`/typearticles/${id}`, data);

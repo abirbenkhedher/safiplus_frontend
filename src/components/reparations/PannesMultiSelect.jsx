@@ -100,7 +100,7 @@ const PannesMultiSelect = ({
           padding: '6px 36px 6px 14px',
           border: `1.5px solid ${isOpen ? 'var(--primary)' : 'var(--gray-200)'}`,
           borderRadius: '10px',
-          background: disabled ? 'var(--gray-100)' : 'white',
+          background: disabled ? 'var(--gray-100)' : 'var(--surface)',
           cursor: disabled ? 'not-allowed' : 'pointer',
           display: 'flex',
           flexWrap: 'wrap',
@@ -346,7 +346,7 @@ const PannesMultiSelect = ({
                       display: 'flex',
                       alignItems: 'center',
                       gap: '10px',
-                      background: isChecked ? 'var(--warning-light)' : 'white',
+                      background: isChecked ? 'var(--warning-light)' : 'var(--surface)',
                       color: isChecked ? 'var(--warning)' : 'var(--gray-700)',
                       fontWeight: isChecked ? '600' : '400',
                       borderBottom: '1px solid var(--gray-100)',
@@ -359,7 +359,7 @@ const PannesMultiSelect = ({
                     }}
                     onMouseLeave={(e) => {
                       if (!isChecked) {
-                        e.currentTarget.style.background = 'white';
+                        e.currentTarget.style.background = 'var(--surface)';
                       }
                     }}
                   >
@@ -371,7 +371,7 @@ const PannesMultiSelect = ({
                         border: `2px solid ${
                           isChecked ? 'var(--warning)' : 'var(--gray-300)'
                         }`,
-                        background: isChecked ? 'var(--warning)' : 'white',
+                        background: isChecked ? 'var(--warning)' : 'var(--surface)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',

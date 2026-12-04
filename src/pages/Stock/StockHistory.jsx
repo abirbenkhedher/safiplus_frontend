@@ -51,6 +51,7 @@ const TYPE_LABELS = {
   // ✅ Module atelier
   ENTREE_ACHAT: { label: "Entrée (facture d'achat)", icon: "📥", color: "#065f46", bg: "#d1fae5" },
   ANNULATION_ACHAT: { label: "Annulation d'achat", icon: "↩️", color: "#991b1b", bg: "#fee2e2" },
+  RETOUR_FOURNISSEUR: { label: "Retour au fournisseur", icon: "↩️", color: "#991b1b", bg: "#fee2e2" },
   TRANSFERT_SORTIE: { label: "Transfert vers une autre boutique", icon: "📤", color: "#92400e", bg: "#fef3c7" },
   TRANSFERT_ENTREE: { label: "Transfert reçu", icon: "📦", color: "#065f46", bg: "#d1fae5" },
   INVENTAIRE: { label: "Inventaire (correction)", icon: "📋", color: "#0369a1", bg: "#e0f2fe" },
@@ -80,7 +81,7 @@ const StockHistory = ({ stock, onClose }) => {
   const label = stock.designation ||
     `${stock.typeArticle?.nom || ""} ${stock.marque?.nom || ""} ${
       stock.modele?.nom || ""
-    }`.trim() ||
+    } ${stock.qualite?.nom || ""}`.trim() ||
     `${stock.categorie?.nom || ""} ${stock.objet?.nom || ""}`.trim() ||
     "Ligne de stock";
 

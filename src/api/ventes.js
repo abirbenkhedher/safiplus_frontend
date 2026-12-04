@@ -21,6 +21,8 @@ export const validerDocument = (id, body = {}) => apiClient.post(`/ventes/${id}/
 export const statutDevis = (id, statut) => apiClient.post(`/ventes/${id}/statut`, { statut });
 export const annulerDocument = (id, motif) => apiClient.post(`/ventes/${id}/annuler`, { motif }, idem());
 export const transformerDocument = (id, type) => apiClient.post(`/ventes/${id}/transformer`, { type });
+// ✅ Commande partiellement livrée / facturée : le reste est abandonné
+export const solderDocument = (id, motif) => apiClient.post(`/ventes/${id}/solder`, { motif }, idem());
 // nature : "avoir" (argent seul) | "retour" (bon de retour : stock + argent)
 export const creerAvoir = (id, nature = "avoir") => apiClient.post(`/ventes/${id}/avoir`, { nature });
 // ✅ Créés ET validés en une fois
@@ -63,6 +65,25 @@ export const TYPES_DOC = {
   AVOIR: { label: "Remboursement", pluriel: "Remboursements", titre: "AVOIR" },
   TICKET: { label: "Ticket", pluriel: "Tickets comptoir", titre: "TICKET DE CAISSE" },
   RETOUR: { label: "Retour produit", pluriel: "Retours produits", titre: "BON DE RETOUR" },
+  // ✅ §2.5 Facture établie à partir de tickets déjà payés (même série FA-…)
+  FACTURE_TICKETS: { label: "Facture (tickets)", pluriel: "Factures de tickets", titre: "FACTURE" },
+};
+
+// ============================================================
+// ✅ §2.5 Transformation des tickets en factures
+// ============================================================
+export const getTicketsAFacturer = (params) => apiClient.get("/ventes/facturation-tickets", { params });
+export const apercuFacturationTickets = (body) => apiClient.post("/ventes/facturation-tickets/apercu", body);
+export const genererFacturationTickets = (body) => apiClient.post("/ventes/facturation-tickets", body, idem());
+export const getLotsFacturation = () => apiClient.get("/ventes/facturation-tickets/lots");
+export const getRapprochementTickets = (params) => apiClient.get("/ventes/facturation-tickets/rapprochement", { params });
+export const telechargerRapprochementTickets = async (params) => {
+  const r = await apiClient.get("/ventes/facturation-tickets/rapprochement", { params: { ...params, format: "xlsx" }, responseType: "blob" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(r.data);
+  a.download = `rapprochement-ventes-${params.from || ""}-${params.to || ""}.xlsx`;
+  a.click();
+  URL.revokeObjectURL(a.href);
 };
 /** Libellés d'un document (un avoir de nature « retour » = bon de retour). */
 export const typeDocDe = (doc) => (doc?.type === "AVOIR" && doc?.nature === "retour" ? TYPES_DOC.RETOUR : TYPES_DOC[doc?.type]) || { label: doc?.type || "", titre: doc?.type || "" };

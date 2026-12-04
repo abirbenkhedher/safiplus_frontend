@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react';
 import EtatVide from "../aide/EtatVide";
 import DataTableRDTC from 'react-data-table-component';
 import { FaEdit, FaTrash, FaEye, FaFileExcel, FaSearch } from 'react-icons/fa';
+import ChoixColonnes from './ChoixColonnes';
+import { useAuth } from '../../context/AuthContext';
+import { useColonnesMasquees, idTableauAuto } from '../../utils/colonnes';
 
 const customStyles = {
   table: {
@@ -101,6 +104,10 @@ const DataTable = ({
 
   // ✅ KEY FIELD (crucial pour la sélection de lignes)
   keyField = '_id',
+
+  // ✅ Choix des colonnes : identifiant du tableau (sinon page + onglet + colonnes), désactivable
+  tableId,
+  choixColonnes = true,
 }) => {
   const [search, setSearch] = useState('');
 
@@ -166,6 +173,35 @@ const DataTable = ({
     return cols;
   }, [columns, actions, onView, onEdit, onDelete, actionsWidth, viewIcon, viewTitle]);
 
+  // ✅ Choix des colonnes affichées (réglage de l'utilisateur, gardé sur son compte)
+  //    Clé d'une colonne : `id`, sinon son titre (texte). Colonne sans titre texte : toujours affichée.
+  //    Toujours affichées : la 1re colonne (identifiant), « Actions », boutons, `fixe: true`.
+  const { user } = useAuth();
+  const infosColonnes = useMemo(() => {
+    const cleDe = (c) => c.id || (typeof c.name === 'string' && c.name.trim() && !c.name.startsWith('__') ? c.name.trim() : null);
+    const estAction = (c) => c.button || c.name === 'Actions';
+    const premiere = finalColumns.find((c) => !c.omit && !estAction(c));
+    return finalColumns
+      .filter((c) => !c.omit && cleDe(c))
+      .map((c) => ({
+        cle: cleDe(c),
+        label: c.nomColonne || (typeof c.name === 'string' ? c.name : cleDe(c)),
+        fixe: !!c.fixe || estAction(c) || c === premiere,
+      }));
+  }, [finalColumns]);
+  const idTableau = tableId || idTableauAuto(infosColonnes.map((c) => c.cle));
+  const [masquees, setMasquees] = useColonnesMasquees(idTableau, user?._id || user?.id);
+  const avecChoix = choixColonnes && infosColonnes.filter((c) => !c.fixe).length >= 2;
+  const colonnesAffichees = useMemo(() => {
+    if (!avecChoix || !masquees.length) return finalColumns;
+    const caches = new Set(masquees);
+    const fixes = new Set(infosColonnes.filter((c) => c.fixe).map((c) => c.cle));
+    return finalColumns.map((c) => {
+      const k = c.id || (typeof c.name === 'string' ? c.name.trim() : null);
+      return k && caches.has(k) && !fixes.has(k) ? { ...c, omit: true } : c;
+    });
+  }, [finalColumns, masquees, infosColonnes, avecChoix]);
+
   // Pagination serveur : « Tous » = la librairie renvoie paginationTotalRows
   // → on le traduit en ALL_ROWS pour que la page demande limit=all.
   const showAllServer = paginationServer && paginationPerPage === ALL_ROWS;
@@ -198,6 +234,11 @@ const DataTable = ({
 
   return (
     <div className={`datatable-wrapper${selectableRows ? ' has-select' : ''}`}>
+      {!(searchable || exportable) && avecChoix && (
+        <div className="tableau-outils">
+          <ChoixColonnes colonnes={infosColonnes} masquees={masquees} onChange={setMasquees} />
+        </div>
+      )}
       {(searchable || exportable) && (
         <div className="datatable-header">
           {searchable && !paginationServer && (
@@ -230,17 +271,20 @@ const DataTable = ({
               )}
             </div>
           )}
-          {exportable && onExport && (
-            <button className="btn-modern btn-modern-success" onClick={onExport}>
-              <FaFileExcel /> {exportLabel}
-            </button>
-          )}
+          <div className="d-flex gap-2 align-items-center ms-auto">
+            {avecChoix && <ChoixColonnes colonnes={infosColonnes} masquees={masquees} onChange={setMasquees} />}
+            {exportable && onExport && (
+              <button className="btn-modern btn-modern-success" onClick={onExport}>
+                <FaFileExcel /> {exportLabel}
+              </button>
+            )}
+          </div>
         </div>
       )}
 
       <DataTableRDTC
         keyField={keyField}
-        columns={finalColumns}
+        columns={colonnesAffichees}
         data={filteredData}
         progressPending={loading}
         progressComponent={customLoader}

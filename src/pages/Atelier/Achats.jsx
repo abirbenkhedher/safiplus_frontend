@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { blockInGlobalView } from "../../utils/boutiqueStorage";
 import {
-  FaPlus, FaCheck, FaBan, FaEdit, FaPaperclip, FaEye, FaFileInvoice, FaHourglassHalf, FaCheckCircle, FaFilePdf, FaPrint,
+  FaPlus, FaCheck, FaBan, FaEdit, FaPaperclip, FaEye, FaFileInvoice, FaHourglassHalf, FaCheckCircle, FaFilePdf, FaPrint, FaUndo, FaMoneyBillWave,
 } from "react-icons/fa";
 import { getDepenses, createDepense, updateDepense } from "../../api/depenses";
-import { getFournisseurs, getParametresAtelier, validerDepense, annulerDepense, uploadPieceJointe, openPieceJointe } from "../../api/atelier";
+import { getFournisseurs, getParametresAtelier, validerDepense, annulerDepense, uploadPieceJointe, openPieceJointe, getSuiviFactureAchat } from "../../api/atelier";
+import DettesFournisseurs from "./DettesFournisseurs";
+import PropositionAchat from "./PropositionAchat";
+import ReglementFournisseurModal from "./ReglementFournisseurModal";
+import RetourFournisseurModal from "./RetourFournisseurModal";
 import { useAuth } from "../../context/AuthContext";
 import FactureAchatEditor from "./FactureAchatEditor";
 import { ligneAchatVide } from "./achatLignes";
@@ -77,6 +81,15 @@ const Achats = () => {
   const [paramsBoutique, setParamsBoutique] = useState(null); // raccourcis clavier
   // ✅ Onglets : factures d'achat | bons de commande fournisseur
   const [onglet, setOnglet] = useState("factures");
+  // ✅ Détail : paiement, règlements, retours / avoirs fournisseur
+  const [suivi, setSuivi] = useState(null);
+  const [retour, setRetour] = useState(false);
+  const [payer, setPayer] = useState(null);
+  const chargerSuivi = (d) => {
+    setSuivi(null);
+    if (d?.statut === "validee") getSuiviFactureAchat(d._id).then((r) => setSuivi(r.data.data)).catch(() => {});
+  };
+  useEffect(() => { chargerSuivi(view); }, [view?._id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const load = () =>
     getDepenses({ type: "ACHAT", statut: statut || undefined, dateDebut: range.from, dateFin: range.to, limit: 500 })
@@ -94,10 +107,10 @@ const Achats = () => {
   }, []);
   const nouvelleLigne = () => ({ ...LIGNE, tauxTVA: tvaDefaut });
 
-  const openNew = () => setEdit({ famille: "", fournisseurRef: "", factureNumero: "", dateDepense: isoDay(), modePaiement: "ESPECES", observation: "", remiseGlobaleType: "pct", remiseGlobaleValeur: "", lignes: [nouvelleLigne()] });
+  const openNew = () => setEdit({ famille: "", fournisseurRef: "", factureNumero: "", dateDepense: isoDay(), modePaiement: "ESPECES", paiementDiffere: false, observation: "", remiseGlobaleType: "pct", remiseGlobaleValeur: "", lignes: [nouvelleLigne()] });
   // ✅ Recherche d'article ; au choix : TVA du produit (figée) + dernier prix d'achat HT proposé
   const optionsArticles = useMemo(() => articles.map((a) => ({
-    value: a._id, code: a.code || "", label: `${a.code ? `${a.code} — ` : ""}${articleLabel(a)} (stock ${a.quantite ?? 0})`,
+    value: a._id, code: a.code || "", reference: a.reference || "", label: `${articleLabel(a)} (stock ${a.quantite ?? 0})`,
   })), [articles]);
   const choisirArticle = (i, id) => {
     const a = articles.find((x) => x._id === id);
@@ -127,7 +140,7 @@ const Achats = () => {
       const f = fournisseurs.find((x) => x._id === edit.fournisseurRef);
       const body = {
         type: "ACHAT", famille: edit.famille || null, fournisseurRef: edit.fournisseurRef || null, fournisseur: f?.nom || edit.fournisseur || "",
-        factureNumero: edit.factureNumero, dateDepense: edit.dateDepense, modePaiement: edit.modePaiement,
+        factureNumero: edit.factureNumero, dateDepense: edit.dateDepense, modePaiement: edit.modePaiement, paiementDiffere: !!edit.paiementDiffere,
         observation: edit.observation,
         remiseGlobaleType: edit.remiseGlobaleType || "pct", remiseGlobaleValeur: Number(edit.remiseGlobaleValeur) || 0,
         lignes: lignes.map((l) => ({ ...l, stock: l.stock || null })),
@@ -161,9 +174,11 @@ const Achats = () => {
       <PageHeader icon={<FaFileInvoice />} title="Achats" subtitle="Bons de commande fournisseur et factures d'achat (la validation d'une facture met à jour le stock et le coût moyen)">
         {onglet === "factures" && <button className="btn-modern btn-modern-primary" onClick={openNew}><FaPlus /> Nouvelle facture</button>}
       </PageHeader>
-      <Tabs tabs={[["factures", "Factures d'achat"], ["commandes", "Bons de commande"]]} value={onglet} onChange={setOnglet} />
+      <Tabs tabs={[["factures", "Factures d'achat"], ["commandes", "Bons de commande"], ["propositions", "Que commander ?"], ["dettes", "Ce que je dois"]]} value={onglet} onChange={setOnglet} />
       <Alert msg={msg?.text} type={msg?.type || "danger"} onClose={() => setMsg(null)} />
-      {onglet === "commandes" ? (
+      {onglet === "dettes" ? <DettesFournisseurs /> : onglet === "propositions" ? (
+        <PropositionAchat fournisseurs={fournisseurs} onCommandesCreees={(bcs) => setMsg({ type: "success", text: `${bcs.length} bon(s) de commande créé(s) en brouillon : onglet « Bons de commande » pour les vérifier et les envoyer.` })} />
+      ) : onglet === "commandes" ? (
         <CommandesFournisseur onFactureCreee={(d) => { setOnglet("factures"); setStatut("brouillon"); load(); if (d) setMsg({ type: "success", text: `Facture d'achat ${d.numero} créée en brouillon : vérifiez les quantités et prix reçus puis validez-la (entrée en stock).` }); }} />
       ) : (<>
 
@@ -195,6 +210,17 @@ const Achats = () => {
           { label: "Lignes", right: true, render: (r) => r.lignes?.length || 0 },
           { label: "Montant TTC", right: true, render: (r) => <b>{tnd(r.montant)}</b> },
           { label: "Statut", render: (r) => <StatutBadge statut={r.statut} /> },
+          // ✅ Paiement : comptant, ou à crédit avec le reste à payer
+          {
+            label: "Paiement", render: (r) => {
+              if (r.statut !== "validee") return r.paiementDiffere ? <span className="at-muted">à crédit</span> : null;
+              if (!r.paiementDiffere) return <span className="at-muted">comptant</span>;
+              const reste = r3(Number(r.montant) - Number(r.montantAvoirs || 0) - Number(r.montantRegle || 0));
+              return reste > 0
+                ? <span className="badge-modern badge-modern-danger">Reste {tnd(reste)}</span>
+                : <span className="badge-modern badge-modern-success">Payée</span>;
+            },
+          },
           {
             label: "", render: (r) => (
               <div className="at-actions">
@@ -248,6 +274,34 @@ const Achats = () => {
             <div className="mb-3">
               <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => imprimerFactureAchat(view, paramsImpression)}><FaPrint /> Imprimer / PDF</button>
             </div>
+            {suivi?.paiement && (
+              <div className="card-modern p-3 mb-3">
+                <div className="row g-3">
+                  <div className="col-6 col-md-3"><div className="at-stat-label">Paiement</div><div className="at-stat-value">{suivi.paiement.aCredit ? "À crédit" : "Comptant"}</div></div>
+                  <div className="col-6 col-md-3"><div className="at-stat-label">Dû (après avoirs)</div><div className="at-stat-value">{tnd(suivi.paiement.du)}</div></div>
+                  <div className="col-6 col-md-3"><div className="at-stat-label">Payé</div><div className="at-stat-value">{tnd(suivi.paiement.regle)}</div></div>
+                  <div className="col-6 col-md-3">
+                    <div className="at-stat-label">{suivi.paiement.reste < 0 ? "Crédit fournisseur" : "Reste à payer"}</div>
+                    <div className="at-stat-value" style={{ color: suivi.paiement.reste > 0 ? "#dc2626" : undefined }}>{tnd(Math.abs(suivi.paiement.reste))}</div>
+                  </div>
+                </div>
+                <div className="d-flex gap-2 flex-wrap mt-3">
+                  {suivi.paiement.aCredit && suivi.paiement.reste > 0 && view.fournisseurRef && (
+                    <button type="button" className="btn-modern btn-modern-primary btn-sm" onClick={() => setPayer({ fournisseur: view.fournisseurRef, montantMax: suivi.paiement.reste, facture: view })}><FaMoneyBillWave /> Payer</button>
+                  )}
+                  {suivi.paiement.du > 0 && (
+                    <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => setRetour(true)}><FaUndo /> Retour / avoir fournisseur</button>
+                  )}
+                </div>
+                {suivi.receptions?.length > 0 && <div className="at-muted mt-2">Bons de réception : {suivi.receptions.map((x) => x.numero).join(", ")}</div>}
+                {suivi.reglements?.length > 0 && (
+                  <div className="at-muted mt-1">Paiements : {suivi.reglements.map((x) => `${x.numero} ${tnd(x.montant)}${x.statut === "annule" ? " (annulé)" : ""}`).join(" · ")}</div>
+                )}
+                {suivi.avoirs?.length > 0 && (
+                  <div className="at-muted mt-1">Retours / avoirs : {suivi.avoirs.map((x) => `${x.numero} ${tnd(x.montant)} (${x.motif})`).join(" · ")}</div>
+                )}
+              </div>
+            )}
             {view.modeStockApplique && <div className="at-muted mb-2">Mode de stock appliqué à la validation : <b>{view.modeStockApplique}</b></div>}
             {view.motifAnnulation && <Alert type="warning" msg={`Annulée : ${view.motifAnnulation}`} />}
             <Table rows={view.lignes} cols={[
@@ -284,6 +338,14 @@ const Achats = () => {
           </>
         )}
       </FormModal>
+      {retour && view && (
+        <RetourFournisseurModal facture={view} retournable={suivi?.retournable || {}} onClose={() => setRetour(false)}
+          onSaved={(r) => { setRetour(false); setMsg({ type: "success", text: r.message }); load(); chargerSuivi(view); }} />
+      )}
+      {payer && (
+        <ReglementFournisseurModal {...payer} onClose={() => setPayer(null)}
+          onSaved={(r) => { setPayer(null); setMsg({ type: "success", text: `${r.numero} enregistré` }); load(); chargerSuivi(view); }} />
+      )}
     </Page>
   );
 };

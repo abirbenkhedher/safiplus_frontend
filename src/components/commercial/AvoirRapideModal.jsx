@@ -14,7 +14,7 @@ import { imprimerDocument } from "./imprimer";
 const r3 = (v) => Math.round((Number(v) || 0) * 1000) / 1000;
 
 const AvoirRapideModal = ({ doc, params, tout = false, onClose, onDone }) => {
-  const comptoir = !!doc.client?.comptoir || doc.clientSnapshot?.nom === "Client comptoir";
+  const comptoir = !!doc.client?.comptoir || doc.clientSnapshot?.nom?.toLowerCase() === "client comptoir";
   const avecStock = doc.lignes.some((l) => l.type === "article" && l.stockSorti);
   const [nature, setNature] = useState(tout || !avecStock ? "avoir" : "retour");
   const [qtes, setQtes] = useState(() => doc.lignes.map((l) => (tout ? l.quantite : 0)));

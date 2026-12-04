@@ -165,7 +165,7 @@ const applyFocus = (e, focused) => {
   if (focused) {
     e.target.style.borderColor = "var(--primary)";
     e.target.style.boxShadow = "0 0 0 4px rgba(var(--primary-rgb), 0.12)";
-    e.target.style.background = "white";
+    e.target.style.background = "var(--surface)";
   } else {
     e.target.style.borderColor = "var(--gray-300)";
     e.target.style.boxShadow = "0 1px 2px rgba(15,23,42,0.04)";
@@ -311,8 +311,9 @@ const ReparationModal = ({
 
   const stocksFiltres = useMemo(() => {
     if (!canChooseArticle) return [];
+    // ✅ Les articles à 0 sont gardés : une qualité épuisée reste visible (grisée)
     return stocksDispo.filter((s) => {
-      if (s.quantite <= 0) return false;
+      if (s.isActive === false) return false;
 
       if (formData.categorie) {
         const catId = typeof s.categorie === "object" && s.categorie !== null ? s.categorie._id : s.categorie;
@@ -335,31 +336,58 @@ const ReparationModal = ({
     });
   }, [stocksDispo, formData.categorie, formData.objet, formData.marque, formData.modele, canChooseArticle]);
 
+  /** Quantité encore disponible d'un article (stock − pièces déjà ajoutées dans ce formulaire). */
+  const dispoDe = useCallback((s) => {
+    const pendingQty = pendingPieces
+      .filter((p) => String(p.stock) === String(s._id))
+      .reduce((sum, p) => sum + (p.quantite || 0), 0);
+    return Math.max(0, (s.quantite || 0) - pendingQty);
+  }, [pendingPieces]);
+
+  // Types d'article ayant au moins une pièce disponible (toutes qualités confondues)
   const typeArticleOptions = useMemo(() => {
     const map = new Map();
     stocksFiltres.forEach((s) => {
       const ta = s.typeArticle;
-      if (ta?._id && !map.has(ta._id)) {
-        const pendingQty = pendingPieces
-          .filter((p) => String(p.stock) === String(s._id))
-          .reduce((sum, p) => sum + (p.quantite || 0), 0);
-        const disponible = Math.max(0, (s.quantite || 0) - pendingQty);
-
-        if (disponible > 0) {
-          map.set(ta._id, {
-            value: ta._id,
-            label: ta.nom,
-          });
-        }
-      }
+      if (!ta?._id) return;
+      const cur = map.get(ta._id) || { value: ta._id, nom: ta.nom, dispo: 0 };
+      cur.dispo += dispoDe(s);
+      map.set(ta._id, cur);
     });
-    return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label));
-  }, [stocksFiltres, pendingPieces]);
+    return Array.from(map.values())
+      .filter((t) => t.dispo > 0)
+      .map((t) => ({ value: t.value, label: t.nom }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [stocksFiltres, dispoDe]);
+
+  // ✅ Qualité : les articles du type choisi (une ligne = une qualité, ou un modèle si aucun modèle choisi)
+  const [selectedStockId, setSelectedStockId] = useState("");
+  useEffect(() => { setSelectedStockId(""); }, [selectedTypeArticle, formData.modele, formData.marque]);
+  const lignesDuType = useMemo(() => {
+    if (!selectedTypeArticle) return [];
+    return stocksFiltres
+      .filter((s) => String(s.typeArticle?._id) === String(selectedTypeArticle))
+      .map((s) => ({ stock: s, dispo: dispoDe(s) }))
+      .sort((a, b) => (b.dispo > 0) - (a.dispo > 0)
+        || (a.stock.qualite?.ordre ?? 999) - (b.stock.qualite?.ordre ?? 999)
+        || (a.stock.qualite?.nom || "").localeCompare(b.stock.qualite?.nom || ""));
+  }, [stocksFiltres, selectedTypeArticle, dispoDe]);
+  /** Libellé d'une ligne : qualité (+ modèle si aucun modèle n'est choisi sur la réparation). */
+  const libelleLigne = (s) => [
+    s.qualite?.nom || (lignesDuType.some((l) => l.stock.qualite) ? "Sans qualité" : ""),
+    !formData.modele && s.modele?.nom ? s.modele.nom : "",
+    s.designation || "",
+  ].filter(Boolean).join(" · ") || "Standard";
+  // Choix à faire dès qu'il y a plusieurs articles ou des qualités
+  const choixQualite = lignesDuType.length > 1 || lignesDuType.some((l) => l.stock.qualite);
 
   const matchedStock = useMemo(() => {
     if (!selectedTypeArticle) return null;
-    return stocksFiltres.find((s) => String(s.typeArticle?._id) === String(selectedTypeArticle));
-  }, [stocksFiltres, selectedTypeArticle]);
+    if (selectedStockId) return lignesDuType.find((l) => String(l.stock._id) === String(selectedStockId))?.stock || null;
+    // Une seule pièce disponible pour ce type : choisie automatiquement
+    const dispos = lignesDuType.filter((l) => l.dispo > 0);
+    return dispos.length === 1 ? dispos[0].stock : null;
+  }, [lignesDuType, selectedTypeArticle, selectedStockId]);
 
   const matchedStockDisponible = useMemo(() => {
     if (!matchedStock) return 0;
@@ -381,7 +409,7 @@ const ReparationModal = ({
 
     if (!canChooseArticle) return setError("Remplissez d'abord Catégorie, Objet et Marque");
     if (!selectedTypeArticle) return setError("Sélectionnez un type d'article");
-    if (!matchedStock) return setError("Aucune pièce en stock correspondante");
+    if (!matchedStock) return setError(choixQualite ? "Choisissez la qualité de la pièce" : "Aucune pièce en stock correspondante");
     if (matchedStockDisponible < 1) {
       return setError(`Stock insuffisant (${matchedStockDisponible} dispo)`);
     }
@@ -397,6 +425,7 @@ const ReparationModal = ({
           typeArticle: matchedStock.typeArticle?.nom || "",
           marque: matchedStock.marque?.nom || "",
           modele: matchedStock.modele?.nom || "",
+          qualite: matchedStock.qualite?.nom || "",
         },
         quantite: 1,
         _isNew: true,
@@ -404,6 +433,7 @@ const ReparationModal = ({
       },
     ]);
     setSelectedTypeArticle("");
+    setSelectedStockId("");
   };
 
   const handleRemovePiece = (piece, index) => {
@@ -1003,7 +1033,7 @@ const ReparationModal = ({
                 }
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.background = "white";
+                e.currentTarget.style.background = "var(--surface)";
                 e.currentTarget.style.color = "var(--gray-500)";
               }}
             >
@@ -1240,8 +1270,9 @@ const ReparationModal = ({
                     </div>
                   )}
 
-                  <div style={{ display: "flex", gap: "8px", alignItems: "stretch" }}>
-                    <div style={{ flex: 1 }}>
+                  {/* ✅ Pièce + Qualité sur la même ligne (comme Marque / Modèle) */}
+                  <div className="row g-2">
+                  <div className="col-12 col-sm-6">
                       <SearchSelect
                         options={typeArticleOptions}
                         value={selectedTypeArticle}
@@ -1254,6 +1285,22 @@ const ReparationModal = ({
                             : "Choisir un type d'article..."
                         }
                         disabled={!canChooseArticle || typeArticleOptions.length === 0}
+                      />
+                  </div>
+                  <div className="col-12 col-sm-6" style={{ display: "flex", gap: "8px", alignItems: "stretch" }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <SearchSelect
+                        options={lignesDuType.map(({ stock: s, dispo }) => {
+                          const prix = Number(s.prixIndicatif) || 0;
+                          return {
+                            value: s._id,
+                            label: `${libelleLigne(s)} — ${dispo > 0 ? `${dispo} dispo` : "épuisé"}${prix > 0 ? ` · ${prix} DT` : ""}`,
+                          };
+                        })}
+                        value={matchedStock?._id || ""}
+                        onChange={(val) => setSelectedStockId(val || "")}
+                        placeholder={!selectedTypeArticle ? "Qualité" : choixQualite ? "Choisir la qualité *" : "Qualité standard"}
+                        disabled={!selectedTypeArticle || !choixQualite}
                       />
                     </div>
                     <button
@@ -1288,6 +1335,7 @@ const ReparationModal = ({
                     >
                       <FaCheck size={13} />
                     </button>
+                  </div>
                   </div>
 
                   {/* Bloc stock disponible */}
@@ -1351,7 +1399,9 @@ const ReparationModal = ({
                         const isConsomme = !p.statut || p.statut === "consomme";
                         const label = p.snapshot
                           ? `${p.snapshot.typeArticle || ""} ${p.snapshot.marque || ""} ${p.snapshot.modele || ""}`.trim()
-                          : `${p.stock?.typeArticle?.nom || p.typeArticle?.nom || "Pièce"} ${p.stock?.marque?.nom || ""} ${p.stock?.modele?.nom || ""}`.trim();
+                            + (p.snapshot.qualite ? ` — ${p.snapshot.qualite}` : "")
+                          : `${p.stock?.typeArticle?.nom || p.typeArticle?.nom || "Pièce"} ${p.stock?.marque?.nom || ""} ${p.stock?.modele?.nom || ""}`.trim()
+                            + (p.stock?.qualite?.nom ? ` — ${p.stock.qualite.nom}` : "");
 
                         return (
                           <div

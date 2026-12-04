@@ -90,6 +90,7 @@ ${doc.statut === "annule" ? '<div class="wm">ANNULÉ</div>' : ""}
     ${doc.type === "DEVIS" && doc.dateValidite ? `<div>Valable jusqu'au : ${d(doc.dateValidite)}</div>` : ""}
     ${doc.type === "FACTURE" && doc.dateEcheance ? `<div>Échéance : ${d(doc.dateEcheance)}</div>` : ""}
     ${doc.factureOrigine?.numero ? `<div>Sur facture : ${esc(doc.factureOrigine.numero)}</div>` : ""}
+    ${doc.type === "FACTURE_TICKETS" && doc.periodeVente?.du ? `<div>Ventes du ${d(doc.periodeVente.du)}${d(doc.periodeVente.au) !== d(doc.periodeVente.du) ? ` au ${d(doc.periodeVente.au)}` : ""}</div>` : ""}
   </div>
 </div>
 <div class="box client">
@@ -113,7 +114,8 @@ ${doc.statut === "annule" ? '<div class="wm">ANNULÉ</div>' : ""}
     <tr class="net"><td>${doc.type === "AVOIR" ? "Total avoir TTC" : "Net à payer TTC"}</td><td class="r">${m3(doc.netAPayer)} TND</td></tr>
   </table>
 </div>
-<div class="lettres">Arrêté${doc.type === "FACTURE" ? "e la présente facture" : doc.type === "AVOIR" ? (doc.nature === "retour" ? " le présent bon de retour" : " le présent avoir") : doc.type === "DEVIS" ? " le présent devis" : doc.type === "TICKET" ? " le présent ticket" : " le présent bon"} à la somme de : <b>${esc(montantEnLettres(doc.netAPayer))}</b>.</div>
+${doc.type === "FACTURE_TICKETS" ? `<div class="pay">Tickets repris : ${esc((doc.tickets || []).map((x) => x.numero || "").filter(Boolean).join(", "))} — montant déjà réglé lors de la vente.</div>` : ""}
+<div class="lettres">Arrêté${["FACTURE", "FACTURE_TICKETS"].includes(doc.type) ? "e la présente facture" : doc.type === "AVOIR" ? (doc.nature === "retour" ? " le présent bon de retour" : " le présent avoir") : doc.type === "DEVIS" ? " le présent devis" : doc.type === "TICKET" ? " le présent ticket" : " le présent bon"} à la somme de : <b>${esc(montantEnLettres(doc.netAPayer))}</b>.</div>
 ${regl}
 ${doc.modePaiement ? `<div class="pay">Mode de paiement : <b>${esc(modeLabel(doc.modePaiement))}</b>${doc.modePaiement === "TRAITE" && doc.dateEcheance ? ` — échéance ${d(doc.dateEcheance)}` : ""}</div>` : ""}
 ${doc.conditionsPaiement ? `<div class="pay">Conditions : ${esc(doc.conditionsPaiement)}</div>` : ""}

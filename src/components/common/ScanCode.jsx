@@ -158,8 +158,10 @@ export const ScanButton = ({ onScan, disabled, title = "Scanner avec la caméra"
 /**
  * Champ « code / code-barres » : on écrit, on scanne à la douchette, ou à la caméra.
  */
-export const CodeInput = ({ value, onChange, placeholder = "Écrire ou scanner le code", upper = true, inputProps = {}, disabled }) => {
+/** `onGenerer` (facultatif) : bouton « Générer » quand le champ est vide (code-barres interne, §2.2). */
+export const CodeInput = ({ value, onChange, placeholder = "Écrire ou scanner le code", upper = true, inputProps = {}, disabled, onGenerer }) => {
   const norm = (v) => (upper ? String(v).toUpperCase() : String(v));
+  const [genere, setGenere] = useState(false);
   return (
     <div className="scan-group">
       <input className="form-control-modern" value={value} disabled={disabled} placeholder={placeholder}
@@ -168,6 +170,12 @@ export const CodeInput = ({ value, onChange, placeholder = "Écrire ou scanner l
         onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
         {...inputProps} />
       <ScanButton disabled={disabled} onScan={(c) => onChange(norm(c))} />
+      {onGenerer && !value && (
+        <button type="button" className="btn-modern btn-modern-outline btn-sm" disabled={disabled || genere} title="Créer un code-barres interne (EAN-13, unique dans la société)"
+          onClick={async () => { setGenere(true); try { const c = await onGenerer(); if (c) onChange(c); } finally { setGenere(false); } }}>
+          Générer
+        </button>
+      )}
     </div>
   );
 };

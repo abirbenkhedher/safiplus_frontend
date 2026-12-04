@@ -326,6 +326,16 @@ const ParametresAtelier = () => {
                     checked={form.commerce?.caisseObligatoire} disabled={!canEdit}
                     onChange={(v) => set("commerce", { ...(form.commerce || {}), caisseObligatoire: v })} />
                 </div>
+                {/* ✅ §2.5 Règles de facturation des tickets (à faire valider par le comptable) */}
+                <div className="col-12">
+                  <Toggle id="ft-passager" label="Facturation des tickets : regroupement sous « Client passager » autorisé (jamais à la place d'un client identifié par son matricule fiscal)"
+                    checked={form.commerce?.facturationTickets?.passagerAutorise !== false} disabled={!canEdit}
+                    onChange={(v) => set("commerce", { ...(form.commerce || {}), facturationTickets: { ...(form.commerce?.facturationTickets || {}), passagerAutorise: v } })} />
+                </div>
+                <Field label="Facturation des tickets : âge maximum d'un ticket (jours, 0 = sans limite)" col="col-12 col-md-6">
+                  <input type="number" min="0" step="1" className="form-control-modern" value={form.commerce?.facturationTickets?.delaiMaxJours ?? 0} disabled={!canEdit}
+                    onChange={(e) => set("commerce", { ...(form.commerce || {}), facturationTickets: { ...(form.commerce?.facturationTickets || {}), delaiMaxJours: Number(e.target.value) || 0 } })} />
+                </Field>
                 {[
                   ["timbreFiscal", "Timbre fiscal (TND, factures)", "0.001"],
                   ["validiteDevisJours", "Validité des devis (jours)", "1"],

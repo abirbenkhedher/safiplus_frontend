@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { FaPlus, FaChevronDown, FaChevronRight } from "react-icons/fa";
-import { createStock, updateStock } from "../../api/stock";
+import { createStock, updateStock, genererCodeBarre } from "../../api/stock";
 import { createTypeArticle } from "../../api/typeArticles";
 import { getParametresAtelier } from "../../api/atelier";
 import { FormModal, Field, Alert } from "../../components/atelier/ui";
 import { tnd, errMsg, nomArticle } from "../../utils/atelier";
 import TvaInput from "../../components/common/TvaInput";
 import { CodeInput } from "../../components/common/ScanCode";
+import ReferenceInput from "../../components/stock/ReferenceInput";
+import CataloguePicker from "../../components/stock/CataloguePicker";
+import { useCatalogue } from "../../hooks/useCatalogue";
 import { versTTC, versHT } from "../../utils/tva";
 import { useAuth } from "../../context/AuthContext";
+import { confirmer, informer } from "../../utils/dialog";
 
 // ============================================================
 // ✅ Fiche « produit de vente » (espace Commerce) — formulaire SIMPLE
@@ -25,7 +29,8 @@ const idOf = (x) => (x && typeof x === "object" ? x._id : x) || "";
 const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }) => {
   const isEdit = !!stock;
   // ✅ ADMIN ou permission « Modifier tous les champs d'un produit » : rien n'est grisé
-  const { isAdmin, hasPermission } = useAuth();
+  const { isAdmin, hasPermission, orgBoutiques = [] } = useAuth();
+  const [toutesBoutiques, setToutesBoutiques] = useState(false); // ✅ §2.4
   const peutTout = isAdmin() || hasPermission("stock_modifier_tout");
   const verrou = isEdit && !peutTout; // classement, quantité, CMP
   const [params, setParams] = useState(null);
@@ -35,6 +40,7 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
   const [err, setErr] = useState(null);
   const categorieInit = referentiels.categories.find((c) => c._id === idOf(stock?.categorie));
   const [options, setOptions] = useState(false);
+  const catalogue = useCatalogue(); // ✅ §2.3 (champ masqué si désactivé)
   const [f, setF] = useState({
     // Ancien produit sans désignation : on part de son nom actuel (Type + Marque + Modèle)
     designation: stock ? nomArticle(stock) : "",
@@ -46,6 +52,7 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
     modele: idOf(stock?.modele),
     code: stock?.code || String(codeInitial || "").toUpperCase(),
     reference: stock?.reference || "",
+    catalogue: idOf(stock?.catalogue), // ✅ §2.3
     quantiteFiche: stock?.quantite ?? 0,
     cmp: stock?.cmp ?? "",
     unite: stock?.unite || "pièce",
@@ -130,6 +137,7 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
       const prixVente = params?.prixTTC === false ? Number(f.puHT) : Number(f.puTTC);
       const commun = {
         designation: f.designation.trim(),
+        ...(catalogue.actif ? { catalogue: f.catalogue || null } : {}),
         code: f.code || null, reference: f.reference.trim(), unite: f.unite || "pièce", usage: f.usage, commissionActive: false,
         ...(tvaFigee ? {} : { tauxTVA: f.tauxTVA === "" ? null : Number(f.tauxTVA) }),
         prixVente,
@@ -138,24 +146,35 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
         seuilAlerte: Number(f.seuilAlerte) || 0, observation: f.observation,
       };
       let r;
-      if (isEdit) {
-        const complet = peutTout ? {
-          // Classement (catégorie vide = inchangée), quantité (mouvement d'ajustement), CMP (historisé)
-          ...(f.categorie ? { categorie: f.categorie } : {}),
-          typeArticle: f.typeArticle, objet: f.objet || null, marque: f.marque || null, modele: f.modele || null,
-          ...(Number(f.quantiteFiche) !== Number(stock.quantite) ? { quantite: Number(f.quantiteFiche) || 0, motif: "Correction depuis la fiche produit" } : {}),
-          ...(String(f.cmp) !== String(stock.cmp ?? "") ? { cmp: f.cmp === "" ? null : Number(f.cmp) } : {}),
-        } : {};
-        r = await updateStock(stock._id, { ...commun, ...complet });
-      } else {
-        r = await createStock({
-          ...commun,
-          // Catégorie facultative : « Produits » par défaut (côté serveur)
+      // ✅ §2.2 Nom très proche d'un article existant : on demande avant de créer un doublon
+      const envoyer = async (extra) => {
+        try { return await envoyerUneFois(extra); } catch (e) {
+          if (e?.response?.data?.code !== "DESIGNATION_PROCHE") throw e;
+          const ok = await confirmer({ title: "Article déjà existant ?", message: e.response.data.message, confirmText: "Oui, c'est un autre produit", cancelText: "Non, annuler" });
+          if (!ok) return null;
+          return envoyerUneFois({ confirmerDoublon: true });
+        }
+      };
+      const envoyerUneFois = async (extra = {}) => {
+        if (isEdit) {
+          const complet = peutTout ? {
+            ...(f.categorie ? { categorie: f.categorie } : {}),
+            typeArticle: f.typeArticle, objet: f.objet || null, marque: f.marque || null, modele: f.modele || null,
+            ...(Number(f.quantiteFiche) !== Number(stock.quantite) ? { quantite: Number(f.quantiteFiche) || 0, motif: "Correction depuis la fiche produit" } : {}),
+            ...(String(f.cmp) !== String(stock.cmp ?? "") ? { cmp: f.cmp === "" ? null : Number(f.cmp) } : {}),
+          } : {};
+          return updateStock(stock._id, { ...commun, ...complet, ...extra, ...(toutesBoutiques ? { toutesBoutiques: true } : {}) });
+        }
+        return createStock({
+          ...commun, ...extra,
           categorie: f.categorie || null, typeArticle: f.typeArticle, objet: f.objet || null, marque: f.marque || null, modele: f.modele || null,
           quantite: Number(f.quantite) || 0,
           ...(f.prixAchat !== "" ? { coutUnitaire: Number(f.prixAchat) } : {}),
         });
-      }
+      };
+      r = await envoyer();
+      if (r === null) { setBusy(false); return; }
+      if (r?.data?.propagation) informer({ title: "Autres boutiques", message: r.data.message, variant: "success" });
       onSaved(r?.data?.data || null);
     } catch (e) { setErr(errMsg(e)); }
     setBusy(false);
@@ -171,6 +190,13 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
   return (
     <FormModal show size="lg" title={isEdit ? "Modifier le produit" : "Nouveau produit"} onClose={onClose} onSubmit={save} busy={busy}>
       <Alert msg={err} onClose={() => setErr(null)} />
+      {/* ✅ §2.4 Même modification dans les autres boutiques (fiches de même référence) */}
+      {isEdit && isAdmin() && orgBoutiques.length > 1 && (
+        <label className="d-flex align-items-center gap-2 mt-2" style={{ fontSize: 13, cursor: "pointer" }}>
+          <input type="checkbox" checked={toutesBoutiques} onChange={(e) => setToutesBoutiques(e.target.checked)} />
+          Appliquer aussi le nom et le classement dans les autres boutiques (même référence ; le stock de chaque boutique ne change pas)
+        </label>
+      )}
 
       <div className="row g-3 mb-3">
         <Field label="Désignation *" col="col-12 col-md-7" hint="Le nom qui apparaît sur le ticket et la facture">
@@ -190,11 +216,16 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
             </div>
           )}
         </Field>
-        <Field label="Code-barres" col="col-12 col-md-4" hint="Facultatif : scannez (douchette ou 📷) ou écrivez-le">
-          <CodeInput value={f.code} onChange={(v) => set("code", v)} />
+        {catalogue.actif && (
+          <Field label="Catalogue" col="col-12" hint={`Facultatif : ${catalogue.niveaux.join(" › ")} (pour les statistiques détaillées)`}>
+            <CataloguePicker noeuds={catalogue.noeuds} niveaux={catalogue.niveaux} value={f.catalogue} onChange={(v) => set("catalogue", v)} />
+          </Field>
+        )}
+        <Field label="Code-barres" col="col-12 col-md-4" hint="Facultatif : scannez (douchette ou 📷), écrivez-le ou « Générer »">
+          <CodeInput value={f.code} onChange={(v) => set("code", v)} onGenerer={async () => (await genererCodeBarre()).data.data.code} />
         </Field>
-        <Field label="Référence" col="col-12 col-md-4" hint="Facultatif : référence fournisseur ou interne">
-          <input className="form-control-modern" placeholder="Ex. : CH-SAM-25W" value={f.reference} onChange={(e) => set("reference", e.target.value)} />
+        <Field label="Référence interne" col="col-12 col-md-4" hint={stock?._id ? "Unique ; vide = inchangée" : "Unique ; laissez vide pour la numérotation automatique"}>
+          <ReferenceInput value={f.reference} onChange={(v) => set("reference", v)} typeArticle={f.typeArticle} existante={stock?.reference || ""} />
         </Field>
         <Field label="TVA %" col="col-6 col-md-2" hint={tvaFigee ? "Figée : le produit a déjà eu des mouvements" : undefined}>
           <TvaInput value={f.tauxTVA} onChange={setTVA} taux={params?.tauxTVAAutorises} locked={tvaFigee} />

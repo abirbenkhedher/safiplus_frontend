@@ -120,7 +120,7 @@ const DepenseForm = ({ depense, onClose, onSaved }) => {
                   padding: "10px",
                   borderRadius: "8px",
                   border: form.type === t ? "2px solid var(--primary)" : "1px solid #d1d5db",
-                  background: form.type === t ? "#eff6ff" : "#fff",
+                  background: form.type === t ? "var(--primary-light)" : "var(--surface)",
                   fontWeight: "600",
                   fontSize: "13px",
                   cursor: "pointer",
@@ -248,7 +248,7 @@ const DepenseForm = ({ depense, onClose, onSaved }) => {
           </Field>
 
           {error && (
-            <div style={{ color: "#ef4444", fontSize: "13px", marginBottom: "12px", padding: "8px", background: "#fef2f2", borderRadius: "6px" }}>
+            <div style={{ color: "#ef4444", fontSize: "13px", marginBottom: "12px", padding: "8px", background: "var(--danger-light)", borderRadius: "6px" }}>
               {error}
             </div>
           )}

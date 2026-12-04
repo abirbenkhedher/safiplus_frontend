@@ -380,3 +380,34 @@ select.form-control-modern { padding-right: 30px; }
 
 /* Vidéo d'aide : au-dessus des fenêtres et de l'assistant */
 .video-aide-backdrop { z-index: 10005 !important; }
+
+/* ============================================================
+   CHOIX DES COLONNES (bouton « Colonnes » des tableaux)
+   ============================================================ */
+.choix-colonnes { position: relative; display: inline-block; }
+.choix-colonnes-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px;
+  border: 1px solid var(--gray-300); border-radius: var(--radius-md); background: var(--surface);
+  color: var(--gray-700); font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.choix-colonnes-btn:hover, .choix-colonnes-btn.actif { border-color: var(--primary); color: var(--primary); }
+.choix-colonnes-nb { background: var(--primary-light); color: var(--primary); border-radius: 10px; padding: 1px 7px; font-size: 11px; }
+.choix-colonnes-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 1050; width: 260px; max-width: calc(100vw - 32px);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+  box-shadow: 0 12px 32px rgba(16, 24, 40, 0.18); padding: 10px;
+}
+.choix-colonnes-titre { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--gray-500); margin: 2px 4px 8px; }
+.choix-colonnes-liste { max-height: min(55vh, 360px); overflow-y: auto; }
+.choix-colonnes-ligne {
+  display: flex; align-items: center; gap: 10px; padding: 7px 6px; border-radius: 8px;
+  font-size: 13px; color: var(--gray-800); cursor: pointer; margin: 0; text-transform: none; letter-spacing: 0;
+}
+.choix-colonnes-ligne:hover { background: var(--gray-50); }
+.choix-colonnes-ligne input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
+.choix-colonnes-ligne.fixe { color: var(--gray-500); cursor: default; }
+.choix-colonnes-ligne.fixe input { cursor: default; }
+.choix-colonnes-cadenas { margin-left: auto; color: var(--gray-400); }
+.choix-colonnes-actions { display: flex; gap: 6px; justify-content: space-between; border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; }
+/* Barre au-dessus d'un tableau (bouton aligné à droite) */
+.tableau-outils { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 8px; }

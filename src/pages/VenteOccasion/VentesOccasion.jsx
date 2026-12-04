@@ -3,13 +3,17 @@ import { useSearchParams } from "react-router-dom";
 import { Modal } from "react-bootstrap";
 import {
   FaMobileAlt, FaPlus, FaEye, FaEdit, FaPrint, FaBan, FaTrash, FaMoneyBillWave, FaSearch, FaHandHoldingUsd,
-  FaCalendarTimes, FaBoxOpen,
+  FaCalendarTimes, FaBoxOpen, FaCalendarAlt, FaFilter, FaTimes, FaBoxes, FaTrademark,
 } from "react-icons/fa";
 import {
   getVentesOccasion, getVenteOccasion, encaisserVenteOccasion, annulerVenteOccasion, supprimerVenteOccasion,
   updateVenteOccasion, getIdentiteOccasion, MODES_OCCASION, STATUTS_OCCASION,
 } from "../../api/ventesOccasion";
-import { Page, PageHeader, Alert, Tabs, Table, Kpi, IconBtn, FormModal, Field } from "../../components/atelier/ui";
+import { Page, PageHeader, Alert, IconBtn, FormModal, Field } from "../../components/atelier/ui";
+import DataTable from "../../components/common/DataTable";
+import MultiSelect from "../../components/common/MultiSelect";
+import StatCard from "../../components/common/StatCard";
+import "../../styles/filtres-liste.css";
 import VenteOccasionModal from "../../components/venteOccasion/VenteOccasionModal";
 import { imprimerVenteOccasion } from "../../components/venteOccasion/imprimerOccasion";
 import { tnd, dateFr, errMsg, userName } from "../../utils/atelier";
@@ -23,6 +27,7 @@ import "../../components/venteOccasion/venteOccasion.css";
 //  Vendu : le client a pris l'appareil (payé ou reste en tranches)
 // ============================================================
 const toM = (v) => Math.round((Number(v) || 0) * 1000);
+
 const debutJour = () => { const d = new Date(); d.setHours(23, 59, 59, 999); return d; };
 const prochaine = (v) => (v.echeances || []).find((e) => toM(e.montantPaye) < toM(e.montant)) || null;
 const enRetard = (v) => v.statut !== "annule" && (v.echeances || [])
@@ -146,6 +151,7 @@ const FicheModal = ({ vente, onClose }) => (
         <div><label>Payé</label>{tnd(vente.paye)}</div>
         <div><label>Reste</label><strong>{tnd(vente.reste)}</strong></div>
         <div><label>Créée le</label>{dateFr(vente.createdAt)}<div className="vo-sous">par {userName(vente.createdBy)}</div></div>
+        {vente.origine?.numero && <div><label>Ancien dossier</label>{vente.origine.numero}<div className="vo-sous">repris des réparations</div></div>}
         {vente.dateVente && <div><label>Remis au client le</label>{dateFr(vente.dateVente)}</div>}
         {vente.accessoires && <div><label>Accessoires</label>{vente.accessoires}</div>}
         {vente.note && <div><label>Note</label>{vente.note}</div>}
@@ -201,12 +207,40 @@ const FicheModal = ({ vente, onClose }) => (
 );
 
 // ------------------------------------------------------------
+// ✅ Liste : mêmes filtres (Périodes / Critères), même recherche et même tableau
+//    (DataTable) que la liste des réparations.
+const FILTRES_VIDES = {
+  dateDebut: "", dateFin: "", dateRemiseDebut: "", dateRemiseFin: "",
+  statut: [], categorie: [], marque: [], paiement: [],
+};
+const CHAMPS_PERIODE = ["dateDebut", "dateFin", "dateRemiseDebut", "dateRemiseFin"];
+const OPTIONS_STATUT = Object.entries(STATUTS_OCCASION).map(([value, s]) => ({ value, label: s.label }));
+const OPTIONS_PAIEMENT = [
+  { value: "retard", label: "Échéance dépassée" },
+  { value: "reste", label: "Reste à payer" },
+  { value: "solde", label: "Soldé" },
+];
+const dansJour = (d, du, au) => {
+  if (!du && !au) return true;
+  if (!d) return false;
+  const t = new Date(d);
+  if (du && t < new Date(`${du}T00:00:00`)) return false;
+  if (au && t > new Date(`${au}T23:59:59.999`)) return false;
+  return true;
+};
+const optionsDe = (ventes, champ) => {
+  const m = new Map();
+  ventes.forEach((v) => { if (v[champ]?._id) m.set(v[champ]._id, v[champ].nom); });
+  return [...m].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+};
+
 const VentesOccasion = () => {
   const { isAdmin, currentBoutique } = useAuth();
   const [params, setParams] = useSearchParams();
   const [ventes, setVentes] = useState([]);
-  const [onglet, setOnglet] = useState("tous");
-  const [q, setQ] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [filters, setFilters] = useState(FILTRES_VIDES);
+  const [panneauxMobile, setPanneauxMobile] = useState({ periode: false, criteres: false });
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
@@ -218,14 +252,20 @@ const VentesOccasion = () => {
   const [identite, setIdentite] = useState(null);
   useEffect(() => { getIdentiteOccasion().then((r) => setIdentite(r.data.data)).catch(() => {}); }, []);
 
+  // Recherche + période de création côté serveur (ventes reprises : date d'origine)
+  const q = searchInput.trim();
   const charger = useCallback(async () => {
     setLoading(true);
     try {
-      const r = await getVentesOccasion(q.trim() ? { q: q.trim() } : {});
+      const r = await getVentesOccasion({
+        ...(q ? { q } : {}),
+        ...(filters.dateDebut ? { du: filters.dateDebut } : {}),
+        ...(filters.dateFin ? { au: filters.dateFin } : {}),
+      });
       setVentes(r.data.data || []);
       setErr("");
     } catch (e) { setErr(errMsg(e)); } finally { setLoading(false); }
-  }, [q]);
+  }, [q, filters.dateDebut, filters.dateFin]);
 
   useEffect(() => {
     const t = setTimeout(charger, q ? 300 : 0);
@@ -247,13 +287,29 @@ const VentesOccasion = () => {
     if (texte) setMsg(texte);
   };
 
-  const filtrees = useMemo(() => ventes.filter((v) => {
-    if (onglet === "retard") return enRetard(v);
-    if (onglet === "tous") return v.statut !== "annule";
-    return v.statut === onglet;
-  }), [ventes, onglet]);
+  // ---- Filtres ----
+  const handleFilterChange = (e) => setFilters((f) => ({ ...f, [e.target.name]: e.target.value }));
+  const handleMultiChange = (name, values) => setFilters((f) => ({ ...f, [name]: values }));
+  const basculerPanneau = (p) => setPanneauxMobile((o) => ({ ...o, [p]: !o[p] }));
+  const compte = (k) => (Array.isArray(filters[k]) ? filters[k].length : filters[k] ? 1 : 0);
+  const periodeCount = CHAMPS_PERIODE.reduce((t, k) => t + compte(k), 0);
+  const activeCount = Object.keys(FILTRES_VIDES).reduce((t, k) => t + compte(k), 0);
+  const criteresCount = activeCount - periodeCount;
 
-  const actives = ventes.filter((v) => v.statut !== "annule");
+  const filtrees = useMemo(() => ventes.filter((v) => {
+    if (filters.statut.length && !filters.statut.includes(v.statut)) return false;
+    if (filters.categorie.length && !filters.categorie.includes(v.categorie?._id)) return false;
+    if (filters.marque.length && !filters.marque.includes(v.marque?._id)) return false;
+    if (!dansJour(v.dateVente, filters.dateRemiseDebut, filters.dateRemiseFin)) return false;
+    if (filters.paiement.length) {
+      const reste = v.statut !== "annule" && toM(v.reste) > 0;
+      const ok = filters.paiement.some((p) => (p === "retard" ? enRetard(v) : p === "reste" ? reste : v.statut !== "annule" && !reste));
+      if (!ok) return false;
+    }
+    return true;
+  }), [ventes, filters]);
+
+  const actives = filtrees.filter((v) => v.statut !== "annule");
   const nbRetard = actives.filter(enRetard).length;
   const resteTotal = actives.reduce((t, v) => t + toM(v.reste), 0) / 1000;
 
@@ -274,34 +330,54 @@ const VentesOccasion = () => {
     } catch (e) { setErr(errMsg(e)); }
   };
 
-  const cols = [
-    { label: "N°", render: (v) => <strong style={{ fontFamily: "monospace" }}>{v.numero}</strong> },
-    { label: "Client", render: (v) => <><div>{v.client?.nom || "—"}</div><div className="vo-sous">{v.client?.phone}</div></> },
+  const columns = [
     {
-      label: "Appareil",
-      render: (v) => (
-        <>
-          <div className="vo-appareil">{appareil(v)}</div>
-          <div className="vo-sous">{v.etat}{v.numeroSerie ? ` · ${v.numeroSerie}` : ""}</div>
-        </>
+      name: "N°", sortable: true, selector: (v) => v.numero || "", minWidth: "120px",
+      cell: (v) => (
+        <div>
+          <strong style={{ fontFamily: "monospace" }}>{v.numero}</strong>
+          {v.origine?.numero && <div className="vo-sous" title="Repris d'un ancien dossier de réparation">ex {v.origine.numero}</div>}
+        </div>
       ),
     },
-    { label: "Statut", render: (v) => <Badge statut={v.statut} /> },
-    { label: "Prix", right: true, render: (v) => tnd(v.prix) },
     {
-      label: "Payé / reste",
-      right: true,
-      render: (v) => (
-        <>
+      name: "Date", sortable: true, selector: (v) => new Date(v.createdAt).getTime(), minWidth: "110px",
+      cell: (v) => (
+        <div>
+          <div style={{ whiteSpace: "nowrap" }}>{dateFr(v.createdAt)}</div>
+          {v.dateVente && <div className="vo-sous" style={{ whiteSpace: "nowrap" }}>remis le {dateFr(v.dateVente)}</div>}
+        </div>
+      ),
+    },
+    {
+      name: "Client", sortable: true, selector: (v) => v.client?.nom || "", minWidth: "140px",
+      cell: (v) => <div><div>{v.client?.nom || "—"}</div><div className="vo-sous">{v.client?.phone}</div></div>,
+    },
+    {
+      name: "Appareil", sortable: true, selector: (v) => appareil(v), minWidth: "160px",
+      cell: (v) => (
+        <div>
+          <div className="vo-appareil">{appareil(v)}</div>
+          <div className="vo-sous">{v.etat}{v.numeroSerie ? ` · ${v.numeroSerie}` : ""}</div>
+        </div>
+      ),
+    },
+    { name: "Statut", sortable: true, selector: (v) => v.statut, minWidth: "100px", cell: (v) => <Badge statut={v.statut} /> },
+    { name: "Prix", sortable: true, right: true, selector: (v) => Number(v.prix) || 0, cell: (v) => tnd(v.prix), minWidth: "100px" },
+    {
+      name: "Payé / reste", sortable: true, right: true, selector: (v) => Number(v.reste) || 0, minWidth: "130px",
+      cell: (v) => (
+        <div style={{ width: "100%", textAlign: "right" }}>
           <div>{tnd(v.paye)}</div>
           {v.statut !== "annule" && toM(v.reste) > 0 && <div className="vo-sous">reste {tnd(v.reste)}</div>}
           <div className="vo-progress"><div style={{ width: `${Math.min(100, (toM(v.paye) / Math.max(1, toM(v.prix))) * 100)}%` }} /></div>
-        </>
+        </div>
       ),
     },
     {
-      label: "Prochaine échéance",
-      render: (v) => {
+      name: "Prochaine échéance", sortable: true, minWidth: "140px",
+      selector: (v) => { const e = v.statut !== "annule" && prochaine(v); return e ? new Date(e.date).getTime() : Number.MAX_SAFE_INTEGER; },
+      cell: (v) => {
         if (v.statut === "annule") return "—";
         const e = prochaine(v);
         if (!e) return toM(v.reste) === 0 ? <span className="badge-modern badge-modern-success">Soldé</span> : "—";
@@ -310,9 +386,9 @@ const VentesOccasion = () => {
       },
     },
     {
-      label: "",
-      render: (v) => (
-        <div className="vo-actions">
+      name: "Actions", ignoreRowClick: true, button: true, minWidth: "200px",
+      cell: (v) => (
+        <div className="vo-actions" onClick={(e) => e.stopPropagation()}>
           <IconBtn title="Voir" onClick={() => setFiche(v)}><FaEye /></IconBtn>
           {v.statut !== "annule" && toM(v.reste) > 0 && (
             <IconBtn title="Encaisser" tone="success" onClick={() => setEncaisser(v)}><FaHandHoldingUsd /></IconBtn>
@@ -329,6 +405,13 @@ const VentesOccasion = () => {
     },
   ];
 
+  const champDate = (name, label) => (
+    <div className="filter-field">
+      <label className="filter-label">{label}</label>
+      <input type="date" name={name} className="form-control-modern" value={filters[name]} onChange={handleFilterChange} />
+    </div>
+  );
+
   return (
     <Page>
       <PageHeader title="Vente occasion" subtitle="Téléphones et PC d'occasion : réservation, paiement en tranches, vente" icon={<FaMobileAlt />}>
@@ -340,28 +423,115 @@ const VentesOccasion = () => {
       <Alert msg={err} onClose={() => setErr("")} />
       <Alert msg={msg} type="success" onClose={() => setMsg("")} />
 
-      <div className="row g-2 mb-3">
-        <div className="col-6 col-md-3"><Kpi icon={<FaMobileAlt />} label="Réservés" value={actives.filter((v) => v.statut === "reserve").length} tone="warning" /></div>
-        <div className="col-6 col-md-3"><Kpi icon={<FaMoneyBillWave />} label="Vendus" value={actives.filter((v) => v.statut === "vendu").length} tone="success" /></div>
-        <div className="col-6 col-md-3"><Kpi icon={<FaHandHoldingUsd />} label="Reste à encaisser" value={tnd(resteTotal)} tone="primary" /></div>
-        <div className="col-6 col-md-3"><Kpi icon={<FaCalendarTimes />} label="Échéances dépassées" value={nbRetard} tone={nbRetard ? "danger" : "gray"} /></div>
+      {/* ==================== STATS ==================== */}
+      <div className="row g-3 mb-4">
+        {[
+          { label: "Total affiché", value: filtrees.length, icon: <FaMobileAlt />, color: "var(--primary)", bg: "rgba(var(--primary-rgb), 0.1)" },
+          { label: "Réservés", value: actives.filter((v) => v.statut === "reserve").length, icon: <FaCalendarAlt />, color: "#f59e0b", bg: "rgba(245, 158, 11, 0.1)" },
+          { label: "Vendus", value: actives.filter((v) => v.statut === "vendu").length, icon: <FaMoneyBillWave />, color: "#10b981", bg: "rgba(16, 185, 129, 0.1)" },
+          { label: "Reste à encaisser", value: tnd(resteTotal), icon: <FaHandHoldingUsd />, color: "#3b82f6", bg: "rgba(59, 130, 246, 0.1)" },
+          { label: "Échéances dépassées", value: nbRetard, icon: <FaCalendarTimes />, color: "#ef4444", bg: "rgba(239, 68, 68, 0.1)" },
+        ].map((s) => (
+          <div key={s.label} className="col-6 col-lg-4 col-xl">
+            <StatCard icon={s.icon} label={s.label} value={s.value} color={s.color} bg={s.bg} />
+          </div>
+        ))}
       </div>
 
-      <div className="card-modern vo-filtres">
-        <div className="page-onglets mb-0">
-          <Tabs value={onglet} onChange={setOnglet} tabs={[
-            ["tous", "En cours"], ["reserve", "Réservés"], ["vendu", "Vendus"],
-            ["retard", `Échéances dépassées${nbRetard ? ` (${nbRetard})` : ""}`], ["annule", "Annulés"],
-          ]} />
+      {/* ==================== FILTRES (comme la liste des réparations) ==================== */}
+      <div className="mobile-filter-toggles">
+        <button type="button" className={`mobile-filter-toggle ${panneauxMobile.periode ? "actif" : ""}`} onClick={() => basculerPanneau("periode")} aria-expanded={panneauxMobile.periode}>
+          <FaCalendarAlt /> Période {periodeCount > 0 && <span className="count">{periodeCount}</span>}
+        </button>
+        <button type="button" className={`mobile-filter-toggle ${panneauxMobile.criteres ? "actif" : ""}`} onClick={() => basculerPanneau("criteres")} aria-expanded={panneauxMobile.criteres}>
+          <FaFilter /> Filtres {criteresCount > 0 && <span className="count">{criteresCount}</span>}
+        </button>
+      </div>
+      <div className={`card-modern mb-3 filter-card mobile-collapsible ${panneauxMobile.periode || panneauxMobile.criteres ? "" : "collapsed"}`}>
+        <div className={`filter-section mobile-collapsible ${panneauxMobile.periode ? "" : "collapsed"}`}>
+          <div className="filter-section-title"><FaCalendarAlt size={11} /> Périodes</div>
+          <div className="filter-grid filter-grid-dates">
+            {champDate("dateDebut", "Créée — Du")}
+            {champDate("dateFin", "Créée — Au")}
+            {champDate("dateRemiseDebut", "Remise — Du")}
+            {champDate("dateRemiseFin", "Remise — Au")}
+          </div>
+          {periodeCount > 0 && (
+            <div className="filter-actions">
+              <button type="button" className="btn-modern btn-modern-outline filter-action-btn"
+                onClick={() => setFilters((f) => ({ ...f, ...Object.fromEntries(CHAMPS_PERIODE.map((k) => [k, ""])) }))}>
+                <FaTimes size={11} /> Effacer les dates
+              </button>
+            </div>
+          )}
         </div>
-        <div className="vo-recherche position-relative">
-          <FaSearch style={{ position: "absolute", left: 12, top: 13, color: "var(--gray-400)" }} size={12} />
-          <input className="form-control-modern" style={{ paddingLeft: 32 }} value={q} onChange={(e) => setQ(e.target.value)}
-            placeholder="Client, téléphone, n°, IMEI…" />
+
+        <div className={`filter-section mobile-collapsible ${panneauxMobile.criteres ? "" : "collapsed"}`}>
+          <div className="filter-section-title"><FaFilter size={11} /> Critères</div>
+          <div className="filter-grid filter-grid-criteria">
+            <div className="filter-field">
+              <MultiSelect label="Statut" icon={<FaFilter size={10} />} options={OPTIONS_STATUT} value={filters.statut}
+                onChange={(v) => handleMultiChange("statut", v)} placeholder="Tous" />
+            </div>
+            <div className="filter-field">
+              <MultiSelect label="Paiement" icon={<FaHandHoldingUsd size={10} />} options={OPTIONS_PAIEMENT} value={filters.paiement}
+                onChange={(v) => handleMultiChange("paiement", v)} placeholder="Tous" />
+            </div>
+            <div className="filter-field">
+              <MultiSelect label="Catégorie" icon={<FaBoxes size={10} />} options={optionsDe(ventes, "categorie")} value={filters.categorie}
+                onChange={(v) => handleMultiChange("categorie", v)} placeholder="Toutes" />
+            </div>
+            <div className="filter-field">
+              <MultiSelect label="Marque" icon={<FaTrademark size={10} />} options={optionsDe(ventes, "marque")} value={filters.marque}
+                onChange={(v) => handleMultiChange("marque", v)} placeholder="Toutes" />
+            </div>
+          </div>
+          {activeCount > 0 && (
+            <div className="filter-actions">
+              <button type="button" className="btn-modern btn-modern-outline filter-action-btn" onClick={() => setFilters(FILTRES_VIDES)}>
+                <FaTimes size={12} /> Effacer les filtres ({activeCount})
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
-      <Table cols={cols} rows={filtrees} empty={loading ? "Chargement…" : "Aucune vente occasion"} />
+      {/* ==================== RECHERCHE ==================== */}
+      <div className="search-bar-wrapper">
+        <div className="search-bar">
+          <FaSearch className="search-bar-icon" />
+          <input type="text" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} className="search-bar-input"
+            placeholder="Rechercher : client, téléphone, n°, IMEI, état…" />
+          {searchInput && (
+            <button type="button" onClick={() => setSearchInput("")} className="search-bar-clear" title="Effacer la recherche">
+              <FaTimes size={12} />
+            </button>
+          )}
+        </div>
+        <div className="search-bar-meta">
+          <span><strong>{filtrees.length}</strong> résultat{filtrees.length > 1 ? "s" : ""}{activeCount > 0 && " (filtré)"}</span>
+        </div>
+      </div>
+
+      {/* ==================== TABLEAU ==================== */}
+      <div className="liste-dense" style={{ width: "100%", overflow: "hidden" }}>
+        <DataTable tableId="ventes-occasion"
+          columns={columns}
+          data={filtrees}
+          loading={loading}
+          actions={false}
+          searchable={false}
+          onRowClicked={(v) => setFiche(v)}
+          emptyMessage="Aucune vente occasion"
+          emptyGuide={activeCount || q ? null : {
+            texte: "Téléphones et PC d'occasion : réservation avec acompte, paiement en tranches, puis remise au client.",
+            action: { label: "Nouvelle vente occasion", onClick: () => setEdit({}) },
+            video: "vente-occasion",
+          }}
+          pagination
+          dense
+        />
+      </div>
 
       {edit && (
         <VenteOccasionModal show vente={edit._id ? edit : null} onClose={() => setEdit(null)}

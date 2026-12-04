@@ -236,7 +236,7 @@ const DecisionButton = ({ active, color, icon, label, onClick }) => (
       padding: '6px 12px',
       borderRadius: '8px',
       border: active ? `2px solid ${color}` : '1px solid var(--gray-200)',
-      background: active ? `${color}15` : 'white',
+      background: active ? `${color}15` : 'var(--surface)',
       color: active ? color : 'var(--gray-500)',
       fontSize: '11.5px',
       fontWeight: active ? '700' : '500',

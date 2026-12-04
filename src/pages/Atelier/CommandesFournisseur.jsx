@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { FaPlus, FaCheck, FaBan, FaEdit, FaEye, FaTrash, FaFileInvoice, FaPrint, FaTruck } from "react-icons/fa";
+import { FaPlus, FaCheck, FaBan, FaEdit, FaEye, FaTrash, FaFileInvoice, FaPrint, FaTruck, FaTag } from "react-icons/fa";
+import EtiquettesModal from "../../components/stock/EtiquettesModal";
 import {
   getFournisseurs, getCommandesFournisseur, createCommandeFournisseur, updateCommandeFournisseur,
   deleteCommandeFournisseur, validerCommandeFournisseur, annulerCommandeFournisseur, facturerCommandeFournisseur,
+  getCommandeFournisseur, receptionnerCommande, annulerReception,
 } from "../../api/atelier";
 import SearchSelect from "../../components/reparations/SearchSelect";
 import { useArticles } from "../../hooks/useAtelierRefs";
@@ -18,9 +20,18 @@ import { blockInGlobalView } from "../../utils/boutiqueStorage";
 // ============================================================
 const r3 = (v) => Math.round((Number(v) || 0) * 1000) / 1000;
 const STATUTS = {
-  brouillon: ["gray", "Brouillon"], valide: ["primary", "Envoyé"], recue: ["success", "Reçu / facturé"], annulee: ["danger", "Annulé"],
+  brouillon: ["gray", "Brouillon"], valide: ["primary", "Envoyé"], recue: ["success", "Reçu"], annulee: ["danger", "Annulé"],
 };
-const Badge = ({ s }) => { const [c, l] = STATUTS[s] || ["gray", s]; return <span className={`badge-modern badge-modern-${c}`}>{l}</span>; };
+// ✅ partiel : une partie seulement est reçue (bons de réception)
+const Badge = ({ s, partiel }) => {
+  const [c, l] = STATUTS[s] || ["gray", s];
+  return (
+    <>
+      <span className={`badge-modern badge-modern-${c}`}>{l}</span>
+      {partiel && s === "valide" && <span className="badge-modern badge-modern-warning ms-1">Reçu en partie</span>}
+    </>
+  );
+};
 const ligneVide = () => ({ stock: "", designation: "", quantite: 1, prixUnitaire: "", prixTTC: "", tauxTVA: 19 });
 const ttcDe = (ht, t) => (ht === "" ? "" : r3(Number(ht) * (1 + (Number(t) || 0) / 100)));
 const htDe = (ttc, t) => (ttc === "" ? "" : r3(Number(ttc) / (1 + (Number(t) || 0) / 100)));
@@ -53,7 +64,33 @@ const CommandesFournisseur = ({ onFactureCreee }) => {
   const [rows, setRows] = useState([]);
   const [edit, setEditRaw] = useState(null);
   const setEdit = (v) => { if (v && !edit && blockInGlobalView()) return; setEditRaw(v); };
-  const [view, setView] = useState(null);
+  const [view, setViewRaw] = useState(null);
+  // ✅ Détail complet : reçu / reste par ligne + bons de réception
+  const setView = (r) => {
+    setViewRaw(r);
+    if (r?._id) getCommandeFournisseur(r._id).then((x) => setViewRaw(x.data.data)).catch(() => {});
+  };
+  const [reception, setReception] = useState(null); // { cmd, qtes }
+  const [etiquettes, setEtiquettes] = useState(null); // ✅ §2.2 { articles, quantites }
+  const ouvrirReception = async (r) => {
+    try {
+      const d = (await getCommandeFournisseur(r._id)).data.data;
+      const qtes = Object.fromEntries(d.lignes.map((l) => [l._id, d.avancement?.[l._id]?.reste ?? l.quantite]));
+      setReception({ cmd: d, qtes });
+    } catch (e) { setMsg({ text: errMsg(e) }); }
+  };
+  const validerReception = async () => {
+    const lignes = reception.cmd.lignes.map((l) => ({ ligne: l._id, quantite: Number(reception.qtes[l._id]) || 0 })).filter((x) => x.quantite > 0);
+    if (!lignes.length) { setMsg({ text: "Indiquez au moins une quantité reçue" }); return; }
+    setBusy(true);
+    try {
+      const r = await receptionnerCommande(reception.cmd._id, { lignes });
+      setReception(null);
+      setMsg({ type: "success", text: r.data.message });
+      load();
+    } catch (e) { setMsg({ text: errMsg(e) }); }
+    setBusy(false);
+  };
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -63,7 +100,7 @@ const CommandesFournisseur = ({ onFactureCreee }) => {
   useEffect(() => { getFournisseurs({ actifs: "true" }).then((r) => setFournisseurs(r.data.data)).catch(() => {}); }, []);
 
   const optionsArticles = useMemo(() => articles.map((a) => ({
-    value: a._id, code: a.code || "", label: `${a.code ? `${a.code} — ` : ""}${articleLabel(a)} (stock ${a.quantite ?? 0})`,
+    value: a._id, code: a.code || "", reference: a.reference || "", label: `${articleLabel(a)} (stock ${a.quantite ?? 0})`,
   })), [articles]);
   const setLigne = (i, patch) => setEdit((e) => ({ ...e, lignes: e.lignes.map((l, j) => (j === i ? { ...l, ...patch } : l)) }));
   const choisirArticle = (i, id) => {
@@ -105,7 +142,7 @@ const CommandesFournisseur = ({ onFactureCreee }) => {
     <>
       <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <div className="at-hint" style={{ fontStyle: "normal", margin: 0 }}>
-          Un bon de commande ne touche ni au stock ni à l'argent. À la réception, « → Facture d'achat » crée la facture en brouillon : sa validation fait l'entrée en stock.
+          Un bon de commande ne touche ni au stock ni à l'argent. À l'arrivée de la marchandise, « Réceptionner » l'entre en stock (en une ou plusieurs fois), puis « Facturer » crée la facture d'achat.
         </div>
         <button className="btn-modern btn-modern-primary" onClick={() => setEdit({ fournisseurRef: "", fournisseur: "", date: isoDay(), dateLivraisonPrevue: "", observation: "", lignes: [ligneVide()] })}>
           <FaPlus /> Nouveau bon de commande
@@ -130,7 +167,13 @@ const CommandesFournisseur = ({ onFactureCreee }) => {
         { label: "Lignes", right: true, render: (r) => r.lignes?.length || 0 },
         { label: "Total HT", right: true, render: (r) => tnd(r.totalHT) },
         { label: "Total TTC", right: true, render: (r) => <b>{tnd(r.totalTTC)}</b> },
-        { label: "Statut", render: (r) => <div><Badge s={r.statut} />{r.depense && <div className="at-muted" style={{ fontSize: 11.5 }}>Facture {r.depense.numero}</div>}</div> },
+        { label: "Statut", render: (r) => (
+          <div>
+            <Badge s={r.statut} partiel={r.receptionPartielle} />
+            {r.depense && <div className="at-muted" style={{ fontSize: 11.5 }}>Facture {r.depense.numero}</div>}
+            {r.aFacturer > 0 && <div className="at-muted" style={{ fontSize: 11.5 }}>{r.aFacturer} réception(s) à facturer</div>}
+          </div>
+        ) },
         {
           label: "", render: (r) => (
             <div className="at-actions">
@@ -147,9 +190,15 @@ const CommandesFournisseur = ({ onFactureCreee }) => {
                   <IconBtn title="Supprimer" tone="danger" onClick={async () => (await confirmer({ message: "Supprimer ce brouillon ?", variant: "danger" })) && act(() => deleteCommandeFournisseur(r._id), "Brouillon supprimé")}><FaTrash /></IconBtn>
                 </>
               )}
-              {r.statut === "valide" && (
+              {r.statut === "valide" && !r.depense && (
+                <IconBtn title="Réceptionner (entrée en stock, totale ou partielle)" tone="success" onClick={() => ouvrirReception(r)}><FaTruck /></IconBtn>
+              )}
+              {r.aFacturer > 0 && (
+                <IconBtn title="Facturer les réceptions → facture d'achat (brouillon)" tone="success" onClick={async () => (await confirmer({ message: "Créer la facture d'achat des marchandises reçues ? Elles sont déjà en stock : vérifiez seulement les prix, puis validez la facture." })) && act(() => facturerCommandeFournisseur(r._id), "Facture d'achat créée", (res) => onFactureCreee?.(res?.data?.depense))}><FaFileInvoice /></IconBtn>
+              )}
+              {r.statut === "valide" && !r.receptions && (
                 <>
-                  <IconBtn title="Marchandise reçue → facture d'achat (brouillon)" tone="success" onClick={async () => (await confirmer({ message: "Créer la facture d'achat (brouillon) de ce bon de commande ? Vérifiez ensuite les quantités et prix reçus, puis validez-la pour faire l'entrée en stock." })) && act(() => facturerCommandeFournisseur(r._id), "Facture d'achat créée", (res) => onFactureCreee?.(res?.data?.depense))}><FaFileInvoice /></IconBtn>
+                  <IconBtn title="Facture d'achat directe, sans bon de réception (l'entrée en stock se fait à sa validation)" onClick={async () => (await confirmer({ message: "Créer la facture d'achat (brouillon) de tout ce bon de commande, sans bon de réception ? Vérifiez ensuite les quantités et prix reçus, puis validez-la pour faire l'entrée en stock." })) && act(() => facturerCommandeFournisseur(r._id), "Facture d'achat créée", (res) => onFactureCreee?.(res?.data?.depense))}><FaFileInvoice /></IconBtn>
                   <IconBtn title="Annuler" tone="danger" onClick={async () => { const m = await askMotif("Motif d'annulation :"); if (m) act(() => annulerCommandeFournisseur(r._id, m), "Bon de commande annulé"); }}><FaBan /></IconBtn>
                 </>
               )}
@@ -181,7 +230,7 @@ const CommandesFournisseur = ({ onFactureCreee }) => {
                     <div className="doc-ligne-tete">
                       <div className="doc-ligne-num">{i + 1}</div>
                       <div className="doc-ligne-article">
-                        <SearchSelect scannable options={optionsArticles} value={l.stock} onChange={(v) => choisirArticle(i, v)} placeholder="Rechercher un article (vide = ligne libre)" />
+                        <SearchSelect scannable options={optionsArticles} value={l.stock} onChange={(v) => choisirArticle(i, v)} placeholder="Référence, code-barres ou nom (vide = ligne libre)" />
                         {!l.stock && <input className="form-control-modern mt-2" placeholder="Désignation (ligne libre)" value={l.designation} onChange={(e) => setLigne(i, { designation: e.target.value })} />}
                         {a && (
                           <div className="doc-etat">
@@ -217,7 +266,7 @@ const CommandesFournisseur = ({ onFactureCreee }) => {
         {view && (
           <>
             <div className="row g-3 mb-3">
-              <div className="col-6 col-md-3"><div className="at-stat-label">Statut</div><Badge s={view.statut} /></div>
+              <div className="col-6 col-md-3"><div className="at-stat-label">Statut</div><Badge s={view.statut} partiel={view.receptionPartielle} /></div>
               <div className="col-6 col-md-3"><div className="at-stat-label">Fournisseur</div><div className="at-stat-value">{view.fournisseurRef?.nom || view.fournisseur || "—"}</div></div>
               <div className="col-6 col-md-3"><div className="at-stat-label">Total HT</div><div className="at-stat-value">{tnd(view.totalHT)}</div></div>
               <div className="col-6 col-md-3"><div className="at-stat-label">Total TTC</div><div className="at-stat-value">{tnd(view.totalTTC)}</div></div>
@@ -226,12 +275,80 @@ const CommandesFournisseur = ({ onFactureCreee }) => {
             {view.motifAnnulation && <Alert type="warning" msg={`Annulé : ${view.motifAnnulation}`} />}
             <Table rows={view.lignes} cols={[
               { key: "designation", label: "Désignation" }, { key: "quantite", label: "Qté", right: true },
+              ...(view.receptions?.length ? [
+                { label: "Reçu", right: true, render: (l) => view.avancement?.[l._id]?.recu ?? 0 },
+                { label: "Reste", right: true, render: (l) => { const x = view.avancement?.[l._id]?.reste ?? 0; return <b style={{ color: x > 0 ? "#d97706" : undefined }}>{x}</b>; } },
+              ] : []),
               { label: "PU HT", right: true, render: (l) => tnd(l.prixUnitaire) }, { label: "TVA %", right: true, render: (l) => l.tauxTVA },
               { label: "Montant HT", right: true, render: (l) => tnd(l.montantHT) }, { label: "Montant TTC", right: true, render: (l) => <b>{tnd(l.montantTTC)}</b> },
             ]} />
+            {view.receptions?.length > 0 && (
+              <>
+                <div className="at-card-title mt-4"><FaTruck /> Bons de réception</div>
+                <Table rows={view.receptions} cols={[
+                  { label: "N°", render: (x) => <b>{x.numero}</b> },
+                  { label: "Date", render: (x) => dateFr(x.date) },
+                  { label: "Articles", render: (x) => x.lignes.map((l) => `${l.quantite} × ${l.designation}`).join(", ") },
+                  { label: "Total HT", right: true, render: (x) => tnd(x.totalHT) },
+                  { label: "État", render: (x) => (x.statut === "annule" ? <span className="badge-modern badge-modern-danger">Annulé</span>
+                    : x.facture ? <span className="badge-modern badge-modern-success">Facturé ({x.facture.numero})</span>
+                      : <span className="badge-modern badge-modern-warning">À facturer</span>) },
+                  { label: "", render: (x) => (
+                    <div className="at-actions">
+                      {/* ✅ §2.2 Une étiquette par article reçu */}
+                      {x.statut !== "annule" && x.lignes.some((l) => l.stock) && (
+                        <IconBtn title="Étiquettes des articles reçus" onClick={() => {
+                          const lignes = x.lignes.filter((l) => l.stock && articles.some((a) => a._id === String(l.stock)));
+                          setEtiquettes({
+                            articles: lignes.map((l) => articles.find((a) => a._id === String(l.stock))),
+                            quantites: Object.fromEntries(lignes.map((l) => [String(l.stock), l.quantite])),
+                          });
+                        }}><FaTag /></IconBtn>
+                      )}
+                      {x.statut === "valide" && (
+                        <IconBtn title="Annuler la réception (la marchandise ressort du stock)" tone="danger" onClick={async () => {
+                          const m = await askMotif("Motif d'annulation de la réception :");
+                          if (m) act(() => annulerReception(x._id, m), "Réception annulée", () => setView(view));
+                        }}><FaBan /></IconBtn>
+                      )}
+                    </div>
+                  ) },
+                ]} />
+              </>
+            )}
           </>
         )}
       </FormModal>
+
+      {etiquettes && (
+        <EtiquettesModal articles={etiquettes.articles} quantites={etiquettes.quantites} onClose={() => setEtiquettes(null)} />
+      )}
+
+      {/* ---------- Réception (totale ou partielle) ---------- */}
+      {reception && (
+        <FormModal show size="lg" title={`Réception — ${reception.cmd.numero}`} submitLabel="Entrer en stock" busy={busy} onClose={() => setReception(null)} onSubmit={validerReception}>
+          <div className="at-hint mb-3" style={{ fontStyle: "normal" }}>
+            Indiquez ce qui est arrivé. Les quantités entrent en stock tout de suite au prix du bon de commande ; le reste pourra être reçu plus tard. La facture d'achat corrigera le prix si besoin.
+          </div>
+          <table className="table table-sm">
+            <thead><tr><th>Article</th><th className="text-end">Commandé</th><th className="text-end">Déjà reçu</th><th className="text-end" style={{ width: 140 }}>Reçu maintenant</th></tr></thead>
+            <tbody>
+              {reception.cmd.lignes.map((l) => {
+                const av = reception.cmd.avancement?.[l._id] || { recu: 0, reste: l.quantite };
+                return (
+                  <tr key={l._id}>
+                    <td>{l.designation}</td>
+                    <td className="text-end">{l.quantite}</td>
+                    <td className="text-end">{av.recu}</td>
+                    <td><input type="number" min="0" max={av.reste} step="1" className="form-control-modern" disabled={av.reste <= 0}
+                      value={reception.qtes[l._id] ?? ""} onChange={(e) => setReception({ ...reception, qtes: { ...reception.qtes, [l._id]: e.target.value } })} /></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </FormModal>
+      )}
     </>
   );
 };

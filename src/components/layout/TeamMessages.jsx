@@ -309,7 +309,7 @@ const TeamMessages = () => {
                           ? '1px solid var(--primary)'
                           : '1px solid var(--gray-200)',
                       background:
-                        priority === 'normal' ? 'var(--primary-light)' : 'white',
+                        priority === 'normal' ? 'var(--primary-light)' : 'var(--surface)',
                       color:
                         priority === 'normal'
                           ? 'var(--primary)'
@@ -332,7 +332,7 @@ const TeamMessages = () => {
                           ? '1px solid #ef4444'
                           : '1px solid var(--gray-200)',
                       background:
-                        priority === 'urgent' ? '#fee2e2' : 'white',
+                        priority === 'urgent' ? 'var(--danger-light)' : 'var(--surface)',
                       color:
                         priority === 'urgent' ? '#dc2626' : 'var(--gray-500)',
                       fontSize: '11px',
@@ -433,7 +433,7 @@ const TeamMessages = () => {
                   style={{
                     padding: '14px 18px',
                     borderBottom: '1px solid var(--gray-100)',
-                    background: msg.isRead ? 'white' : '#f0f9ff',
+                    background: msg.isRead ? 'var(--surface)' : 'var(--primary-light)',
                     borderLeft: msg.priority === 'urgent'
                       ? '4px solid #ef4444'
                       : '4px solid transparent',
@@ -494,7 +494,7 @@ const TeamMessages = () => {
                             style={{
                               padding: '1px 6px',
                               borderRadius: '6px',
-                              background: '#fee2e2',
+                              background: 'var(--danger-light)',
                               color: '#dc2626',
                               fontSize: '9.5px',
                               fontWeight: '800',

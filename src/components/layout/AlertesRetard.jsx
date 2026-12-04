@@ -282,7 +282,7 @@ const AlertesRetard = () => {
                   e.currentTarget.style.paddingLeft = "22px";
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.background = "white";
+                  e.currentTarget.style.background = "var(--surface)";
                   e.currentTarget.style.paddingLeft = "18px";
                 }}
               >

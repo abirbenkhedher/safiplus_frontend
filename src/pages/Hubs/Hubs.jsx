@@ -18,11 +18,15 @@ const RapportCommercial = lazy(() => import("../Commercial/RapportCommercial"));
 const VueGlobale = lazy(() => import("../Commercial/VueGlobale"));
 const Caisse = lazy(() => import("../Commercial/Caisse"));
 const Clotures = lazy(() => import("../Atelier/Clotures"));
+const FacturationTickets = lazy(() => import("../Commercial/FacturationTickets"));
 const FamillesCRUD = lazy(() => import("../Familles/FamillesCRUD"));
 const CategoriesCRUD = lazy(() => import("../Categories/CategoriesCRUD"));
 const ObjetsCRUD = lazy(() => import("../Objets/ObjetsCRUD"));
 const MarquesCRUD = lazy(() => import("../marques/MarquesCRUD"));
 const ModelesCRUD = lazy(() => import("../modeles/ModelesCRUD"));
+const TypesArticle = lazy(() => import("../Stock/TypesArticle"));
+const CatalogueArticles = lazy(() => import("../Stock/CatalogueArticles"));
+const StatsCatalogue = lazy(() => import("../Stock/StatsCatalogue"));
 
 /** Stock : articles + transferts / inventaire */
 export const StockHub = () => {
@@ -54,6 +58,7 @@ export const StatistiquesHub = () => {
     <PageOnglets defaut={espaceActif === "commerce" ? "ventes" : "atelier"} onglets={[
       { key: "atelier", label: "Atelier", visible: hasModule("atelier") && hasAnyPermission(["statistiques", "rapports"]), element: <Statistiques /> },
       { key: "ventes", label: "Ventes", visible: hasModule("commercial") && hasAnyPermission(["rapport_commercial", "rapports"]), element: <RapportCommercial /> },
+      { key: "catalogue", label: "Par catalogue", visible: hasAnyPermission(["rapport_commercial", "rapports", "statistiques", "stock"]), element: <StatsCatalogue /> },
       { key: "global", label: "Vue globale", visible: hasModule("commercial") && isAllBoutiques && hasAnyPermission(["statistiques", "rapports", "rapport_commercial"]), element: <VueGlobale /> },
     ]} />
   );
@@ -64,11 +69,13 @@ export const CatalogueHub = () => {
   const { hasPermission } = useAuth();
   return (
     <PageOnglets onglets={[
-      { key: "familles", label: "1. Familles", visible: hasPermission("familles"), element: <FamillesCRUD /> },
-      { key: "categories", label: "2. Catégories", visible: hasPermission("categories"), element: <CategoriesCRUD /> },
+      { key: "familles", label: "1. Familles (atelier)", visible: hasPermission("familles"), element: <FamillesCRUD /> },
+      { key: "categories", label: "2. Catégories (atelier)", visible: hasPermission("categories"), element: <CategoriesCRUD /> },
       { key: "objets", label: "3. Objets", visible: hasPermission("objets"), element: <ObjetsCRUD /> },
       { key: "marques", label: "4. Marques", visible: hasPermission("marques"), element: <MarquesCRUD /> },
       { key: "modeles", label: "5. Modèles", visible: hasPermission("modeles"), element: <ModelesCRUD /> },
+      { key: "types", label: "Types d'article", visible: hasPermission("stock"), element: <TypesArticle /> },
+      { key: "articles", label: "Catalogue d'articles", visible: hasPermission("stock"), element: <CatalogueArticles /> },
     ]} />
   );
 };
@@ -101,7 +108,7 @@ const EtapesFinDeJournee = ({ avecCaisse }) => {
 };
 
 export const FinDeJourneeHub = () => {
-  const { hasAnyPermission, hasModule } = useAuth();
+  const { hasAnyPermission, hasModule, hasPermission } = useAuth();
   const avecCaisse = hasModule("commercial") && hasAnyPermission(["caisse", "clotures_rouvrir"]);
   return (
     <PageOnglets
@@ -109,6 +116,8 @@ export const FinDeJourneeHub = () => {
       onglets={[
         { key: "caisse", label: "1. Caisse", visible: avecCaisse, element: <Caisse /> },
         { key: "clotures", label: avecCaisse ? "2. Clôtures" : "Clôtures", visible: hasAnyPermission(["clotures", "clotures_rouvrir"]), element: <Clotures /> },
+        // ✅ §2.5 Clôture de facturation (indépendante de la caisse)
+        { key: "facturation", label: "Facturation des tickets", visible: hasModule("commercial") && hasPermission("ventes"), element: <FacturationTickets /> },
       ]}
     />
   );

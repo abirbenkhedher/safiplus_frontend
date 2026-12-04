@@ -16,10 +16,22 @@ const STATUTS = {
   transforme: ["info", "Transformé"],
   annule: ["danger", "Annulé"],
 };
-export const StatutDoc = ({ statut, type }) => {
+/** `partiel` : une partie seulement est livrée / facturée ; `solde` : reste abandonné. */
+export const StatutDoc = ({ statut, type, partiel, solde }) => {
   const [c, l] = STATUTS[statut] || ["gray", statut];
-  const label = statut === "valide" && type === "FACTURE" ? "Finalisée" : l;
-  return <span className={`badge-modern badge-modern-${c}`}>{label}</span>;
+  let label = statut === "valide" && type === "FACTURE" ? "Finalisée" : l;
+  if (statut === "transforme" && solde) label = "Soldé";
+  const enCours = partiel && ["valide", "accepte"].includes(statut);
+  return (
+    <>
+      <span className={`badge-modern badge-modern-${c}`}>{label}</span>
+      {enCours && (
+        <span className="badge-modern badge-modern-warning" title="Une partie est déjà reprise : le reste peut encore être livré / facturé">
+          {type === "BL" ? "Facturé en partie" : type === "BC" ? "Livré en partie" : "Repris en partie"}
+        </span>
+      )}
+    </>
+  );
 };
 
 const PAIEMENTS = { paye: ["success", "Payée"], partiel: ["warning", "Partiel"], non_paye: ["danger", "Non payée"] };
