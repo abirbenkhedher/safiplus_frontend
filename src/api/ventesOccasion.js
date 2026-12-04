@@ -29,3 +29,18 @@ export const annulerVenteOccasion = (id, data) => apiClient.post(`/ventes-occasi
 export const supprimerVenteOccasion = (id) => apiClient.delete(`/ventes-occasion/${id}`);
 export const getAlertesOccasion = () => apiClient.get("/ventes-occasion/alertes");
 export const marquerAlertesOccasionVues = (items) => apiClient.post("/ventes-occasion/alertes/vu", { items });
+
+// ✅ Export Excel : ventes cochées, ou toute la liste affichée (ids) + résumé des filtres
+export const exportVentesOccasion = async (ids, filtres = "") => {
+  const r = await apiClient.post("/ventes-occasion/export", { ids, filtres }, { responseType: "blob" });
+  const url = window.URL.createObjectURL(new Blob([r.data], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `ventes_occasion_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
+};

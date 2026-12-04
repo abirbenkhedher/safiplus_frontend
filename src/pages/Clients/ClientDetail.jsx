@@ -14,6 +14,7 @@ import {
   FaCalendarAlt,
   FaPlus,
   FaFileInvoiceDollar,
+  FaMobileAlt,
 } from 'react-icons/fa';
 import { getClient } from '../../api/clients';
 import ReparationModal from '../../components/reparations/ReparationModal';
@@ -27,12 +28,20 @@ const TYPES_VENTE = {
   RETOUR: { label: 'Retour produit', color: '#8b5cf6' },
 };
 
+// ✅ Ventes occasion (y compris les anciens dossiers repris des réparations)
+const STATUTS_OCC = {
+  reserve: { label: 'Réservé', color: '#f59e0b' },
+  vendu: { label: 'Vendu', color: '#10b981' },
+  annule: { label: 'Annulé', color: '#6b7280' },
+};
+
 const ClientDetail = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const [client, setClient] = useState(null);
   const [reparations, setReparations] = useState([]);
   const [ventes, setVentes] = useState([]);
+  const [ventesOccasion, setVentesOccasion] = useState([]);
   const [stats, setStats] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -47,6 +56,7 @@ const ClientDetail = () => {
       setClient(response.data.client);
       setReparations(response.data.reparations || []);
       setVentes(response.data.ventes || []);
+      setVentesOccasion(response.data.ventesOccasion || []);
       setStats(response.data.stats || {});
     } catch {
       setError('Erreur lors du chargement du client');
@@ -104,9 +114,10 @@ const ClientDetail = () => {
     );
   }
 
-  const soldeTotalDu = (stats.totalRestant || 0) + (stats.ventesRestant || 0);
-  const totalPaye = (stats.totalPaye || 0) + (stats.ventesPaye || 0);
-  const transactionsImpayees = reparations.filter(r => (r.prix - r.acompte) > 0).length;
+  const soldeTotalDu = (stats.totalRestant || 0) + (stats.ventesRestant || 0) + (stats.occasionRestant || 0);
+  const totalPaye = (stats.totalPaye || 0) + (stats.ventesPaye || 0) + (stats.occasionPaye || 0);
+  const transactionsImpayees = reparations.filter(r => (r.prix - r.acompte) > 0).length
+    + ventesOccasion.filter((v) => (v.reste || 0) > 0).length;
 
   return (
     <>
@@ -284,9 +295,9 @@ const ClientDetail = () => {
           </div>
         </div>
 
-        {/* RÉSUMÉ - 3 CARTES */}
+        {/* RÉSUMÉ - 4 CARTES */}
         <div className="row g-3 mb-3">
-          <div className="col-12 col-md-4">
+          <div className="col-6 col-md-3">
             <div className="card-modern" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
               <div style={{
                 width: '52px', height: '52px', borderRadius: '14px',
@@ -307,7 +318,7 @@ const ClientDetail = () => {
             </div>
           </div>
 
-          <div className="col-12 col-md-4">
+          <div className="col-6 col-md-3">
             <div className="card-modern" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
               <div style={{
                 width: '52px', height: '52px', borderRadius: '14px',
@@ -328,7 +339,28 @@ const ClientDetail = () => {
             </div>
           </div>
 
-          <div className="col-12 col-md-4">
+          <div className="col-6 col-md-3">
+            <div className="card-modern" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <div style={{
+                width: '52px', height: '52px', borderRadius: '14px',
+                background: 'rgba(139, 92, 246, 0.12)', color: '#8b5cf6',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: '22px', flexShrink: 0,
+              }}>
+                <FaMobileAlt />
+              </div>
+              <div>
+                <div style={{ fontSize: '11.5px', color: 'var(--gray-500)', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Occasion
+                </div>
+                <div style={{ fontSize: '28px', fontWeight: '800', color: 'var(--gray-900)', lineHeight: 1.1 }}>
+                  {ventesOccasion.length}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="col-6 col-md-3">
             <div className="card-modern" style={{ 
               padding: '20px', display: 'flex', alignItems: 'center', gap: '16px',
               border: soldeTotalDu > 0 ? '1.5px solid var(--danger)' : '1px solid var(--gray-200)',
@@ -385,9 +417,10 @@ const ClientDetail = () => {
             {[
               { label: 'Dette réparations', value: formatMoney(stats.totalRestant), icon: <FaTools size={12} /> },
               { label: 'Dette ventes', value: formatMoney(stats.ventesRestant || 0), icon: <FaShoppingCart size={12} /> },
+              { label: 'Dette ventes occasion', value: formatMoney(stats.occasionRestant || 0), icon: <FaMobileAlt size={12} />, isDanger: (stats.occasionRestant || 0) > 0 },
               { label: 'Total payé', value: formatMoney(totalPaye), icon: <FaCheckCircle size={12} />, isSuccess: true },
               { label: 'Transactions impayées', value: transactionsImpayees, icon: <FaExclamationTriangle size={12} />, isDanger: transactionsImpayees > 0 },
-            ].map((item, i) => (
+            ].map((item, i, liste) => (
               <div
                 key={i}
                 style={{
@@ -395,7 +428,7 @@ const ClientDetail = () => {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   padding: '14px 20px',
-                  borderBottom: i < 3 ? '1px solid var(--gray-200)' : 'none',
+                  borderBottom: i < liste.length - 1 ? '1px solid var(--gray-200)' : 'none',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -791,6 +824,124 @@ const ClientDetail = () => {
                           <span style={{ fontSize: '12.5px', color: 'var(--gray-600)', fontWeight: '500' }}>
                             {formatDate(vente.date || vente.createdAt)}
                           </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* ✅ HISTORIQUE DES VENTES OCCASION (anciens dossiers transférés compris) */}
+        <div className="card-modern mt-3" style={{ padding: 0, overflow: 'hidden' }}>
+          <div style={{
+            padding: '20px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            borderBottom: '1px solid var(--gray-200)', background: 'var(--gray-50)',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{
+                width: '36px', height: '36px', borderRadius: '10px',
+                background: 'rgba(139, 92, 246, 0.12)', color: '#8b5cf6',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '15px',
+              }}>
+                <FaMobileAlt />
+              </div>
+              <div>
+                <h2 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--gray-900)', margin: 0 }}>
+                  Historique des ventes occasion
+                </h2>
+                <div style={{ fontSize: '12px', color: 'var(--gray-500)' }}>
+                  {ventesOccasion.length} vente(s)
+                  {(stats.occasionRestant || 0) > 0 && (
+                    <span style={{ color: 'var(--danger)', fontWeight: 600 }}> · reste {formatMoney(stats.occasionRestant)}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {ventesOccasion.length === 0 ? (
+            <div style={{ padding: '40px 20px', textAlign: 'center' }}>
+              <div style={{ fontSize: '40px', marginBottom: '10px', opacity: 0.3 }}>📱</div>
+              <div style={{ fontSize: '13px', color: 'var(--gray-500)' }}>Aucune vente occasion pour ce client</div>
+            </div>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                <thead>
+                  <tr style={{ background: 'var(--surface)', borderBottom: '2px solid var(--gray-200)' }}>
+                    {[
+                      ['N°', 'left'], ['Appareil', 'left'], ['Statut', 'left'], ['Paiement', 'left'],
+                      ['Prix', 'right'], ['Date', 'right'],
+                    ].map(([label, align]) => (
+                      <th key={label} style={{ padding: '14px 20px', textAlign: align, fontSize: '11px', fontWeight: '700', color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {ventesOccasion.map((v, index) => {
+                    const st = STATUTS_OCC[v.statut] || { label: v.statut, color: 'var(--gray-500)' };
+                    const annule = v.statut === 'annule';
+                    const reste = v.reste || 0;
+                    const pill = annule ? null : reste > 0
+                      ? { bg: 'rgba(245, 158, 11, 0.15)', color: '#d97706', label: `◐ Reste ${reste.toFixed(3)}` }
+                      : { bg: 'rgba(16, 185, 129, 0.15)', color: '#059669', label: '✓ Payé' };
+                    const echue = v.prochaineEcheance && new Date(v.prochaineEcheance.date) <= new Date();
+                    const rowBg = index % 2 === 0 ? 'var(--surface)' : 'var(--gray-50)';
+                    return (
+                      <tr
+                        key={v._id}
+                        style={{ cursor: 'pointer', borderBottom: '1px solid var(--gray-100)', transition: 'background 150ms ease', background: rowBg }}
+                        onClick={() => navigate(`/ventes-occasion?voir=${v._id}`)}
+                        onMouseEnter={(e) => e.currentTarget.style.background = 'var(--primary-light)'}
+                        onMouseLeave={(e) => e.currentTarget.style.background = rowBg}
+                      >
+                        <td style={{ padding: '14px 20px' }}>
+                          <span style={{ display: 'inline-block', padding: '4px 10px', borderRadius: '6px', background: 'var(--gray-100)', color: 'var(--gray-700)', fontSize: '11px', fontWeight: '700', fontFamily: 'monospace' }}>
+                            {v.numero || '-'}
+                          </span>
+                          {v.ancienNumero && (
+                            <div style={{ fontSize: '11px', color: 'var(--gray-500)', marginTop: '3px' }} title="Repris d'un ancien dossier de réparation">
+                              ex {v.ancienNumero}
+                            </div>
+                          )}
+                        </td>
+                        <td style={{ padding: '14px 20px' }}>
+                          <div style={{ fontWeight: '600', color: 'var(--gray-800)' }}>{v.appareil || '-'}</div>
+                          <div style={{ fontSize: '11px', color: 'var(--gray-500)', marginTop: '2px' }}>
+                            {[v.categorie, v.etat, v.numeroSerie].filter(Boolean).join(' · ')}
+                          </div>
+                        </td>
+                        <td style={{ padding: '14px 20px' }}>
+                          <span style={{ display: 'inline-block', padding: '4px 10px', borderRadius: '20px', background: st.color, color: 'white', fontSize: '11px', fontWeight: '600', whiteSpace: 'nowrap' }}>
+                            {st.label}
+                          </span>
+                          {v.dateVente && (
+                            <div style={{ fontSize: '11px', color: 'var(--gray-500)', marginTop: '3px', whiteSpace: 'nowrap' }}>remis le {formatDate(v.dateVente)}</div>
+                          )}
+                        </td>
+                        <td style={{ padding: '14px 20px' }}>
+                          {pill ? (
+                            <span style={{ display: 'inline-block', padding: '4px 10px', borderRadius: '20px', background: pill.bg, color: pill.color, fontSize: '11px', fontWeight: '600', whiteSpace: 'nowrap' }}>
+                              {pill.label}
+                            </span>
+                          ) : <span style={{ color: 'var(--gray-400)' }}>—</span>}
+                          {v.prochaineEcheance && (
+                            <div style={{ fontSize: '11px', marginTop: '3px', whiteSpace: 'nowrap', color: echue ? 'var(--danger)' : 'var(--gray-500)', fontWeight: echue ? 600 : 400 }}>
+                              échéance {formatDate(v.prochaineEcheance.date)}{echue ? ' · échue' : ''}
+                            </div>
+                          )}
+                        </td>
+                        <td style={{ padding: '14px 20px', textAlign: 'right' }}>
+                          <div style={{ fontWeight: '700', fontSize: '14px', color: 'var(--gray-900)' }}>{(v.prix || 0).toFixed(3)}</div>
+                          <div style={{ fontSize: '10px', color: 'var(--gray-500)', fontWeight: '500' }}>payé {(v.paye || 0).toFixed(3)} TND</div>
+                        </td>
+                        <td style={{ padding: '14px 20px', textAlign: 'right' }}>
+                          <span style={{ fontSize: '12.5px', color: 'var(--gray-600)', fontWeight: '500' }}>{formatDate(v.date)}</span>
                         </td>
                       </tr>
                     );

@@ -7,8 +7,9 @@ import {
 } from "react-icons/fa";
 import {
   getVentesOccasion, getVenteOccasion, encaisserVenteOccasion, annulerVenteOccasion, supprimerVenteOccasion,
-  updateVenteOccasion, getIdentiteOccasion, MODES_OCCASION, STATUTS_OCCASION,
+  updateVenteOccasion, getIdentiteOccasion, exportVentesOccasion, MODES_OCCASION, STATUTS_OCCASION,
 } from "../../api/ventesOccasion";
+import ExportButton from "../../components/common/ExportButton";
 import { Page, PageHeader, Alert, IconBtn, FormModal, Field } from "../../components/atelier/ui";
 import DataTable from "../../components/common/DataTable";
 import MultiSelect from "../../components/common/MultiSelect";
@@ -248,6 +249,17 @@ const VentesOccasion = () => {
   const [encaisser, setEncaisser] = useState(null);
   const [annuler, setAnnuler] = useState(null);
   const [fiche, setFiche] = useState(null);
+  // ✅ Sélection multiple (cases à cocher) → export de la sélection, comme la liste des réparations
+  const [selectedRows, setSelectedRows] = useState([]);
+  const [toggleCleared, setToggleCleared] = useState(false);
+  const clearSelection = () => { setSelectedRows([]); setToggleCleared((t) => !t); };
+  // Filtres ou recherche changés : la sélection ne correspond plus à la liste affichée
+  const cleSelection = JSON.stringify([filters, searchInput.trim()]);
+  const [derniereCle, setDerniereCle] = useState(cleSelection);
+  if (derniereCle !== cleSelection) {
+    setDerniereCle(cleSelection);
+    if (selectedRows.length) { setSelectedRows([]); setToggleCleared((t) => !t); }
+  }
   // En-tête du bon imprimé : identité de la boutique (Paramètres : nom, adresse, 2 téléphones)
   const [identite, setIdentite] = useState(null);
   useEffect(() => { getIdentiteOccasion().then((r) => setIdentite(r.data.data)).catch(() => {}); }, []);
@@ -279,6 +291,12 @@ const VentesOccasion = () => {
     if (id) {
       setParams({}, { replace: true });
       getVenteOccasion(id).then((r) => setEncaisser(r.data.data)).catch((e) => setErr(errMsg(e)));
+    }
+    // ?voir=<id> : depuis la fiche client → ouvre la fiche de la vente
+    const voir = params.get("voir");
+    if (voir) {
+      setParams({}, { replace: true });
+      getVenteOccasion(voir).then((r) => setFiche(r.data.data)).catch((e) => setErr(errMsg(e)));
     }
   }, [params, setParams]);
 
@@ -312,6 +330,26 @@ const VentesOccasion = () => {
   const actives = filtrees.filter((v) => v.statut !== "annule");
   const nbRetard = actives.filter(enRetard).length;
   const resteTotal = actives.reduce((t, v) => t + toM(v.reste), 0) / 1000;
+
+  // ---- Export Excel : la sélection, sinon toute la liste affichée (filtres + recherche) ----
+  const resumeFiltres = () => {
+    const noms = (opts, vals) => vals.map((x) => opts.find((o) => o.value === x)?.label || x).join(", ");
+    const parts = [];
+    if (q) parts.push(`Recherche : ${q}`);
+    if (filters.dateDebut || filters.dateFin) parts.push(`Créée : ${filters.dateDebut || "…"} → ${filters.dateFin || "…"}`);
+    if (filters.dateRemiseDebut || filters.dateRemiseFin) parts.push(`Remise : ${filters.dateRemiseDebut || "…"} → ${filters.dateRemiseFin || "…"}`);
+    if (filters.statut.length) parts.push(`Statut : ${noms(OPTIONS_STATUT, filters.statut)}`);
+    if (filters.paiement.length) parts.push(`Paiement : ${noms(OPTIONS_PAIEMENT, filters.paiement)}`);
+    if (filters.categorie.length) parts.push(`Catégorie : ${noms(optionsDe(ventes, "categorie"), filters.categorie)}`);
+    if (filters.marque.length) parts.push(`Marque : ${noms(optionsDe(ventes, "marque"), filters.marque)}`);
+    return parts.join(" | ");
+  };
+  const exporter = async () => {
+    const liste = selectedRows.length ? selectedRows : filtrees;
+    if (!liste.length) { setErr("Aucune vente à exporter"); return; }
+    const resume = selectedRows.length ? `${selectedRows.length} vente(s) sélectionnée(s)` : resumeFiltres();
+    await exportVentesOccasion(liste.map((v) => v._id), resume);
+  };
 
   const supprimer = async (v) => {
     if (!(await confirmer({ title: "Supprimer", message: `Supprimer la vente ${v.numero} ?`, variant: "danger", confirmText: "Supprimer" }))) return;
@@ -415,6 +453,12 @@ const VentesOccasion = () => {
   return (
     <Page>
       <PageHeader title="Vente occasion" subtitle="Téléphones et PC d'occasion : réservation, paiement en tranches, vente" icon={<FaMobileAlt />}>
+        {selectedRows.length > 0 && (
+          <button type="button" className="btn-modern btn-modern-outline" onClick={clearSelection} title="Désélectionner tout">
+            <FaTimes /> Désélectionner
+          </button>
+        )}
+        <ExportButton onExport={exporter} label={selectedRows.length > 0 ? `Exporter (${selectedRows.length})` : "Excel"} />
         <button type="button" className="btn-modern btn-modern-primary" onClick={() => setEdit({})}>
           <FaPlus size={12} /> Nouvelle vente occasion
         </button>
@@ -510,6 +554,7 @@ const VentesOccasion = () => {
         </div>
         <div className="search-bar-meta">
           <span><strong>{filtrees.length}</strong> résultat{filtrees.length > 1 ? "s" : ""}{activeCount > 0 && " (filtré)"}</span>
+          {selectedRows.length > 0 && <span className="search-bar-selected">• {selectedRows.length} sélectionnée(s)</span>}
         </div>
       </div>
 
@@ -521,7 +566,10 @@ const VentesOccasion = () => {
           loading={loading}
           actions={false}
           searchable={false}
-          onRowClicked={(v) => setFiche(v)}
+          onRowClicked={selectedRows.length > 0 ? undefined : (v) => setFiche(v)}
+          selectableRows
+          onSelectedRowsChange={({ selectedRows: s }) => setSelectedRows(s)}
+          clearSelectedRows={toggleCleared}
           emptyMessage="Aucune vente occasion"
           emptyGuide={activeCount || q ? null : {
             texte: "Téléphones et PC d'occasion : réservation avec acompte, paiement en tranches, puis remise au client.",
