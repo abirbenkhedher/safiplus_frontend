@@ -55,6 +55,9 @@ export const validerCommissions = (data) => apiClient.post("/remuneration/commis
 export const getEcritures = (params) => apiClient.get("/remuneration/ecritures", { params });
 export const createEcriture = (data) => apiClient.post("/remuneration/ecritures", data, idem());
 export const annulerEcriture = (id, motif) => apiClient.post(`/remuneration/ecritures/${id}/annuler`, { motif }, idem());
+// ✅ Primes sur bénéfice (famille, vente occasion ou total)
+export const getApercuPrimeBenefice = (params) => apiClient.get("/remuneration/primes-benefice/apercu", { params });
+export const createPrimesBenefice = (data, key) => apiClient.post("/remuneration/primes-benefice", data, idem(key));
 export const getPaiementsReparateurs = (params) => apiClient.get("/remuneration/paiements", { params });
 export const createPaiementReparateur = (data) => apiClient.post("/remuneration/paiements", data, idem());
 export const annulerPaiementReparateur = (id, motif) => apiClient.post(`/remuneration/paiements/${id}/annuler`, { motif }, idem());

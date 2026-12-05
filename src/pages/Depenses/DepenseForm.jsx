@@ -50,6 +50,10 @@ const DepenseForm = ({ depense, onClose, onSaved }) => {
       setError("Montant invalide");
       return;
     }
+    if (form.type === "OCCASION" && !String(form.designation || "").trim()) {
+      setError("Indiquez la dépense (ex. publicité, transport pour acheter des appareils)");
+      return;
+    }
     if (form.type === "DIVERSE" && !form.categorieDiverse) {
       setError("Veuillez choisir une catégorie diverse");
       return;
@@ -110,7 +114,7 @@ const DepenseForm = ({ depense, onClose, onSaved }) => {
 
           {/* Type toggle */}
           <div style={{ display: "flex", gap: "10px", marginBottom: "16px" }}>
-            {["REPARATION", "DIVERSE"].map((t) => (
+            {["REPARATION", "DIVERSE", "OCCASION"].map((t) => (
               <button
                 type="button"
                 key={t}
@@ -127,7 +131,7 @@ const DepenseForm = ({ depense, onClose, onSaved }) => {
                   color: form.type === t ? "var(--primary)" : "#6b7280",
                 }}
               >
-                {t === "REPARATION" ? "🔧 Réparation" : "🚚 Diverse"}
+                {t === "REPARATION" ? "🔧 Réparation" : t === "OCCASION" ? "📱 Vente occasion" : "🚚 Diverse"}
               </button>
             ))}
           </div>
@@ -144,6 +148,20 @@ const DepenseForm = ({ depense, onClose, onSaved }) => {
             />
           </Field>
 
+          {form.type === "OCCASION" && (
+            <>
+              <p style={{ fontSize: 12, color: "var(--gray-500)", margin: "0 0 10px" }}>
+                Dépense générale de la vente occasion (publicité, transport…) : déduite du bénéfice occasion, pas de celui des réparations.
+                L'achat d'un appareil et ses frais se saisissent dans « Vente occasion ».
+              </p>
+              <Field label="Désignation *">
+                <input type="text" value={form.designation} onChange={(e) => set("designation", e.target.value)} style={inputStyle}
+                  maxLength={300} placeholder="Ex. : publicité Facebook, transport pour acheter des téléphones…" />
+              </Field>
+            </>
+          )}
+
+          {form.type !== "OCCASION" && (
           <Field label="Famille (statistiques Bénéfice)">
             <select
               value={form.famille}
@@ -156,6 +174,7 @@ const DepenseForm = ({ depense, onClose, onSaved }) => {
               ))}
             </select>
           </Field>
+          )}
 
           {form.type === "DIVERSE" && (
             <>

@@ -3,12 +3,14 @@ import { useSearchParams } from "react-router-dom";
 import { Modal } from "react-bootstrap";
 import {
   FaMobileAlt, FaPlus, FaEye, FaEdit, FaPrint, FaBan, FaTrash, FaMoneyBillWave, FaSearch, FaHandHoldingUsd,
-  FaCalendarTimes, FaBoxOpen, FaCalendarAlt, FaFilter, FaTimes, FaBoxes, FaTrademark,
+  FaCalendarTimes, FaBoxOpen, FaCalendarAlt, FaFilter, FaTimes, FaBoxes, FaTrademark, FaTools,
 } from "react-icons/fa";
 import {
   getVentesOccasion, getVenteOccasion, encaisserVenteOccasion, annulerVenteOccasion, supprimerVenteOccasion,
   updateVenteOccasion, getIdentiteOccasion, exportVentesOccasion, MODES_OCCASION, STATUTS_OCCASION,
+  setPrixAchatOccasion, ajouterFraisVenteOccasion, retirerFraisVenteOccasion,
 } from "../../api/ventesOccasion";
+import FraisOccasionModal from "../../components/venteOccasion/FraisOccasionModal";
 import ExportButton from "../../components/common/ExportButton";
 import { Page, PageHeader, Alert, IconBtn, FormModal, Field } from "../../components/atelier/ui";
 import DataTable from "../../components/common/DataTable";
@@ -139,7 +141,73 @@ const AnnulerModal = ({ vente, onClose, onDone }) => {
 // ------------------------------------------------------------
 // Fiche
 // ------------------------------------------------------------
-const FicheModal = ({ vente, onClose }) => (
+const SOURCES_COUT = { STOCK: "sorti du stock (coût exact)", MANUEL: "prix d'achat saisi" };
+const CoutBenefice = ({ vente, onUpdate }) => {
+  const stock = vente.cout?.source === "STOCK";
+  const [prixAchat, setPrixAchat] = useState(vente.cout?.total ?? "");
+  const [frais, setFrais] = useState(false);
+  const [err, setErr] = useState("");
+  const enregistrerPrix = async () => {
+    setErr("");
+    try { onUpdate((await setPrixAchatOccasion(vente._id, prixAchat === "" ? null : Number(prixAchat))).data.data, "Prix d'achat enregistré"); }
+    catch (e) { setErr(errMsg(e)); }
+  };
+  const retirer = async (f) => {
+    if (!(await confirmer({ title: "Retirer le frais", message: `Retirer « ${f.libelle} » (${tnd(f.montant)}) ?`, variant: "danger", confirmText: "Retirer" }))) return;
+    try { onUpdate((await retirerFraisVenteOccasion(vente._id, f._id)).data.data, "Frais retiré"); } catch (e) { setErr(errMsg(e)); }
+  };
+  return (
+    <>
+      <div className="vo-section-titre mt-3">Coût et bénéfice <span className="vo-sous">(administrateur)</span></div>
+      <Alert msg={err} onClose={() => setErr("")} />
+      <div className="vo-detail-grid">
+        <div>
+          <label>Coût de l'appareil</label>
+          {vente.cout?.total !== null && vente.cout?.total !== undefined ? <strong>{tnd(vente.cout.total)}</strong> : <span className="badge-modern badge-modern-warning">Prix d'achat manquant</span>}
+          <div className="vo-sous">
+            {SOURCES_COUT[vente.cout?.source] || "inconnu"}
+            {stock && vente.cout.fraisAppareil > 0 && ` · achat ${tnd(vente.cout.prixAchat)} + frais ${tnd(vente.cout.fraisAppareil)}`}
+          </div>
+        </div>
+        <div><label>Frais après la vente</label>{tnd(vente.fraisTotal || 0)}</div>
+        <div><label>Marge</label>{vente.marge === null || vente.marge === undefined ? "—" : <strong style={{ color: vente.marge >= 0 ? "var(--success)" : "var(--danger)" }}>{tnd(vente.marge)}</strong>}</div>
+      </div>
+      {!stock && vente.statut !== "annule" && (
+        <div className="d-flex gap-2 align-items-end flex-wrap mb-2">
+          <div>
+            <div className="vo-lbl">Prix d'achat (TND)</div>
+            <input type="number" min="0" step="0.001" className="form-control-modern" style={{ maxWidth: 160 }} value={prixAchat} onChange={(e) => setPrixAchat(e.target.value)} placeholder="Inconnu" />
+          </div>
+          <button type="button" className="btn-modern btn-modern-primary btn-sm" onClick={enregistrerPrix}>Enregistrer le prix d'achat</button>
+        </div>
+      )}
+      {(vente.frais || []).length > 0 && (
+        <table className="vo-liste-simple">
+          <thead><tr><th>Date</th><th>Frais après la vente</th><th className="text-end">Montant</th><th /></tr></thead>
+          <tbody>
+            {vente.frais.map((f) => (
+              <tr key={f._id}>
+                <td>{dateFr(f.date)}</td><td>{f.libelle}{f.piece ? ` · pièce ×${f.quantite}` : ""}</td>
+                <td className="text-end">{tnd(f.montant)}</td>
+                <td className="text-end">{vente.statut !== "annule" && <IconBtn title="Retirer" tone="danger" onClick={() => retirer(f)}><FaTrash /></IconBtn>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {vente.statut !== "annule" && (
+        <button type="button" className="vo-lien mt-1" onClick={() => setFrais(true)}><FaTools size={10} /> Ajouter un frais après la vente (garantie, pièce…)</button>
+      )}
+      {frais && (
+        <FraisOccasionModal titre={`Frais après la vente — ${vente.numero}`} aide="Déduit de la marge de cette vente."
+          onClose={() => setFrais(false)}
+          onSubmit={async (body) => { const v = (await ajouterFraisVenteOccasion(vente._id, body)).data.data; setFrais(false); onUpdate(v, "Frais ajouté"); }} />
+      )}
+    </>
+  );
+};
+
+const FicheModal = ({ vente, onClose, admin = false, onUpdate }) => (
   <Modal show onHide={onClose} centered size="lg" scrollable dialogClassName="atelier-modal">
     <Modal.Header closeButton><Modal.Title>{vente.numero} <Badge statut={vente.statut} /></Modal.Title></Modal.Header>
     <Modal.Body>
@@ -200,6 +268,7 @@ const FicheModal = ({ vente, onClose }) => (
           </table>
         </>
       )}
+      {admin && onUpdate && <CoutBenefice key={`${vente._id}-${vente.updatedAt}`} vente={vente} onUpdate={onUpdate} />}
     </Modal.Body>
     <Modal.Footer>
       <button type="button" className="btn-modern btn-modern-outline" onClick={onClose}>Fermer</button>
@@ -249,6 +318,8 @@ const VentesOccasion = () => {
   const [encaisser, setEncaisser] = useState(null);
   const [annuler, setAnnuler] = useState(null);
   const [fiche, setFiche] = useState(null);
+  // ✅ Les appareils s'achètent dans « Pièces & stock » ; ici on les vend (choix dans la vente)
+  const admin = isAdmin();
   // ✅ Sélection multiple (cases à cocher) → export de la sélection, comme la liste des réparations
   const [selectedRows, setSelectedRows] = useState([]);
   const [toggleCleared, setToggleCleared] = useState(false);
@@ -412,6 +483,15 @@ const VentesOccasion = () => {
         </div>
       ),
     },
+    ...(admin ? [{
+      name: "Marge", sortable: true, right: true, minWidth: "110px",
+      selector: (v) => (v.marge === null || v.marge === undefined ? -Infinity : v.marge),
+      cell: (v) => {
+        if (v.statut === "annule") return "—";
+        if (v.marge === null || v.marge === undefined) return <span className="badge-modern badge-modern-warning" title="Ouvrez la vente pour saisir le prix d'achat">prix d'achat ?</span>;
+        return <span style={{ fontWeight: 700, color: v.marge >= 0 ? "var(--success)" : "var(--danger)" }}>{tnd(v.marge)}</span>;
+      },
+    }] : []),
     {
       name: "Prochaine échéance", sortable: true, minWidth: "140px",
       selector: (v) => { const e = v.statut !== "annule" && prochaine(v); return e ? new Date(e.date).getTime() : Number.MAX_SAFE_INTEGER; },
@@ -466,6 +546,7 @@ const VentesOccasion = () => {
 
       <Alert msg={err} onClose={() => setErr("")} />
       <Alert msg={msg} type="success" onClose={() => setMsg("")} />
+
 
       {/* ==================== STATS ==================== */}
       <div className="row g-3 mb-4">
@@ -582,12 +663,19 @@ const VentesOccasion = () => {
       </div>
 
       {edit && (
-        <VenteOccasionModal show vente={edit._id ? edit : null} onClose={() => setEdit(null)}
-          onSaved={(v, cree) => { setEdit(null); remplacer(v, cree ? `Vente ${v.numero} enregistrée` : `Vente ${v.numero} modifiée`); }} />
+        <VenteOccasionModal show vente={edit?._id ? edit : null}
+          onClose={() => setEdit(null)}
+          onSaved={(v, cree) => {
+            setEdit(null);
+            remplacer(v, cree ? `Vente ${v.numero} enregistrée` : `Vente ${v.numero} modifiée`);
+          }} />
       )}
       {encaisser && <EncaisserModal vente={encaisser} onClose={() => setEncaisser(null)} onDone={(v, t) => { setEncaisser(null); remplacer(v, t); }} />}
-      {annuler && <AnnulerModal vente={annuler} onClose={() => setAnnuler(null)} onDone={(v, t) => { setAnnuler(null); remplacer(v, t); }} />}
-      {fiche && <FicheModal vente={fiche} onClose={() => setFiche(null)} />}
+      {annuler && <AnnulerModal vente={annuler} onClose={() => setAnnuler(null)} onDone={(v, t) => { setAnnuler(null); remplacer(v, v.cout?.source === "STOCK" ? `${t} — l'appareil revient en stock` : t); }} />}
+      {fiche && (
+        <FicheModal vente={fiche} admin={admin} onClose={() => setFiche(null)}
+          onUpdate={(v, texte) => { setFiche(v); remplacer(v, texte); }} />
+      )}
     </Page>
   );
 };

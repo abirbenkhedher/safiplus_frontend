@@ -36,6 +36,7 @@ const NouveauMenu = () => {
   const atelier = [
     hasModule('atelier') && hasPermission('reparations') && { key: 'reparation', label: 'Réparation', icon: <FaTools />, go: () => openNewReparation() },
     hasModule('atelier') && (hasPermission('ventes_occasion') || hasPermission('reparations')) && { key: 'occasion', label: 'Vente occasion', icon: <FaMobileAlt />, go: () => navigate('/ventes-occasion?nouvelle=1') },
+    hasModule('atelier') && hasPermission('stock') && { key: 'achat-occasion', label: 'Achat appareil occasion', icon: <FaMobileAlt />, go: () => navigate('/stock?nouveau=occasion') },
   ];
   const communs = [
     hasPermission('clients') && { key: 'client', label: 'Client', icon: <FaUser />, go: () => navigate('/clients?nouveau=1') },

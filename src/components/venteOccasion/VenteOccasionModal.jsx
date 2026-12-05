@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Modal } from "react-bootstrap";
+import { Link } from "react-router-dom";
 import { FaPlus, FaTrash, FaCheck, FaTimes, FaUser, FaMoneyBillWave } from "react-icons/fa";
 import {
-  getReferentielOccasion, ajouterEtatOccasion, createVenteOccasion, updateVenteOccasion, MODES_OCCASION,
+  getReferentielOccasion, ajouterEtatOccasion, createVenteOccasion, updateVenteOccasion, MODES_OCCASION, getAppareilsOccasion,
 } from "../../api/ventesOccasion";
 import { useReparationData } from "../../hooks/useReparationData";
 import ClientSelector from "../reparations/ClientSelector";
@@ -51,7 +52,7 @@ const repartir = (resteM, nb, premiere) => {
 
 const VIDE = {
   client: "", categorie: "", objet: "", marque: "", modele: "", numeroSerie: "", etat: "",
-  prix: "", acompte: "", modePaiement: "ESPECES", statut: "reserve",
+  prix: "", acompte: "", modePaiement: "ESPECES", statut: "reserve", prixAchat: "",
 };
 
 // ✅ Brouillon (comme le modal réparation) : la saisie d'une NOUVELLE vente est gardée
@@ -60,9 +61,20 @@ const cleBrouillon = (userId, boutique) => `venteOccasion_draft:${userId || ""}:
 const lireBrouillon = (cle) => { try { return JSON.parse(localStorage.getItem(cle) || "null"); } catch { return null; } };
 const effacerBrouillon = (cle) => { try { localStorage.removeItem(cle); } catch { /* navigateur sans stockage */ } };
 
-const VenteOccasionModal = ({ show, vente, onClose, onSaved }) => {
+// appareil : appareil d'occasion déjà choisi dans le stock (sort au coût exact, champs verrouillés).
+// Sinon on le choisit ici (« Appareil en stock ») ; en stock détaillé c'est obligatoire.
+/** Champs de la vente remplis depuis un appareil du stock. */
+const champsDe = (a) => ({
+  categorie: idOf(a.categorie), objet: idOf(a.objet), marque: idOf(a.marque),
+  modele: idOf(a.modele), numeroSerie: a.numeroSerie || "", etat: a.etat || "",
+});
+
+const VenteOccasionModal = ({ show, vente, appareil: appareilInitial = null, onClose, onSaved }) => {
   const edition = Boolean(vente?._id);
-  const { user, activeBoutique } = useAuth();
+  const [appareil, setAppareil] = useState(appareilInitial);
+  const [stockDispo, setStockDispo] = useState([]); // appareils d'occasion en stock (achetés dans Pièces & stock)
+  const { user, activeBoutique, isAdmin } = useAuth();
+  const admin = typeof isAdmin === "function" ? isAdmin() : !!isAdmin;
   const cle = cleBrouillon(user?._id, activeBoutique);
   const [brouillon, setBrouillon] = useState(false); // brouillon récupéré à l'ouverture
   const [form, setForm] = useState(VIDE);
@@ -84,6 +96,8 @@ const VenteOccasionModal = ({ show, vente, onClose, onSaved }) => {
     setNouvelEtat(null);
     refresh?.();
     getReferentielOccasion().then((r) => setRef(r.data.data)).catch((e) => setErr(errMsg(e)));
+    setAppareil(appareilInitial);
+    if (!vente?._id) getAppareilsOccasion().then((r) => setStockDispo(r.data.data || [])).catch(() => setStockDispo([]));
     if (vente?._id) {
       setForm({
         ...VIDE,
@@ -96,6 +110,11 @@ const VenteOccasionModal = ({ show, vente, onClose, onSaved }) => {
       }));
       setEcheances(ech);
       setManuel(ech.length > 0);
+    } else if (appareilInitial?._id) {
+      setForm({ ...VIDE, ...champsDe(appareilInitial), prix: appareilInitial.prixVente ?? "" });
+      setEcheances([]);
+      setManuel(false);
+      setBrouillon(false);
     } else {
       const b = lireBrouillon(cle);
       if (b?.form) {
@@ -113,18 +132,31 @@ const VenteOccasionModal = ({ show, vente, onClose, onSaved }) => {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show, vente?._id, cle]);
+  }, [show, vente?._id, appareilInitial?._id, cle]);
+
+  // ✅ Choix de l'appareil dans le stock : ses informations remplissent la vente
+  const detaille = ref.modeStock === "detaille";
+  const choisirAppareil = (id) => {
+    const a = stockDispo.find((x) => String(x._id) === String(id));
+    if (!a) return;
+    setAppareil(a);
+    setForm((f) => ({ ...f, ...champsDe(a), prix: f.prix === "" || f.prix === undefined ? (a.prixVente ?? "") : f.prix }));
+  };
+  const retirerAppareil = () => {
+    setAppareil(null);
+    setForm((f) => ({ ...f, categorie: "", objet: "", marque: "", modele: "", numeroSerie: "", etat: "" }));
+  };
 
   // Sauvegarde du brouillon (1 s après la dernière frappe), seulement pour une nouvelle vente commencée
   useEffect(() => {
-    if (!show || edition) return undefined;
+    if (!show || edition || appareil) return undefined;
     const commence = form.client || form.categorie || form.marque || form.numeroSerie || form.prix || form.etat;
     if (!commence) return undefined;
     const t = setTimeout(() => {
       try { localStorage.setItem(cle, JSON.stringify({ form, nbTranches, premiere, manuel, echeances })); } catch { /* stockage indisponible */ }
     }, 1000);
     return () => clearTimeout(t);
-  }, [show, edition, cle, form, nbTranches, premiere, manuel, echeances]);
+  }, [show, edition, appareil, cle, form, nbTranches, premiere, manuel, echeances]);
 
   const toutEffacer = () => {
     effacerBrouillon(cle);
@@ -174,6 +206,7 @@ const VenteOccasionModal = ({ show, vente, onClose, onSaved }) => {
   const enregistrer = async () => {
     setErr("");
     if (!form.client) return setErr("Choisissez le client");
+    if (!edition && detaille && !appareil) return setErr("Stock détaillé : choisissez l'appareil dans « Appareil en stock »");
     if (!form.categorie) return setErr("Choisissez la catégorie");
     if (!form.objet || !form.marque) return setErr("Objet et marque obligatoires");
     if (!form.etat.trim()) return setErr("Choisissez l'état");
@@ -188,7 +221,10 @@ const VenteOccasionModal = ({ show, vente, onClose, onSaved }) => {
       prix: Number(form.prix),
       echeances: resteM > 0 ? tranches.map((e) => ({ _id: e._id, date: e.date, montant: Number(e.montant) })) : [],
     };
+    delete body.prixAchat;
     if (edition) { delete body.acompte; delete body.modePaiement; } else body.acompte = Number(form.acompte) || 0;
+    if (!edition && appareil?._id) body.stock = appareil._id;
+    else if (!edition && admin && form.prixAchat !== "") body.prixAchat = Number(form.prixAchat);
     setBusy(true);
     try {
       const r = edition ? await updateVenteOccasion(vente._id, body) : await createVenteOccasion(body);
@@ -207,10 +243,10 @@ const VenteOccasionModal = ({ show, vente, onClose, onSaved }) => {
         <form onSubmit={(e) => { e.preventDefault(); enregistrer(); }} style={{ display: "contents" }}>
           <Modal.Header closeButton>
             <Modal.Title>
-              {edition ? `Vente occasion ${vente.numero}` : "Nouvelle vente occasion"}
+              {edition ? `Vente occasion ${vente.numero}` : appareil ? "Vendre un appareil du stock" : "Nouvelle vente occasion"}
               <span className="vo-famille">{ref.famille}</span>
             </Modal.Title>
-            {brouillon && !edition && (
+            {brouillon && !edition && !appareil && (
               <span className="vo-brouillon">
                 📝 Brouillon récupéré
                 <button type="button" onClick={toutEffacer}>Effacer</button>
@@ -226,6 +262,44 @@ const VenteOccasionModal = ({ show, vente, onClose, onSaved }) => {
                 <div className="vo-lbl">Client *</div>
                 <ClientSelector value={form.client} onChange={(id) => set("client", id)} />
 
+                {!edition && (
+                  <>
+                    <div className="vo-lbl">Appareil en stock{detaille ? " *" : ""}</div>
+                    {appareil ? (
+                      <div className="vo-appareil-stock">
+                        <div className="d-flex justify-content-between align-items-start gap-2">
+                          <div>
+                            <strong>{appareil.appareil}</strong>
+                            <div className="vo-sous">{[appareil.etat, appareil.numeroSerie, appareil.reference].filter(Boolean).join(" · ")}</div>
+                            {admin && <div className="vo-sous">Coût exact : <strong>{tnd(appareil.cout)}</strong> (achat {tnd(appareil.prixAchat)}{appareil.fraisTotal ? ` + frais ${tnd(appareil.fraisTotal)}` : ""})</div>}
+                          </div>
+                          {!appareilInitial && (
+                            <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={retirerAppareil}>Changer</button>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <SearchSelect
+                          options={stockDispo.map((a) => ({
+                            value: a._id, code: a.numeroSerie || "", reference: a.reference || "",
+                            label: [a.appareil, a.etat, a.numeroSerie, a.reference].filter(Boolean).join(" · "),
+                          }))}
+                          value=""
+                          onChange={choisirAppareil}
+                          scannable
+                          placeholder={stockDispo.length ? "Chercher par IMEI, modèle, référence…" : "Aucun appareil en stock"}
+                          disabled={!stockDispo.length}
+                        />
+                        <div className="vo-hint">
+                          {detaille ? "Stock détaillé : l'appareil vendu doit venir du stock. " : "Facultatif : un appareil du stock sort à son coût exact. "}
+                          Pas dans la liste ? <Link to="/stock?nouveau=occasion" onClick={onClose}>Acheter un appareil (Pièces & stock)</Link>
+                        </div>
+                      </>
+                    )}
+                  </>
+                )}
+                {!appareil && (edition || !detaille) && <>
                 <div className="vo-lbl">Catégorie *</div>
                 <div className="vo-chips">
                   {ref.categories.map((c) => (
@@ -287,6 +361,7 @@ const VenteOccasionModal = ({ show, vente, onClose, onSaved }) => {
                     )}
                   </div>
                 )}
+                </>}
               </div>
 
               {/* ------- Vente & paiement ------- */}
@@ -328,6 +403,20 @@ const VenteOccasionModal = ({ show, vente, onClose, onSaved }) => {
                     </>
                   )}
                 </div>
+
+                {!edition && !appareil && admin && (
+                  <div className="vo-2col">
+                    <div>
+                      <div className="vo-lbl" title="Pour calculer le bénéfice (visible par l'administrateur seulement)">Prix d'achat (bénéfice)</div>
+                      <input type="number" min="0" step="0.001" className="form-control-modern" value={form.prixAchat} placeholder="Facultatif"
+                        onChange={(e) => set("prixAchat", e.target.value)} />
+                    </div>
+                    <div className="vo-hint" style={{ alignSelf: "end" }}>Appareil acheté pour la revente ? Passez plutôt par « Appareils en stock » : coût exact.</div>
+                  </div>
+                )}
+                {admin && appareil && Number(form.prix) > 0 && (
+                  <div className="vo-hint">Marge prévue : <strong>{tnd(fromM(toM(form.prix) - toM(appareil.cout)))}</strong></div>
+                )}
 
                 <div className={`vo-reste-bandeau ${resteM > 0 ? "" : "solde"}`}>
                   {resteM > 0 ? <>Reste à payer <strong>{tnd(fromM(resteM))}</strong></> : (Number(form.prix) > 0 ? "Tout est payé" : "Saisissez le prix")}

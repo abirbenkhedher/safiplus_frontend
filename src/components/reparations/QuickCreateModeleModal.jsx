@@ -162,7 +162,7 @@ const QuickCreateModeleModal = ({
             >
               {isEdit
                 ? "Modifiez les informations du modèle"
-                : "Création rapide sans quitter la réparation"}
+                : "Création rapide sans quitter le formulaire"}
             </p>
           </div>
           <button

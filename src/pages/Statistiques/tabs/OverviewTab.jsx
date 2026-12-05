@@ -88,12 +88,16 @@ const OverviewTab = () => {
       </KpiGrid>
 
       {/* ✅ Vente occasion : module à part, hors CA des réparations (détail : onglet « Vente occasion ») */}
-      {data?.occasion && (data.occasion.nb_ventes > 0 || Number(data.occasion.encaisse || 0) !== 0) && (
+      {data?.occasion && (data.occasion.nb_ventes > 0 || data.occasion.nb_vendus > 0 || Number(data.occasion.encaisse || 0) !== 0) && (
         <div style={{ marginTop: 12 }}>
           <KpiGrid>
             <KpiCard icon="📱" label="Ventes occasion" value={fmt(data.occasion.ca)} suffix=" DT" subtitle={`${fmt(data.occasion.nb_ventes)} vente(s) · hors CA réparations`} />
             <KpiCard icon="💵" label="Encaissé occasion" value={fmt(data.occasion.encaisse)} suffix=" DT" subtitle="Acomptes + tranches reçus" />
             <KpiCard icon="🤝" label="Occasion remis au client" value={fmt(data.occasion.nb_vendus)} subtitle="Passés en « Vendu »" />
+            <KpiCard icon="💰" label="Bénéfice occasion" value={fmt(data.occasion.benefice)} suffix=" DT"
+              subtitle={data.occasion.nb_sans_cout > 0
+                ? `marge ${fmt(data.occasion.marge)} DT · ${data.occasion.nb_sans_cout} vente(s) sans prix d'achat`
+                : `marge ${fmt(data.occasion.marge)} DT − dépenses occasion`} />
           </KpiGrid>
         </div>
       )}

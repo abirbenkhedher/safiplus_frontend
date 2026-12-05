@@ -1,0 +1,66 @@
+// ============================================================
+// ✅ NOUVEAUTÉS — message de l'assistant à la connexion du compte ADMIN
+// Une nouveauté = un objet ci-dessous (la plus récente EN HAUT).
+//   id      : identifiant unique, jamais réutilisé (minuscules, chiffres, tirets)
+//   date    : AAAA-MM-JJ
+//   titre, aQuoiCa (à quoi ça sert), exemple, ou (où le trouver)
+//   lien    : { nom, path } (facultatif) · video : id de tutoriels.js (facultatif)
+//   module  : "atelier" | "commerce" (facultatif : affichée seulement si le module est actif)
+// L'admin les voit à chaque connexion et les retrouve à tout moment (bouton 🆕 de l'assistant) ;
+// badge « Nouveau » tant qu'il ne les a pas fermées une fois.
+// ============================================================
+export const NOUVEAUTES = [
+  {
+    id: "prime-benefice-cloture",
+    date: "2026-12-06",
+    module: "atelier",
+    titre: "Primes sur bénéfice clôturé",
+    aQuoiCa: "Récompenser vos employés sur l'argent vraiment gagné, à n'importe quelle date : une part du bénéfice d'une famille (Informatique, GSM…), de la vente occasion ou du bénéfice total. Le bénéfice est calculé en direct (réparations sorties réparées et payées, appareils vendus) et la prime est ensuite retirée du bénéfice dans les statistiques.",
+    exemple: "Bénéfice net Vente occasion du 01/12 au 06/12 : 1 000 DT ➜ 10 % pour Ali = 100 DT · il reste 900 DT. Ou bien 100 DT pour chaque employé sur le bénéfice total, ou 20 % partagés entre Ali et Karim.",
+    ou: "Rémunération → onglet « Primes / ajustements » → bouton « Prime sur bénéfice ».",
+    lien: { nom: "Rémunération", path: "/remuneration" },
+    video: "primes-benefice-cloture",
+  },
+  {
+    id: "achat-occasion-stock",
+    date: "2026-12-05",
+    module: "atelier",
+    titre: "Appareils d'occasion achetés dans Pièces & stock",
+    aQuoiCa: "L'achat d'un appareil d'occasion se fait maintenant dans le stock : vous connaissez son coût exact (achat + pièces ou réparations ajoutées). La Vente occasion choisit ensuite l'appareil dans le stock et calcule la vraie marge.",
+    exemple: "iPhone 12 acheté 900 DT + écran changé 50 DT = coût 950 DT. Vendu 1 500 DT ➜ marge 550 DT.",
+    ou: "Pièces & stock → onglet « 📱 Appareils d'occasion » → « Acheter un appareil d'occasion ».",
+    lien: { nom: "Pièces & stock", path: "/stock" },
+  },
+  {
+    id: "stats-benefice-occasion",
+    date: "2026-12-05",
+    module: "atelier",
+    titre: "Bénéfice de la vente occasion dans les statistiques",
+    aQuoiCa: "Le bénéfice de l'occasion apparaît partout : Vue d'ensemble, Bénéfices, Bénéfice détaillé (ligne VENTE OCCASION et total atelier + occasion) et la marge par catégorie, marque, modèle ou état.",
+    exemple: "Réparations 620 DT + occasion 1 000 DT = bénéfice total 1 620 DT sur le mois.",
+    ou: "Statistiques → « Bénéfice détaillé » ou onglet « Vente occasion ».",
+    lien: { nom: "Statistiques", path: "/statistiques?tab=beneficeFamilles" },
+  },
+  {
+    id: "marque-modele-rapide",
+    date: "2026-12-05",
+    titre: "Marque et modèle créés sans quitter la fiche produit",
+    aQuoiCa: "Dans l'ajout d'un produit, les boutons + et ✏️ à côté de Marque et Modèle créent ou corrigent une marque ou un modèle sur place : plus besoin d'aller dans le catalogue et de revenir.",
+    exemple: "Modèle « Galaxy A55 » absent ➜ + à côté de Modèle, on tape le nom, il est choisi tout de suite.",
+    ou: "Pièces & stock → Nouveau produit → champs Marque / Modèle.",
+    lien: { nom: "Pièces & stock", path: "/stock" },
+  },
+  {
+    id: "filtre-objet-modeles",
+    date: "2026-12-05",
+    titre: "Filtre par objet dans la liste des modèles",
+    aQuoiCa: "Retrouver vite un modèle : on filtre d'abord par objet (Smartphone, PC portable…), puis la liste des marques ne montre que celles de cet objet.",
+    exemple: "Objet « PC-PORTABLE » ➜ marque « HP » ➜ seulement les modèles de PC HP.",
+    ou: "Catalogue → onglet « 5. Modèles ».",
+    lien: { nom: "Catalogue", path: "/catalogue" },
+  },
+];
+
+/** Nouveautés à montrer : non lues, et du module actif s'il est précisé. */
+export const nouveautesAMontrer = (vues = [], aModule = () => true) =>
+  NOUVEAUTES.filter((n) => !vues.includes(n.id) && (!n.module || aModule(n.module)));

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useSearchParams } from "react-router-dom";
 import { withBoutiqueColumn } from "../../components/common/boutiqueColumn";
@@ -28,6 +28,8 @@ import { blockInGlobalView } from "../../utils/boutiqueStorage";
 import { informer } from "../../utils/dialog";
 import StatCard from "../../components/common/StatCard";
 import { ScanButton } from "../../components/common/ScanCode";
+import AchatAppareilModal from "../../components/venteOccasion/AchatAppareilModal";
+import FicheAppareilOccasion from "../../components/venteOccasion/FicheAppareilOccasion";
 // ============================================================
 // ✅ Filtres par défaut (tous des tableaux)
 // ============================================================
@@ -44,7 +46,9 @@ const DEFAULT_FILTERS = {
 };
 
 const StockList = () => {
-  const { user, hasPermission, isAllBoutiques, boutiqueOf, espaceActif, isAdmin, orgBoutiques = [] } = useAuth();
+  const { user, hasPermission, hasModule, isAllBoutiques, boutiqueOf, espaceActif, isAdmin, orgBoutiques = [] } = useAuth();
+  // ✅ Appareils d'occasion (module atelier) : achetés ici, vendus par « Vente occasion »
+  const avecOccasion = hasModule("atelier");
   // ✅ Usage affiché : pièces (Atelier) ou produits (Commerce) ; "" = tous
   const [usage, setUsage] = useState(espaceActif === "commerce" ? "vente" : "reparation");
   // Fiche à ouvrir : produit de vente (commerce) ou pièce de réparation (atelier)
@@ -72,6 +76,8 @@ const StockList = () => {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
 
   const [showForm, setShowForm] = useState(false);
+  const [achatOccasion, setAchatOccasion] = useState(false);
+  const [ficheOccasion, setFicheOccasion] = useState(null); // id de l'appareil d'occasion ouvert
   const [editing, setEditing] = useState(null);
   const [entreePour, setEntreePour] = useState(null); // ✅ produit pour la modale d'entrée en stock
   const [formulaireProduit, setFormulaireProduit] = useState(false);
@@ -92,7 +98,11 @@ const StockList = () => {
   // ============================================================
   // Chargement
   // ============================================================
+  // ✅ Changement d'onglet pendant un chargement : seule la dernière demande remplit le tableau
+  //    (sinon la réponse de l'onglet précédent, plus lente, remplaçait la liste)
+  const derniereDemande = useRef(0);
   const load = async () => {
+    const demande = ++derniereDemande.current;
     try {
       setLoading(true);
       const params = {};
@@ -111,14 +121,22 @@ const StockList = () => {
         getStock(params),
         getStockStats(),
       ]);
+      if (demande !== derniereDemande.current) return;
       setStocks(res.data.data);
       setStats(statsRes.data.data);
     } catch (err) {
       console.error(err);
     } finally {
-      setLoading(false);
+      if (demande === derniereDemande.current) setLoading(false);
     }
   };
+
+  // ✅ Marque / modèle créé ou modifié depuis le formulaire : filtres de la liste à jour
+  const majReferentiel = (cle, item) => setReferentiels((r) => ({
+    ...r,
+    [cle]: [...(r[cle] || []).filter((x) => String(x._id) !== String(item._id)), item]
+      .sort((a, b) => String(a.nom).localeCompare(String(b.nom), "fr")),
+  }));
 
   useEffect(() => {
     (async () => {
@@ -142,6 +160,7 @@ const StockList = () => {
     if (!sp.get("nouveau")) return;
     const n = new URLSearchParams(sp); n.delete("nouveau"); setSp(n, { replace: true });
     if (!canWrite || blockInGlobalView()) return;
+    if (sp.get("nouveau") === "occasion" && avecOccasion) { setUsage("occasion"); setAchatOccasion(true); return; }
     setEditing(null);
     setFormulaireProduit(ficheProduitPour(null));
     setShowForm(true);
@@ -422,7 +441,9 @@ const StockList = () => {
         width: "120px",
         cell: (row) => {
           const u = row.usage || "reparation";
-          const [label, color, bg] = u === "vente"
+          const [label, color, bg] = u === "occasion"
+            ? ["📱 Occasion", "#7c3aed", "rgba(139,92,246,0.12)"]
+            : u === "vente"
             ? ["🛒 Vente", "#b45309", "rgba(245,158,11,0.12)"]
             : u === "mixte" ? ["🔁 Les deux", "#047857", "rgba(16,185,129,0.12)"]
             : ["🔧 Réparation", "var(--primary)", "rgba(var(--primary-rgb), 0.1)"];
@@ -636,8 +657,8 @@ const StockList = () => {
                   e.stopPropagation();
                   setEntreePour(row); // ✅ « + » = entrée en stock (prix d'achat, CMUP)
                 }}
-                disabled={!canWrite || isBusy}
-                title="Entrée en stock (quantité + prix d'achat)"
+                disabled={!canWrite || isBusy || row.usage === "occasion"}
+                title={row.usage === "occasion" ? "Appareil d'occasion : 1 ligne = 1 appareil (ouvrez sa fiche)" : "Entrée en stock (quantité + prix d'achat)"}
                 style={{ ...btnIncrSmall, color: "var(--success)" }}
               >
                 <FaPlusCircle />
@@ -740,12 +761,14 @@ const StockList = () => {
             <button
               className="btn-modern btn-modern-primary"
               onClick={() => {
+                if (blockInGlobalView()) return;
+                if (usage === "occasion") { setAchatOccasion(true); return; }
                 setEditing(null);
                 setFormulaireProduit(ficheProduitPour(null));
-                if (!blockInGlobalView()) setShowForm(true);
+                setShowForm(true);
               }}
             >
-              <FaPlus /> {ficheProduitPour(null) ? "Nouveau produit" : "Nouvelle ligne"}
+              <FaPlus /> {usage === "occasion" ? "Acheter un appareil d'occasion" : ficheProduitPour(null) ? "Nouveau produit" : "Nouvelle ligne"}
             </button>
           )}
         </div>
@@ -789,11 +812,12 @@ const StockList = () => {
         {[
           ["reparation", "🔧 Pièces de réparation"],
           ["vente", "🛒 Produits de vente"],
+          avecOccasion && ["occasion", "📱 Appareils d'occasion"],
           ["", "Tous les articles"],
-        ].map(([v, l]) => (
+        ].filter(Boolean).map(([v, l]) => (
           <button key={v || "tous"} type="button" role="tab" aria-selected={usage === v}
             className={`btn-modern btn-sm ${usage === v ? "btn-modern-primary" : "btn-modern-outline"}`}
-            onClick={() => setUsage(v)}>
+            onClick={() => { if (v !== usage) { setStocks([]); setUsage(v); } }}>
             {l}
           </button>
         ))}
@@ -956,8 +980,12 @@ const StockList = () => {
           searchable={false}
           emptyMessage="Aucune ligne de stock"
           emptyGuide={{
-            texte: "Ajoutez ici ce que vous vendez ou utilisez en réparation : nom, prix, quantité. Le stock se met ensuite à jour tout seul à chaque vente.",
-            action: canWrite ? { label: ficheProduitPour(null) ? "Ajouter un produit" : "Ajouter une pièce", onClick: () => { setEditing(null); setFormulaireProduit(ficheProduitPour(null)); if (!blockInGlobalView()) setShowForm(true); } } : null,
+            texte: usage === "occasion"
+              ? "Achetez ici un appareil d'occasion (téléphone, PC…) : il entre en stock à son prix d'achat exact. Vous le vendez ensuite depuis « Vente occasion »."
+              : "Ajoutez ici ce que vous vendez ou utilisez en réparation : nom, prix, quantité. Le stock se met ensuite à jour tout seul à chaque vente.",
+            action: canWrite ? (usage === "occasion"
+              ? { label: "Acheter un appareil d'occasion", onClick: () => { if (!blockInGlobalView()) setAchatOccasion(true); } }
+              : { label: ficheProduitPour(null) ? "Ajouter un produit" : "Ajouter une pièce", onClick: () => { setEditing(null); setFormulaireProduit(ficheProduitPour(null)); if (!blockInGlobalView()) setShowForm(true); } }) : null,
             video: "ajout-produit",
           }}
           selectableRows={true}
@@ -969,6 +997,7 @@ const StockList = () => {
           onEdit={
             canWrite
               ? (row) => {
+                  if (row.usage === "occasion") { setFicheOccasion(row._id); return; }
                   setEditing(row);
                   setFormulaireProduit(ficheProduitPour(row));
                   if (!blockInGlobalView()) setShowForm(true);
@@ -1023,6 +1052,7 @@ const StockList = () => {
         <ProduitForm
           stock={editing}
           referentiels={referentiels}
+          onReferentielsChange={majReferentiel}
           onClose={() => { setShowForm(false); setEditing(null); }}
           onSaved={() => { setShowForm(false); setEditing(null); load(); }}
         />
@@ -1031,6 +1061,7 @@ const StockList = () => {
         <StockForm
           stock={editing}
           referentiels={referentiels}
+          onReferentielsChange={majReferentiel}
           onCreated={load}
           onClose={() => {
             setShowForm(false);
@@ -1041,6 +1072,26 @@ const StockList = () => {
             setEditing(null);
             load();
           }}
+        />
+      )}
+
+      {/* ✅ Appareils d'occasion : achat et fiche (frais, modification, annulation) */}
+      {achatOccasion && (
+        <AchatAppareilModal
+          onClose={() => setAchatOccasion(false)}
+          onSaved={(a) => {
+            setAchatOccasion(false);
+            load();
+            informer({ title: "Appareil d'occasion", message: `${a?.appareil || "Appareil"} entré en stock (réf. ${a?.reference || "—"}). Vendez-le depuis « Vente occasion ».`, variant: "success" });
+          }}
+        />
+      )}
+      {ficheOccasion && (
+        <FicheAppareilOccasion
+          id={ficheOccasion}
+          isAdmin={isAdmin()}
+          onClose={() => setFicheOccasion(null)}
+          onChange={() => load()}
         />
       )}
 

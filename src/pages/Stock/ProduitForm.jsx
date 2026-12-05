@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { FaPlus, FaChevronDown, FaChevronRight } from "react-icons/fa";
+import { FaPlus, FaPen, FaChevronDown, FaChevronRight } from "react-icons/fa";
 import { createStock, updateStock, genererCodeBarre } from "../../api/stock";
 import { createTypeArticle } from "../../api/typeArticles";
 import { getParametresAtelier } from "../../api/atelier";
@@ -13,6 +13,9 @@ import { useCatalogue } from "../../hooks/useCatalogue";
 import { versTTC, versHT } from "../../utils/tva";
 import { useAuth } from "../../context/AuthContext";
 import { confirmer, informer } from "../../utils/dialog";
+import { useReferentielsLocaux } from "../../hooks/useReferentielsLocaux";
+import QuickCreateMarqueModal from "../../components/reparations/QuickCreateMarqueModal";
+import QuickCreateModeleModal from "../../components/reparations/QuickCreateModeleModal";
 
 // ============================================================
 // ✅ Fiche « produit de vente » (espace Commerce) — formulaire SIMPLE
@@ -26,10 +29,15 @@ import { confirmer, informer } from "../../utils/dialog";
 const r3 = (v) => Math.round((Number(v) || 0) * 1000) / 1000;
 const idOf = (x) => (x && typeof x === "object" ? x._id : x) || "";
 
-const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }) => {
+const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, codeInitial = "", onReferentielsChange }) => {
   const isEdit = !!stock;
   // ✅ ADMIN ou permission « Modifier tous les champs d'un produit » : rien n'est grisé
-  const { isAdmin, hasPermission, orgBoutiques = [] } = useAuth();
+  const { isAdmin, hasPermission, hasAnyPermission, orgBoutiques = [] } = useAuth();
+  // ✅ Marque / modèle : créer ou modifier sans quitter le formulaire
+  const [referentiels, majReferentiel] = useReferentielsLocaux(referentielsRecus, onReferentielsChange);
+  const peutCreerCatalogue = hasAnyPermission(["marques", "modeles", "reparations", "stock"]);
+  const [quickMarque, setQuickMarque] = useState(null); // null = fermé, {} = création, {marque} = modification
+  const [quickModele, setQuickModele] = useState(null);
   const [toutesBoutiques, setToutesBoutiques] = useState(false); // ✅ §2.4
   const peutTout = isAdmin() || hasPermission("stock_modifier_tout");
   const verrou = isEdit && !peutTout; // classement, quantité, CMP
@@ -187,8 +195,40 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
     </select>
   );
 
+  // ✅ Liste + boutons « + » (créer) et crayon (modifier l'élément choisi)
+  const btnMini = { width: 38, flexShrink: 0, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" };
+  const selAvecActions = (k, list, placeholder, disabled, { onCreate, onEdit, createLabel, editLabel }) => (
+    <div className="d-flex gap-1">
+      <div style={{ flex: 1, minWidth: 0 }}>{sel(k, list, placeholder, disabled)}</div>
+      {!disabled && onEdit && f[k] && (
+        <button type="button" className="btn-modern btn-modern-outline" style={btnMini} title={editLabel} aria-label={editLabel} onClick={onEdit}>
+          <FaPen size={11} />
+        </button>
+      )}
+      {!disabled && onCreate && (
+        <button type="button" className="btn-modern btn-modern-outline" style={btnMini} title={createLabel} aria-label={createLabel} onClick={onCreate}>
+          <FaPlus size={11} />
+        </button>
+      )}
+    </div>
+  );
+
+  const marqueEnregistree = (m) => {
+    if (!m?._id) return;
+    majReferentiel("marques", m);
+    setF((x) => ({ ...x, objet: idOf(m.objet) || x.objet, marque: m._id, modele: x.marque === m._id ? x.modele : "" }));
+  };
+  const modeleEnregistre = (m) => {
+    if (!m?._id) return;
+    majReferentiel("modeles", m);
+    const marque = idOf(m.marque);
+    const objetMarque = idOf(referentiels.marques.find((x) => x._id === marque)?.objet);
+    setF((x) => ({ ...x, objet: objetMarque || x.objet, marque: marque || x.marque, modele: m._id }));
+  };
+
   return (
-    <FormModal show size="lg" title={isEdit ? "Modifier le produit" : "Nouveau produit"} onClose={onClose} onSubmit={save} busy={busy}>
+    <FormModal show size="lg" title={isEdit ? "Modifier le produit" : "Nouveau produit"} onClose={onClose} onSubmit={save} busy={busy}
+      enforceFocus={false} keyboard={!quickMarque && !quickModele}>
       <Alert msg={err} onClose={() => setErr(null)} />
       {/* ✅ §2.4 Même modification dans les autres boutiques (fiches de même référence) */}
       {isEdit && isAdmin() && orgBoutiques.length > 1 && (
@@ -311,13 +351,38 @@ const ProduitForm = ({ stock, referentiels, onClose, onSaved, codeInitial = "" }
             </Field>
             <Field label="Catégorie" col="col-12 col-md-4" hint={!isEdit ? "Vide : « Produits »" : undefined}>{sel("categorie", categories, "— Produits (par défaut) —", verrou)}</Field>
             <Field label="Objet (appareil)" col="col-12 col-md-4">{sel("objet", referentiels.objets, "— Aucun —", verrou)}</Field>
-            <Field label="Marque" col="col-12 col-md-4">{sel("marque", marques, "— Aucune —", verrou)}</Field>
-            <Field label="Modèle" col="col-12 col-md-4">{sel("modele", modeles, "— Aucun —", verrou)}</Field>
+            <Field label="Marque" col="col-12 col-md-4">{selAvecActions("marque", marques, "— Aucune —", verrou, {
+              onCreate: peutCreerCatalogue ? () => setQuickMarque({}) : null,
+              onEdit: hasPermission("marques") ? () => setQuickMarque({ marque: referentiels.marques.find((m) => m._id === f.marque) }) : null,
+              createLabel: "Créer une nouvelle marque", editLabel: "Modifier cette marque",
+            })}</Field>
+            <Field label="Modèle" col="col-12 col-md-4">{selAvecActions("modele", modeles, "— Aucun —", verrou, {
+              onCreate: peutCreerCatalogue ? () => setQuickModele({}) : null,
+              onEdit: hasPermission("modeles") ? () => setQuickModele({ modele: referentiels.modeles.find((m) => m._id === f.modele) }) : null,
+              createLabel: "Créer un nouveau modèle", editLabel: "Modifier ce modèle",
+            })}</Field>
             <Field label="Observation" col="col-12 col-md-4"><input className="form-control-modern" value={f.observation} onChange={(e) => set("observation", e.target.value)} /></Field>
           </div>
           {verrou && <div className="at-hint mb-3" style={{ fontStyle: "normal" }}>Le classement d'un produit existant n'est modifiable qu'avec la permission « Modifier tous les champs d'un produit ».</div>}
         </>
       )}
+      {/* ✅ Création / modification rapide (portail au-dessus du formulaire) */}
+      <QuickCreateMarqueModal
+        show={!!quickMarque}
+        onClose={() => setQuickMarque(null)}
+        objets={referentiels.objets || []}
+        defaultObjetId={f.objet}
+        marque={quickMarque?.marque || null}
+        onCreated={marqueEnregistree}
+      />
+      <QuickCreateModeleModal
+        show={!!quickModele}
+        onClose={() => setQuickModele(null)}
+        marques={quickModele?.modele ? referentiels.marques : marques}
+        defaultMarqueId={f.marque}
+        modele={quickModele?.modele || null}
+        onCreated={modeleEnregistre}
+      />
     </FormModal>
   );
 };

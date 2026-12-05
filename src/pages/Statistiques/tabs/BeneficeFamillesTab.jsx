@@ -9,7 +9,7 @@ import {
 } from "recharts";
 import {
   FaMoneyBillWave, FaCogs, FaUserTie, FaChartLine, FaReceipt, FaCoins,
-  FaChevronRight, FaChevronDown, FaFileCsv, FaInfoCircle, FaCheckCircle,
+  FaChevronRight, FaChevronDown, FaFileCsv, FaInfoCircle, FaCheckCircle, FaMobileAlt,
 } from "react-icons/fa";
 
 // ============================================================
@@ -34,6 +34,8 @@ const COLONNES = [
   { key: "marge_directe", label: "Marge directe", signed: true },
   { key: "depenses_directes", label: "Dép. de la famille" },
   { key: "depenses_generales", label: "Dép. générales (qp)" },
+  // ✅ Primes sur bénéfice (Rémunération) : déduites du bénéfice de leur source
+  { key: "primes", label: "Primes", primes: true },
   { key: "benefice", label: "Bénéfice", signed: true, strong: true },
   { key: "taux_benefice", label: "Taux", suffix: " %", money: false, signed: true },
   // ✅ Réparations clôturées sur la période (sorties réparées et payées)
@@ -47,6 +49,7 @@ const cloCls = (c) => (c.cloture ? (c.key === "nb_cloturees" ? "bf-clo bf-clo-de
 
 const cell = (row, c) => {
   const v = row[c.key];
+  if (v === null || v === undefined) return <span style={{ color: "var(--gray-400)" }}>—</span>;
   const text = c.money === false ? `${fmt(v)}${c.suffix || ""}` : fmt(v);
   return (
     <span style={{
@@ -58,15 +61,19 @@ const cell = (row, c) => {
   );
 };
 
+/** Familles affichées : réparations + vente occasion (famille à part). */
+const famillesDe = (data) => [...(data?.familles || []), data?.famille_occasion].filter(Boolean);
+
 const exportCSV = (data, period) => {
   const head = ["Famille", "Catégorie", ...COLONNES.map((c) => c.label)];
   const lines = [head];
-  const num = (v) => String(v ?? 0).replace(".", ",");
-  (data?.familles || []).forEach((f) => {
+  const num = (v) => (v === null || v === undefined ? "" : String(v).replace(".", ","));
+  famillesDe(data).forEach((f) => {
     lines.push([f.famille, "(total famille)", ...COLONNES.map((c) => num(f[c.key]))]);
     f.categories.forEach((c) => lines.push([f.famille, c.categorie, ...COLONNES.map((k) => num(c[k.key]))]));
   });
-  if (data?.totaux) lines.push(["TOTAL", "", ...COLONNES.map((c) => num(data.totaux[c.key]))]);
+  if (data?.totaux) lines.push([data?.totaux_avec_occasion ? "TOTAL RÉPARATIONS" : "TOTAL", "", ...COLONNES.map((c) => num(data.totaux[c.key]))]);
+  if (data?.totaux_avec_occasion) lines.push(["TOTAL ATELIER + OCCASION", "", ...COLONNES.map((c) => num(data.totaux_avec_occasion[c.key]))]);
   const csv = lines.map((l) => l.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\r\n");
   const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
@@ -81,6 +88,13 @@ const BeneficeFamillesTab = () => {
   const { period } = useStatistiquesContext();
   const [ouvertes, setOuvertes] = useState({});
   const t = data?.totaux;
+  const occ = data?.famille_occasion;
+  const tAll = data?.totaux_avec_occasion;
+  const familles = famillesDe(data);
+  const primes = data?.primes;
+  const avecPrimes = (primes?.nb || 0) > 0;
+  const cols = avecPrimes ? COLONNES : COLONNES.filter((c) => !c.primes);
+  const totalPrimes = (primes?.familles || 0) + (primes?.occasion || 0) + (primes?.total || 0);
 
   const toggle = (nom) => setOuvertes((o) => ({ ...o, [nom]: !o[nom] }));
 
@@ -93,9 +107,13 @@ const BeneficeFamillesTab = () => {
     { icon: <FaCoins />, label: "Bénéfice net", value: t?.benefice, sub: `${t?.taux_benefice || 0} % du CA`, color: tone(t?.benefice) },
     { icon: <FaCheckCircle />, label: "Revenu clôturé HT", value: t?.ca_cloture, sub: `${t?.nb_cloturees || 0} réparation(s) clôturée(s)`, color: "#0ea5e9" },
     { icon: <FaCoins />, label: "Net clôturé", value: t?.benefice_cloture, sub: `${t?.taux_benefice_cloture || 0} % du revenu clôturé`, color: tone(t?.benefice_cloture) },
-  ];
+    // ✅ Vente occasion (famille à part) et total de l'atelier
+    occ && { icon: <FaMobileAlt />, label: "Bénéfice occasion", value: occ.benefice, sub: `${occ.nb_reparations} appareil(s) vendu(s) · marge ${fmt(occ.marge_directe)} DT`, color: tone(occ.benefice) },
+    avecPrimes && { icon: <FaUserTie />, label: "Primes sur bénéfice", value: totalPrimes, sub: `familles ${fmt(primes.familles)} · occasion ${fmt(primes.occasion)} · total ${fmt(primes.total)}`, color: "#d97706" },
+    tAll && { icon: <FaCoins />, label: occ ? "Bénéfice atelier + occasion" : "Bénéfice total", value: tAll.benefice, sub: `${tAll.taux_benefice || 0} % du CA total (${fmt(tAll.ca)} DT)`, color: tone(tAll.benefice) },
+  ].filter(Boolean);
 
-  const chartData = (data?.familles || []).map((f) => ({
+  const chartData = familles.map((f) => ({
     famille: f.famille, CA: f.ca, Dépenses: f.depenses_total, Bénéfice: f.benefice,
   }));
   const sansCout = t?.pieces_sans_cout || 0;
@@ -130,6 +148,14 @@ const BeneficeFamillesTab = () => {
           {sansCout > 0 && (
             <> ⚠️ {sansCout} pièce(s) sans coût enregistré : coût pièces sous-estimé.</>
           )}
+          {occ && (
+            <>
+              <br />📱 <strong>VENTE OCCASION</strong> : appareils <em>remis au client</em> pendant la période.
+              « Coût pièces » = coût des appareils (achat + frais) ; « Dép. de la famille » = dépenses de l'occasion
+              (publicité, transport…). Les dépenses générales de l'atelier restent sur les réparations.
+              {occ.nb_sans_cout > 0 && <> ⚠️ {occ.nb_sans_cout} vente(s) sans prix d'achat ({fmt(occ.ca_sans_cout)} DT) : hors calcul, à compléter dans la vente.</>}
+            </>
+          )}
         </div>
       </div>
 
@@ -162,7 +188,7 @@ const BeneficeFamillesTab = () => {
           <button
             type="button"
             className="btn-modern btn-modern-outline btn-sm"
-            disabled={!data?.familles?.length}
+            disabled={!familles.length}
             onClick={() => exportCSV(data, period)}
           >
             <FaFileCsv /> Exporter (CSV)
@@ -173,7 +199,7 @@ const BeneficeFamillesTab = () => {
           <div className="bf-empty">Chargement...</div>
         ) : error ? (
           <div className="bf-empty" style={{ color: "var(--danger)" }}>⚠️ {error}</div>
-        ) : !data?.familles?.length ? (
+        ) : !familles.length ? (
           <div className="bf-empty">Aucune réparation sur la période</div>
         ) : (
           <div className="bf-scroll">
@@ -181,29 +207,29 @@ const BeneficeFamillesTab = () => {
               <thead>
                 <tr>
                   <th className="bf-sticky">Famille / catégorie</th>
-                  {COLONNES.map((c) => <th key={c.key} className={cloCls(c)}>{c.label}</th>)}
+                  {cols.map((c) => <th key={c.key} className={cloCls(c)}>{c.label}</th>)}
                 </tr>
               </thead>
               <tbody>
-                {data.familles.map((f) => {
+                {familles.map((f) => {
                   const open = !!ouvertes[f.famille];
                   return (
                     <React.Fragment key={f.famille}>
-                      <tr className="bf-row-fam" onClick={() => toggle(f.famille)}>
+                      <tr className={`bf-row-fam${f.occasion ? " bf-row-occ" : ""}`} onClick={() => toggle(f.famille)}>
                         <td className="bf-sticky">
                           <button type="button" className="bf-toggle" aria-expanded={open}
                             aria-label={`${open ? "Masquer" : "Afficher"} les catégories de ${f.famille}`}>
                             {open ? <FaChevronDown /> : <FaChevronRight />}
                           </button>
-                          <strong>{f.famille}</strong>
+                          <strong>{f.occasion ? "📱 " : ""}{f.famille}</strong>
                           <span className="bf-count">{f.categories.length} cat.</span>
                         </td>
-                        {COLONNES.map((c) => <td key={c.key} className={cloCls(c)}>{cell(f, c)}</td>)}
+                        {cols.map((c) => <td key={c.key} className={cloCls(c)}>{cell(f, c)}</td>)}
                       </tr>
                       {open && f.categories.map((c) => (
                         <tr key={`${f.famille}-${c.categorie}`} className="bf-row-cat">
                           <td className="bf-sticky">{c.categorie}</td>
-                          {COLONNES.map((col) => <td key={col.key} className={cloCls(col)}>{cell(c, col)}</td>)}
+                          {cols.map((col) => <td key={col.key} className={cloCls(col)}>{cell(c, col)}</td>)}
                         </tr>
                       ))}
                     </React.Fragment>
@@ -212,9 +238,25 @@ const BeneficeFamillesTab = () => {
               </tbody>
               <tfoot>
                 <tr>
-                  <td className="bf-sticky">Total</td>
-                  {COLONNES.map((c) => <td key={c.key} className={cloCls(c)}>{cell(t, c)}</td>)}
+                  <td className="bf-sticky">{tAll ? "Total réparations" : "Total"}</td>
+                  {cols.map((c) => <td key={c.key} className={cloCls(c)}>{cell(t, c)}</td>)}
                 </tr>
+                {(primes?.total || 0) > 0 && (
+                  <tr>
+                    <td className="bf-sticky">Primes sur bénéfice total</td>
+                    {cols.map((c) => (
+                      <td key={c.key} className={cloCls(c)}>
+                        {c.primes ? fmt(primes.total) : ["benefice", "benefice_cloture"].includes(c.key) ? <span style={{ color: tone(-1) }}>−{fmt(primes.total)}</span> : ""}
+                      </td>
+                    ))}
+                  </tr>
+                )}
+                {tAll && (
+                  <tr className="bf-total-all">
+                    <td className="bf-sticky">{occ ? "Total atelier + occasion" : "Total général"}</td>
+                    {cols.map((c) => <td key={c.key} className={cloCls(c)}>{cell(tAll, c)}</td>)}
+                  </tr>
+                )}
               </tfoot>
             </table>
           </div>
@@ -244,6 +286,9 @@ const BeneficeFamillesTab = () => {
         .bf-toggle { border: none; background: transparent; color: var(--gray-500); padding: 0 8px 0 0; cursor: pointer; font-size: 11px; }
         .bf-count { margin-left: 8px; font-size: 10.5px; color: var(--gray-500); font-weight: 600; }
         .bf-table tfoot td { font-weight: 800; border-top: 2px solid var(--gray-200); background: var(--gray-50); }
+        .bf-row-occ td { border-top: 2px dashed rgba(139,92,246,0.35); }
+        .bf-row-occ .bf-sticky strong { color: #7c3aed; }
+        .bf-table tfoot .bf-total-all td { border-top: 1px solid var(--gray-200); color: var(--gray-900); }
         .bf-table th.bf-clo { color: #0284c7; background: rgba(14,165,233,0.08); }
         .bf-table td.bf-clo { background: rgba(14,165,233,0.04); }
         .bf-table .bf-clo-debut { border-left: 2px solid rgba(14,165,233,0.35); }

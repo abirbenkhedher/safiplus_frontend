@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
@@ -8,6 +9,52 @@ import KpiGrid from "../../../components/statistiques/KpiGrid";
 import KpiCard from "../../../components/statistiques/KpiCard";
 import ChartCard from "../../../components/statistiques/ChartCard";
 import "../../../styles/atelier.css";
+
+// ✅ Marge par catégorie / marque / modèle / état (appareils remis au client, prix d'achat connu)
+const AXES = [
+  ["par_categorie", "Catégorie"], ["par_marque", "Marque"], ["par_appareil", "Modèle"], ["par_etat", "État"],
+];
+const MargePar = ({ data }) => {
+  const [axe, setAxe] = useState("par_categorie");
+  const lignes = (data?.[axe] || []).filter((l) => l.vendus > 0 || l.sans_cout > 0)
+    .sort((x, y) => (y.marge || 0) - (x.marge || 0));
+  return (
+    <div className="card-modern" style={{ marginTop: 12, padding: 0, overflowX: "auto" }}>
+      <div className="d-flex flex-wrap align-items-center gap-2" style={{ padding: "12px 14px 6px" }}>
+        <strong style={{ fontSize: 14, marginRight: 6 }}>📊 Marge par</strong>
+        {AXES.map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setAxe(k)}
+            className={`btn-modern btn-sm ${axe === k ? "btn-modern-primary" : "btn-modern-outline"}`}>{l}</button>
+        ))}
+      </div>
+      {!lignes.length ? (
+        <div style={{ padding: "10px 14px 14px", color: "var(--gray-500)", fontSize: 13 }}>Aucun appareil remis au client sur la période.</div>
+      ) : (
+        <table className="at-table">
+          <thead>
+            <tr>
+              <th>{AXES.find(([k]) => k === axe)[1]}</th>
+              <th className="text-end">Vendus</th><th className="text-end">CA vendu</th>
+              <th className="text-end">Coût</th><th className="text-end">Marge</th><th className="text-end">Taux</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lignes.map((l) => (
+              <tr key={l.nom}>
+                <td>{l.nom}{l.sans_cout > 0 && <span className="vo-sous" title="Ventes sans prix d'achat : hors calcul"> · {l.sans_cout} sans prix d'achat</span>}</td>
+                <td className="text-end at-num">{fmt(l.vendus)}</td>
+                <td className="text-end at-num">{fmt(l.ca_vendu)}</td>
+                <td className="text-end at-num">{fmt(l.cout)}</td>
+                <td className="text-end at-num" style={{ fontWeight: 700, color: l.marge >= 0 ? "var(--success)" : "var(--danger)" }}>{fmt(l.marge)}</td>
+                <td className="text-end at-num">{l.taux_marge} %</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+};
 
 // ============================================================
 // ✅ Statistiques — Vente occasion
@@ -46,6 +93,7 @@ const VentesOccasionTab = () => {
 
   const v = data?.variations || {};
   const a = data?.actuel || {};
+  const b = data?.benefice || null; // ✅ bénéfice (coût exact des appareils)
   const echues = data?.echeances_depassees || [];
   const modes = (data?.par_mode || []).filter((x) => x.montant > 0).map((x) => ({ ...x, nom: MODES[x.mode] || x.mode }));
 
@@ -68,8 +116,58 @@ const VentesOccasionTab = () => {
           <KpiCard icon="📦" label="Réservés en cours" value={fmt(a.reserves)} subtitle="Appareils gardés au magasin" />
           <KpiCard icon="⏳" label="Reste à encaisser" value={fmt(a.reste_a_encaisser)} suffix=" DT" subtitle="Toutes ventes ouvertes" />
           <KpiCard icon="⚠️" label="Échéances dépassées" value={fmt(a.echeances_depassees)} subtitle={`${fmt(a.montant_echu)} DT en retard`} />
+          {b && <KpiCard icon="🗃️" label="Appareils en stock" value={fmt(b.stock?.nb)} subtitle={`valeur ${fmt(b.stock?.valeur)} DT (coût)`} />}
         </KpiGrid>
       </div>
+
+      {/* ✅ Bénéfice : ventes remises au client dans la période */}
+      {b && (
+        <div style={{ margin: "0 0 20px" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--gray-500)", textTransform: "uppercase", margin: "0 0 8px 2px" }}>
+            Bénéfice (appareils remis au client sur la période)
+          </div>
+          <KpiGrid>
+            <KpiCard icon="🧾" label="Chiffre d'affaires vendu" value={fmt(b.ca_vendu)} suffix=" DT" subtitle={`${fmt(b.nb_vendues)} appareil(s) remis`} />
+            <KpiCard icon="📥" label="Coût des appareils" value={fmt(b.cout_appareils)} suffix=" DT"
+              subtitle={`achat + frais${b.frais_apres_vente ? ` · ${fmt(b.frais_apres_vente)} DT frais après vente` : ""}`} />
+            <KpiCard icon="📊" label="Marge brute" value={fmt(b.marge_brute)} suffix=" DT" subtitle="Prix − coût − frais" />
+            <KpiCard icon="📣" label="Dépenses occasion" value={fmt(b.depenses_generales)} suffix=" DT"
+              subtitle={`${fmt(b.nb_depenses_generales)} dépense(s) : publicité, transport…`} />
+            <KpiCard icon="💰" label="Bénéfice net occasion" value={fmt(b.benefice_net)} suffix=" DT" subtitle="Marge brute − dépenses occasion" />
+          </KpiGrid>
+          {b.nb_sans_cout > 0 && (
+            <div className="card-modern" style={{ marginTop: 10, padding: "10px 14px", borderLeft: "3px solid var(--warning, #f59e0b)", fontSize: 13 }}>
+              ⚠️ <strong>Bénéfice incomplet</strong> : {b.nb_sans_cout} vente(s) sans prix d'achat ({fmt(b.ca_sans_cout)} DT de CA non comptés).
+              {" "}Ouvrez-les dans <Link to="/ventes-occasion">Vente occasion</Link> pour saisir leur prix d'achat.
+            </div>
+          )}
+          <MargePar data={data} />
+          {b.ventes?.length > 0 && (
+            <div className="card-modern" style={{ marginTop: 12, padding: 0, overflowX: "auto" }}>
+              <table className="at-table">
+                <thead>
+                  <tr><th>Vente</th><th>Client</th><th>Appareil</th><th>Remis le</th><th className="text-end">Prix</th><th className="text-end">Coût</th><th className="text-end">Frais</th><th className="text-end">Marge</th></tr>
+                </thead>
+                <tbody>
+                  {b.ventes.map((x) => (
+                    <tr key={x.vente}>
+                      <td style={{ fontFamily: "monospace", fontSize: 12 }}><Link to={`/ventes-occasion?voir=${x.vente}`}>{x.numero}</Link></td>
+                      <td>{x.client}</td><td>{x.appareil}</td>
+                      <td>{new Date(x.dateVente).toLocaleDateString("fr-FR")}</td>
+                      <td className="text-end at-num">{fmt(x.prix)}</td>
+                      <td className="text-end at-num">{x.cout === null ? <span className="badge-modern badge-modern-warning">?</span> : fmt(x.cout)}</td>
+                      <td className="text-end at-num">{x.frais ? fmt(x.frais) : "—"}</td>
+                      <td className="text-end at-num" style={{ fontWeight: 700, color: x.marge === null ? undefined : x.marge >= 0 ? "var(--success)" : "var(--danger)" }}>
+                        {x.marge === null ? "—" : fmt(x.marge)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
 
       <div style={{ marginBottom: "20px" }}>
         <ChartCard title="📈 Ventes occasion et encaissements" loading={loading} empty={!data?.evolution?.length} height={300}>

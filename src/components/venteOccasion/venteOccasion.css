@@ -119,3 +119,13 @@
 }
 .vo-modal .vo-2col.vo-tranches { grid-template-columns: 1.4fr 1fr; }
 @media (max-width: 576px) { .vo-modal .vo-2col.vo-tranches { grid-template-columns: 1fr; } }
+
+/* ✅ Vente d'un appareil du stock : résumé verrouillé */
+.vo-appareil-stock {
+  border: 1px solid var(--gray-200);
+  background: var(--gray-50);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 6px 0 10px;
+}
+.vo-appareil-stock .vo-lbl { margin-top: 0; }

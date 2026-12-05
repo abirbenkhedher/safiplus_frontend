@@ -108,8 +108,9 @@ export const IconBtn = ({ title, tone = "", onClick, children, disabled, tabInde
   </button>
 );
 
-export const FormModal = ({ show, title, onClose, onSubmit, submitLabel = "Enregistrer", busy, size, children, extraButtons = null }) => (
-  <Modal show={show} onHide={onClose} centered size={size} dialogClassName="atelier-modal" scrollable>
+// enforceFocus=false / keyboard=false : utile quand une petite fenêtre (portail) s'ouvre par-dessus
+export const FormModal = ({ show, title, onClose, onSubmit, submitLabel = "Enregistrer", busy, size, children, extraButtons = null, enforceFocus = true, keyboard = true }) => (
+  <Modal show={show} onHide={onClose} centered size={size} dialogClassName="atelier-modal" scrollable enforceFocus={enforceFocus} keyboard={keyboard}>
     <form onSubmit={(e) => { e.preventDefault(); onSubmit?.(); }} style={{ display: "contents" }}>
       <Modal.Header closeButton><Modal.Title>{title}</Modal.Title></Modal.Header>
       <Modal.Body>{children}</Modal.Body>

@@ -3,7 +3,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { FaCommentDots, FaTimes, FaPaperPlane, FaArrowRight, FaPlayCircle, FaRedo, FaRobot, FaThumbsUp, FaThumbsDown } from "react-icons/fa";
 import { useAuth } from "../../context/AuthContext";
 import { useReparationModal } from "../../context/ReparationModalContext";
-import { getEtatAssistant, poserQuestion, donnerAvis } from "../../api/assistant";
+import { getEtatAssistant, poserQuestion, donnerAvis, getNouveautesVues, marquerNouveautesVues } from "../../api/assistant";
+import { NOUVEAUTES } from "../../utils/nouveautes";
 import { definirAssistantDisponible, EVENEMENT_ASSISTANT } from "../../utils/assistant";
 import { TUTORIELS } from "../../utils/tutoriels";
 import VideoModal from "../aide/VideoModal";
@@ -72,7 +73,7 @@ const bornerBasSur = (bas) => Math.round(Math.min(Math.max(bas, MARGE), Math.max
 const lireSession = (cle) => { try { return JSON.parse(sessionStorage.getItem(cle) || "[]"); } catch { return []; } };
 
 const AssistantChat = () => {
-  const { user, espaceActif, isAdmin } = useAuth();
+  const { user, espaceActif, isAdmin, hasModule } = useAuth();
   const { openNewReparation, show: dossierOuvert } = useReparationModal();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -141,8 +142,48 @@ const AssistantChat = () => {
     return () => { vivant = false; definirAssistantDisponible(false); };
   }, []);
 
+  // ---------- ✅ Nouveautés : compte ADMIN seulement ----------
+  //   - affichées à CHAQUE connexion (une fois par session, pas à chaque rechargement)
+  //   - toujours disponibles : bouton 🆕 en haut de l'assistant
+  //   - badge « Nouveau » sur celles pas encore vues (vues gardées sur le compte)
+  const userId = user?._id || user?.id || "";
+  const estAdminCompte = user?.role === "ADMIN";
+  const nouveautes = estAdminCompte ? NOUVEAUTES.filter((n) => !n.module || hasModule(n.module)) : [];
+  const [vues, setVues] = useState(null);
+  const [voirNouveautes, setVoirNouveautes] = useState(false);
+  useEffect(() => {
+    if (!actif || !estAdminCompte || !userId) return undefined;
+    let vivant = true;
+    getNouveautesVues().then((r) => {
+      if (!vivant) return;
+      setVues(r.data?.data?.vues || []);
+      const deja = `assistant.nouveautes.${userId}`;
+      if (!sessionStorage.getItem(deja)) {
+        try { sessionStorage.setItem(deja, "1"); } catch { /* stockage indisponible */ }
+        setVoirNouveautes(true);
+        setOuvert(true);
+      }
+    }).catch(() => setVues([]));
+    return () => { vivant = false; };
+  }, [actif, estAdminCompte, userId]);
+  const nonVues = vues ? nouveautes.filter((n) => !vues.includes(n.id)) : [];
+  const fermerNouveautes = () => {
+    setVoirNouveautes(false);
+    const ids = nonVues.map((n) => n.id);
+    if (ids.length) {
+      setVues((v) => [...(v || []), ...ids]);
+      marquerNouveautesVues(ids).catch(() => {});
+    }
+  };
+
   useEffect(() => { try { sessionStorage.setItem(cle, JSON.stringify(messages.slice(-30))); } catch { /* stockage indisponible */ } }, [messages, cle]);
-  useEffect(() => { if (ouvert) finRef.current?.scrollIntoView({ block: "end" }); }, [messages, attente, ouvert]);
+  // Nouveautés affichées sans conversation : on montre leur début, pas la fin du fil
+  const nouveautesRef = useRef(null);
+  useEffect(() => {
+    if (!ouvert) return;
+    if (voirNouveautes && nouveautesRef.current) nouveautesRef.current.scrollIntoView({ block: "start" });
+    else finRef.current?.scrollIntoView({ block: "end" });
+  }, [messages, attente, ouvert, voirNouveautes]);
   useEffect(() => { if (ouvert) setTimeout(() => champRef.current?.focus(), 50); }, [ouvert]);
   useEffect(() => {
     if (!ouvert) return undefined;
@@ -221,6 +262,13 @@ const AssistantChat = () => {
               <div className="assistant-titre">Assistant</div>
               <div className="assistant-sous-titre">Comment utiliser l'application</div>
             </div>
+            {nouveautes.length > 0 && (
+              <button type="button" className={`assistant-icone assistant-btn-nouv ${voirNouveautes ? "actif" : ""}`}
+                onClick={() => (voirNouveautes ? fermerNouveautes() : setVoirNouveautes(true))}
+                title="Nouveautés : ce qui a été ajouté" aria-label="Nouveautés">
+                🆕{nonVues.length > 0 && <span className="assistant-pastille">{nonVues.length}</span>}
+              </button>
+            )}
             {messages.length > 0 && (
               <button type="button" className="assistant-icone" onClick={() => setMessages([])} title="Nouvelle conversation" aria-label="Nouvelle conversation"><FaRedo /></button>
             )}
@@ -228,6 +276,42 @@ const AssistantChat = () => {
           </header>
 
           <div className="assistant-fil" aria-live="polite">
+            {voirNouveautes && nouveautes.length > 0 && (
+              <div className="assistant-nouveautes" ref={nouveautesRef}>
+                <p><strong>🆕 Bonjour {user?.firstName || ""}, voici ce qui est nouveau</strong></p>
+                {nouveautes.map((n) => (
+                  <div key={n.id} className="assistant-nouveaute">
+                    <div className="an-titre">
+                      {n.titre}
+                      {vues && !vues.includes(n.id) && <span className="an-badge">Nouveau</span>}
+                      <span className="an-date">{n.date.split("-").reverse().join("/")}</span>
+                    </div>
+                    <div className="an-bloc"><span>À quoi ça sert</span>{n.aQuoiCa}</div>
+                    <div className="an-bloc an-exemple"><span>Exemple</span>{n.exemple}</div>
+                    <div className="an-bloc"><span>Où</span>{n.ou}</div>
+                    {(n.lien || n.video) && (
+                      <div className="assistant-actions">
+                        {n.lien && (
+                          <button type="button" className="assistant-action" onClick={() => allerA(n.lien.path)}>
+                            <FaArrowRight /> {n.lien.nom}
+                          </button>
+                        )}
+                        {n.video && (() => {
+                          const t = TUTORIELS.find((x) => x.id === n.video);
+                          return t ? (
+                            <button type="button" className="assistant-action video" onClick={() => setVideo(t)}>
+                              <FaPlayCircle /> Voir la vidéo <span className="assistant-duree">{t.duree}</span>
+                            </button>
+                          ) : null;
+                        })()}
+                      </div>
+                    )}
+                  </div>
+                ))}
+                <button type="button" className="assistant-compris" onClick={fermerNouveautes}>Compris, fermer les nouveautés</button>
+                <div className="an-note">Elles s'affichent à chaque connexion. Pour les revoir à tout moment : bouton 🆕 en haut de l'assistant.</div>
+              </div>
+            )}
             {messages.length === 0 && (
               <div className="assistant-accueil">
                 <p><strong>Bonjour {user?.firstName || ""} 👋</strong></p>
@@ -329,6 +413,29 @@ const AssistantChat = () => {
         .assistant-icone:hover { background: rgba(255,255,255,0.18); }
         .assistant-fil { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
         .assistant-accueil { font-size: 14px; color: var(--gray-700); }
+        .assistant-nouveautes { font-size: 13px; color: var(--gray-700); margin-bottom: 14px; }
+        .assistant-nouveautes > p { margin: 0 0 8px; font-size: 14px; }
+        .assistant-nouveaute {
+          border: 1px solid var(--border, var(--gray-200)); border-left: 4px solid var(--primary);
+          border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: var(--surface);
+        }
+        .an-titre { font-weight: 700; font-size: 14px; margin-bottom: 6px; color: var(--gray-900); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .an-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; background: #ef4444; color: #fff; border-radius: 999px; padding: 1px 7px; }
+        .an-date { font-size: 11px; font-weight: 500; color: var(--gray-500); margin-left: auto; }
+        .assistant-btn-nouv { position: relative; font-size: 15px; }
+        .assistant-btn-nouv.actif { background: rgba(255,255,255,.25); }
+        .assistant-pastille {
+          position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; border-radius: 999px;
+          background: #ef4444; color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; padding: 0 4px;
+        }
+        .an-bloc { margin-bottom: 6px; line-height: 1.4; }
+        .an-bloc > span { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--gray-500); }
+        .an-exemple { background: var(--gray-50, #f8fafc); border-radius: 8px; padding: 6px 8px; }
+        .assistant-compris {
+          width: 100%; padding: 8px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer;
+          background: var(--primary); color: #fff; margin-top: 2px;
+        }
+        .an-note { font-size: 11px; color: var(--gray-500); margin-top: 6px; text-align: center; }
         .assistant-accueil p { margin: 0 0 8px; }
         .assistant-suggestions { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
         .assistant-suggestion {

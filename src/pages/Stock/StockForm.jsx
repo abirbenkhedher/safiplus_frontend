@@ -15,13 +15,22 @@ import CataloguePicker from "../../components/stock/CataloguePicker";
 import { useCatalogue } from "../../hooks/useCatalogue";
 import { versTTC, versHT } from "../../utils/tva";
 import { raccourcisDe, useRaccourcis, libelleTouche } from "../../utils/raccourcis";
+import { useReferentielsLocaux } from "../../hooks/useReferentielsLocaux";
+import QuickCreateMarqueModal from "../../components/reparations/QuickCreateMarqueModal";
+import QuickCreateModeleModal from "../../components/reparations/QuickCreateModeleModal";
 
 const getDraftKey = (stockId) =>
   stockId ? `stock_draft_edit_${stockId}` : "stock_draft_new";
 
 // onCreated : pièce créée par « Enregistrer et ajouter une autre » (liste à recharger, formulaire gardé ouvert)
-const StockForm = ({ stock, referentiels, onClose, onSaved, onCreated }) => {
-  const { espaceActif, isAdmin, hasPermission, orgBoutiques = [] } = useAuth();
+// onReferentielsChange(cle, item) : marque / modèle créé ou modifié sur place (liste du parent à mettre à jour)
+const StockForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, onCreated, onReferentielsChange }) => {
+  const { espaceActif, isAdmin, hasPermission, hasAnyPermission, orgBoutiques = [] } = useAuth();
+  // ✅ Marque / modèle : créer ou modifier sans quitter le formulaire
+  const [referentiels, majReferentiel] = useReferentielsLocaux(referentielsRecus, onReferentielsChange);
+  const peutCreerCatalogue = hasAnyPermission(["marques", "modeles", "reparations", "stock"]);
+  const [quickMarque, setQuickMarque] = useState(null); // null = fermé, {} = création, {marque} = modification
+  const [quickModele, setQuickModele] = useState(null);
   const [toutesBoutiques, setToutesBoutiques] = useState(false); // ✅ §2.4
   const isEdit = !!stock;
   const catalogue = useCatalogue(); // ✅ §2.3
@@ -343,7 +352,27 @@ const StockForm = ({ stock, referentiels, onClose, onSaved, onCreated }) => {
   useRaccourcis(touches, {
     enregistrer: () => handleSubmit(),
     enregistrerNouveau: () => handleSubmit(null, !isEdit),
-  });
+  }, !quickMarque && !quickModele); // pas d'enregistrement de la pièce pendant une création rapide
+
+  // ✅ Marque / modèle créé ou modifié sur place : sélectionné dans le formulaire
+  const marqueEnregistree = (m) => {
+    if (!m?._id) return;
+    majReferentiel("marques", m);
+    const objet = (m.objet && typeof m.objet === "object" ? m.objet._id : m.objet) || "";
+    setForm((f) => ({
+      ...f,
+      objet: objet || f.objet,
+      marque: m._id,
+      modele: String(f.marque) === String(m._id) ? f.modele : "",
+    }));
+  };
+  const modeleEnregistre = (m) => {
+    if (!m?._id) return;
+    majReferentiel("modeles", m);
+    const marque = (m.marque && typeof m.marque === "object" ? m.marque._id : m.marque) || "";
+    const objetMarque = referentiels.marques.find((x) => String(x._id) === String(marque))?.objet;
+    setForm((f) => ({ ...f, objet: objetMarque || f.objet, marque: marque || f.marque, modele: m._id }));
+  };
 
   // ============================================================
   // Rendu
@@ -704,6 +733,10 @@ const StockForm = ({ stock, referentiels, onClose, onSaved, onCreated }) => {
                   tabBoutons={-1}
                   placeholder="Rechercher une marque..."
                   disabled={verrou}
+                  onCreate={peutCreerCatalogue ? () => setQuickMarque({}) : null}
+                  createLabel="Créer une nouvelle marque"
+                  onEdit={hasPermission("marques") ? (id) => setQuickMarque({ marque: referentiels.marques.find((m) => String(m._id) === String(id)) }) : null}
+                  editLabel="Modifier cette marque"
                 />
               </Field>
 
@@ -715,6 +748,10 @@ const StockForm = ({ stock, referentiels, onClose, onSaved, onCreated }) => {
                   tabBoutons={-1}
                   placeholder={form.marque ? "Rechercher un modèle..." : "Choisir une marque d'abord"}
                   disabled={verrou || !form.marque}
+                  onCreate={peutCreerCatalogue ? () => setQuickModele({}) : null}
+                  createLabel="Créer un nouveau modèle"
+                  onEdit={hasPermission("modeles") ? (id) => setQuickModele({ modele: referentiels.modeles.find((m) => String(m._id) === String(id)) }) : null}
+                  editLabel="Modifier ce modèle"
                 />
               </div></Field>
 
@@ -1088,6 +1125,24 @@ const StockForm = ({ stock, referentiels, onClose, onSaved, onCreated }) => {
             }
           }
         `}</style>
+
+        {/* ✅ Création / modification rapide (portail au-dessus du formulaire) */}
+        <QuickCreateMarqueModal
+          show={!!quickMarque}
+          onClose={() => setQuickMarque(null)}
+          objets={referentiels.objets || []}
+          defaultObjetId={form.objet}
+          marque={quickMarque?.marque || null}
+          onCreated={marqueEnregistree}
+        />
+        <QuickCreateModeleModal
+          show={!!quickModele}
+          onClose={() => setQuickModele(null)}
+          marques={quickModele?.modele ? referentiels.marques : marquesFiltrees}
+          defaultMarqueId={form.marque}
+          modele={quickModele?.modele || null}
+          onCreated={modeleEnregistre}
+        />
       </div>
     </div>
   );

@@ -159,7 +159,7 @@ const QuickCreateMarqueModal = ({
             >
               {isEdit
                 ? "Modifiez les informations de la marque"
-                : "Création rapide sans quitter la réparation"}
+                : "Création rapide sans quitter le formulaire"}
             </p>
           </div>
           <button

@@ -38,6 +38,8 @@ export const TUTORIELS = [
     titre: "2. Les règles de commission", resume: "Laquelle choisir ? Exemples avec de vrais dossiers.", pages: ["/remuneration"] },
   { id: "remuneration-benefice", theme: "remuneration", espace: "atelier", admin: true, fichier: "atelier/remuneration-3-benefice.mp4", duree: "2:32",
     titre: "3. Bénéfice et paiement", resume: "Le % du bénéfice, la paie, et ce que voit le réparateur.", pages: ["/remuneration"] },
+  { id: "primes-benefice-cloture", theme: "remuneration", espace: "atelier", admin: true, fichier: "atelier/primes-benefice-cloture.mp4", duree: "2:16",
+    titre: "4. Primes sur bénéfice clôturé", resume: "Une prime sur le bénéfice réel d'une famille, de l'occasion ou du total.", pages: ["/remuneration", "/statistiques"] },
 
   // --- Série Commerce ---
   { id: "vente-comptant", theme: "vendre", espace: "commerce", fichier: "commerce/05-vente-comptant.mp4", duree: "0:39",

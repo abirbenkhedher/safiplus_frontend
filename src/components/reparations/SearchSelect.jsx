@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
-import { FaSearch, FaTimes, FaPlus } from 'react-icons/fa';
+import { FaSearch, FaTimes, FaPlus, FaPen } from 'react-icons/fa';
 import { ScanButton } from '../common/ScanCode';
 import { scoreRecherche, estExact } from '../../utils/recherche';
 
@@ -21,6 +21,9 @@ const SearchSelect = ({
   disabled = false,
   onCreate = null,
   createLabel = 'Créer',
+  // ✅ Bouton crayon optionnel : modifier l'élément choisi sans quitter le formulaire
+  onEdit = null,
+  editLabel = 'Modifier',
   // ✅ Articles : bouton caméra + code exact prioritaire (douchette / caméra)
   scannable = false,
   codeField = 'code',
@@ -136,7 +139,9 @@ const SearchSelect = ({
 
   // ✅ Bouton + : visible seulement si onCreate fourni et non disabled
   const showCreateBtn = Boolean(onCreate) && !disabled;
-  const paddingRight = showCreateBtn ? '68px' : '36px';
+  const showEditBtn = Boolean(onEdit) && !disabled && Boolean(value);
+  const nbBoutons = (showCreateBtn ? 1 : 0) + (showEditBtn ? 1 : 0);
+  const paddingRight = `${36 + nbBoutons * 28}px`;
 
   if (scannable) {
     return (
@@ -189,6 +194,42 @@ const SearchSelect = ({
             cursor: disabled ? 'not-allowed' : 'text',
           }}
         />
+
+        {/* ✅ Bouton crayon : modifier l'élément choisi */}
+        {showEditBtn && (
+          <button
+            type="button"
+            title={editLabel}
+            aria-label={editLabel}
+            tabIndex={tabBoutons}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsOpen(false);
+              onEdit(value);
+            }}
+            style={{
+              position: 'absolute',
+              right: showCreateBtn ? '62px' : '34px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              width: '22px',
+              height: '22px',
+              borderRadius: '6px',
+              border: 'none',
+              background: 'var(--warning-light, #fff4e5)',
+              color: 'var(--warning, #b45309)',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 0,
+              zIndex: 2,
+            }}
+          >
+            <FaPen size={9} />
+          </button>
+        )}
 
         {/* ✅ Bouton "+" création rapide */}
         {showCreateBtn && (

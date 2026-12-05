@@ -154,6 +154,11 @@ const DepensesList = () => {
             <span className="badge-modern badge-modern-success" style={{ fontSize: "10.5px" }}>
               🧾 Achat{row.statut && row.statut !== "validee" ? ` (${row.statut})` : ""}
             </span>
+          ) : row.type === "OCCASION" ? (
+            <span className="badge-modern" style={{ fontSize: "10.5px", background: "rgba(139, 92, 246, 0.12)", color: "#7c3aed" }}
+              title={row.occasion?.categorie === "GENERALE" ? "Dépense générale de la vente occasion" : "Achat / frais d'un appareil d'occasion (géré dans Vente occasion)"}>
+              📱 Occasion
+            </span>
           ) : row.type === "REPARATION" ? (
             <span
               className="badge-modern badge-modern-primary"
@@ -177,11 +182,20 @@ const DepensesList = () => {
         cell: (row) => (
           <div style={{ fontSize: "12px", color: "var(--gray-600)" }}>
             {/* ✅ Famille de la dépense (statistiques Bénéfice) */}
+            {row.type === "OCCASION" ? (
+              <div style={{ fontWeight: "600", color: "var(--gray-700)" }}>
+                {row.designation || "Vente occasion"}
+                {row.occasion?.categorie && row.occasion.categorie !== "GENERALE" && (
+                  <div style={{ fontWeight: 400, color: "var(--gray-500)" }}>géré dans « Vente occasion »</div>
+                )}
+              </div>
+            ) : (
             <div style={{ marginBottom: "2px" }}>
               <span className={`badge-modern ${row.famille?.nom ? "badge-modern-primary" : "badge-modern-gray"}`} style={{ fontSize: "10.5px" }}>
                 {row.famille?.nom || "Générale"}
               </span>
             </div>
+            )}
             {row.type === "DIVERSE" && row.categorieDiverse && (
               <div style={{ fontWeight: "600", color: "var(--gray-700)" }}>
                 {row.categorieDiverse}
@@ -290,7 +304,7 @@ const DepensesList = () => {
               bg="rgba(var(--primary-rgb), 0.1)"
             />
           </div>
-          <div className="col-12 col-lg-4">
+          <div className="col-6 col-lg-4">
             <KpiCard
               icon={<FaTruck />}
               label="Diverse"
@@ -302,6 +316,18 @@ const DepensesList = () => {
               bg="rgba(245, 158, 11, 0.1)"
             />
           </div>
+          {stats.occasion?.count > 0 && (
+            <div className="col-6 col-lg-4">
+              <KpiCard
+                icon={<FaTruck />}
+                label="Vente occasion"
+                value={`${fmt(stats.occasion.total)} DT`}
+                subtitle={`${stats.occasion.count} dépense${stats.occasion.count > 1 ? "s" : ""} (achats d'appareils compris)`}
+                color="#7c3aed"
+                bg="rgba(139, 92, 246, 0.1)"
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -344,6 +370,7 @@ const DepensesList = () => {
             <option value="REPARATION">🔧 Réparation</option>
             <option value="DIVERSE">🚚 Diverse</option>
             <option value="ACHAT">🧾 Facture d'achat</option>
+            <option value="OCCASION">📱 Vente occasion</option>
           </select>
 
           {/* ✅ Vue globale : dépenses administratives / des boutiques */}
@@ -430,6 +457,8 @@ const DepensesList = () => {
           if (row.boutique && blockInGlobalView()) return;
           // ✅ Factures d'achat : écran dédié (lignes, validation, annulation)
           if (row.type === "ACHAT") { window.location.assign("/achats"); return; }
+          // ✅ Achat / frais d'un appareil d'occasion : écran Vente occasion
+          if (row.type === "OCCASION" && row.occasion?.categorie !== "GENERALE") { window.location.assign("/ventes-occasion"); return; }
           setEditing(row);
           setShowForm(true);
         }}
@@ -438,6 +467,7 @@ const DepensesList = () => {
           canDelete
             ? (row) => {
                 if (row.boutique && blockInGlobalView()) return;
+                if (row.type === "OCCASION" && row.occasion?.categorie !== "GENERALE") { window.location.assign("/ventes-occasion"); return; }
                 setToDelete(row);
                 setShowDeleteDialog(true);
               }
@@ -477,7 +507,7 @@ const DepensesList = () => {
           depense={viewing}
           onClose={() => setViewing(null)}
           onEdit={
-            canDelete && viewing.type !== "ACHAT"
+            canDelete && viewing.type !== "ACHAT" && !(viewing.type === "OCCASION" && viewing.occasion?.categorie !== "GENERALE")
               ? () => {
                   setEditing(viewing);
                   setViewing(null);

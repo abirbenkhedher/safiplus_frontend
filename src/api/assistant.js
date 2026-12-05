@@ -10,3 +10,6 @@ export const marquerRetourTraite = (id, traite) => apiClient.patch(`/assistant/r
 export const getJournalEmployes = (params) => apiClient.get("/assistant/journal/employes", { params });
 export const getJournalQuestions = (params) => apiClient.get("/assistant/journal", { params });
 export const getQuestionsFrequentes = (params) => apiClient.get("/assistant/journal/frequentes", { params });
+// ✅ Nouveautés déjà lues (gardées sur le compte)
+export const getNouveautesVues = () => apiClient.get("/auth/nouveautes");
+export const marquerNouveautesVues = (ids) => apiClient.post("/auth/nouveautes/vues", { ids });

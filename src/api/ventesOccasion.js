@@ -44,3 +44,21 @@ export const exportVentesOccasion = async (ids, filtres = "") => {
   a.remove();
   window.URL.revokeObjectURL(url);
 };
+
+// ✅ Coût et bénéfice d'une vente : prix d'achat (vente hors stock), frais après la vente
+export const setPrixAchatOccasion = (id, prixAchat) => apiClient.put(`/ventes-occasion/${id}/prix-achat`, { prixAchat });
+export const ajouterFraisVenteOccasion = (id, data) => apiClient.post(`/ventes-occasion/${id}/frais`, data, idem());
+export const retirerFraisVenteOccasion = (id, fraisId) => apiClient.delete(`/ventes-occasion/${id}/frais/${fraisId}`);
+
+// ✅ Appareils d'occasion en stock (achat → stock → vente au coût exact)
+//    Vente occasion : lecture seule (choix de l'appareil à vendre)
+export const getAppareilsOccasion = (params) => apiClient.get("/ventes-occasion/appareils", { params });
+export const getAppareilOccasion = (id) => apiClient.get(`/ventes-occasion/appareils/${id}`);
+//    Pièces & stock : achat, fiche, frais, annulation de l'achat
+export const getReferentielAchatOccasion = () => apiClient.get("/stock/occasion/referentiel");
+export const getAppareilOccasionStock = (id) => apiClient.get(`/stock/occasion/${id}`);
+export const acheterAppareilOccasion = (data) => apiClient.post("/stock/occasion", data, idem());
+export const modifierAppareilOccasion = (id, data) => apiClient.put(`/stock/occasion/${id}`, data);
+export const ajouterFraisAppareilOccasion = (id, data) => apiClient.post(`/stock/occasion/${id}/frais`, data, idem());
+export const retirerFraisAppareilOccasion = (id, fraisId) => apiClient.delete(`/stock/occasion/${id}/frais/${fraisId}`);
+export const annulerAchatAppareilOccasion = (id, motif) => apiClient.post(`/stock/occasion/${id}/annuler`, { motif }, idem());

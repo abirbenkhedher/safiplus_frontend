@@ -17,7 +17,7 @@ import {
 } from "recharts";
 import {
   FaMoneyBillWave, FaTools, FaTruck, FaCoins, FaChartLine, FaPercent,
-  FaFileInvoice, FaCogs, FaUserTie, FaCheckCircle,
+  FaFileInvoice, FaCogs, FaUserTie, FaCheckCircle, FaMobileAlt,
 } from "react-icons/fa";
 
 const fmt = (n) =>
@@ -72,6 +72,7 @@ const BeneficeTab = () => {
     {
       icon: <FaCoins />, label: "Bénéfice Net",
       value: `${fmt(data?.benefice_net)} DT`,
+      ...(data?.primes_familles ? { subtitle: `après primes sur bénéfice ${fmt(data.primes_familles)} DT` } : {}),
       variation: data?.variations?.benefice_net,
       color: (data?.benefice_net || 0) >= 0 ? "#10b981" : "#ef4444",
       bg: (data?.benefice_net || 0) >= 0 ? "rgba(16,185,129,0.1)" : "rgba(239,68,68,0.1)",
@@ -114,6 +115,31 @@ const BeneficeTab = () => {
     },
   ];
 
+  // ✅ Vente occasion (appareils remis au client) et bénéfice total de l'atelier
+  const oc = data?.occasion;
+  const avecOccasion = oc && (oc.nb > 0 || oc.nb_sans_cout > 0 || oc.depenses !== 0 || (data?.primes || 0) > 0);
+  const ton = (n) => ((n || 0) >= 0 ? ["#10b981", "rgba(16,185,129,0.1)"] : ["#ef4444", "rgba(239,68,68,0.1)"]);
+  const kpisOccasion = avecOccasion ? [
+    {
+      icon: <FaMobileAlt />, label: "Marge occasion",
+      value: `${fmt(oc.marge)} DT`,
+      subtitle: `${oc.nb} appareil(s) vendu(s) · CA ${fmt(oc.ca)} − coût ${fmt(oc.cout_appareils + oc.frais_apres_vente)} (${oc.taux_marge} %)`,
+      color: "#7c3aed", bg: "rgba(139,92,246,0.1)",
+    },
+    {
+      icon: <FaCoins />, label: "Bénéfice occasion",
+      value: `${fmt(oc.benefice)} DT`,
+      subtitle: `marge − dépenses de l'occasion ${fmt(oc.depenses)} DT${oc.primes ? ` − primes ${fmt(oc.primes)} DT` : ""}`,
+      color: ton(oc.benefice)[0], bg: ton(oc.benefice)[1],
+    },
+    {
+      icon: <FaCoins />, label: "Bénéfice atelier + occasion",
+      value: `${fmt(data?.benefice_total_avec_occasion)} DT`,
+      subtitle: `réparations ${fmt(data?.benefice_net)} + occasion ${fmt(oc.benefice)}${data?.primes_total ? ` − primes sur total ${fmt(data.primes_total)}` : ""} · CA total ${fmt(data?.ca_total_avec_occasion)} DT`,
+      color: ton(data?.benefice_total_avec_occasion)[0], bg: ton(data?.benefice_total_avec_occasion)[1],
+    },
+  ] : [];
+
   const pieData = data
     ? [
         { name: "Pièces", value: data.cout_pieces },
@@ -145,6 +171,24 @@ const BeneficeTab = () => {
           <KpiCard key={i} {...k} loading={loading} />
         ))}
       </KpiGrid>
+      {avecOccasion && (
+        <>
+          <div className="bn-cloture-head">
+            <h3>📱 Vente occasion et bénéfice total</h3>
+            <p>
+              Appareils d'occasion <strong>remis au client</strong> pendant la période : prix − coût de l'appareil
+              (achat + frais) − frais après vente, puis − dépenses de l'occasion. Les chiffres des réparations
+              ci-dessus ne changent pas.
+              {oc.nb_sans_cout > 0 && <> ⚠️ {oc.nb_sans_cout} vente(s) sans prix d'achat ({fmt(oc.ca_sans_cout)} DT) ne sont pas comptées.</>}
+            </p>
+          </div>
+          <KpiGrid cols={3}>
+            {kpisOccasion.map((k, i) => (
+              <KpiCard key={i} {...k} loading={loading} />
+            ))}
+          </KpiGrid>
+        </>
+      )}
       <style>{`
         .bn-cloture-head { margin: 8px 0 12px; }
         .bn-cloture-head h3 { font-size: 15px; font-weight: 700; margin: 0 0 4px; color: var(--gray-800); }

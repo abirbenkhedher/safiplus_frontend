@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { FaPlus, FaCalculator, FaCheck, FaBan, FaEdit, FaMoneyBillWave, FaCheckCircle, FaHourglassHalf, FaWallet, FaCoins, FaStop } from "react-icons/fa";
+import { FaPlus, FaCalculator, FaCheck, FaBan, FaEdit, FaMoneyBillWave, FaCheckCircle, FaHourglassHalf, FaWallet, FaCoins, FaStop, FaGift } from "react-icons/fa";
 import {
   getSoldes, getCommissions, calculerCommissions, validerCommissions, getRegles, createRegle, updateRegle, deleteRegle,
   getContrats, createContrat, terminerContrat, getEcritures, createEcriture, annulerEcriture,
@@ -16,6 +16,7 @@ import { useArticles, useReparateurs } from "../../hooks/useAtelierRefs";
 import { Page, PageHeader, Alert, Table, FormModal, Field, StatutBadge, PeriodeFilter, Kpi, Tabs, IconBtn } from "../../components/atelier/ui";
 import { usePeriode, tnd, dateFr, userName, errMsg, askMotif, isoDay } from "../../utils/atelier";
 import { confirmer, demander } from "../../utils/dialog";
+import PrimeBeneficeModal from "../../components/atelier/PrimeBeneficeModal";
 const TABS = [
   ["soldes", "Soldes"], ["commissions", "Commissions"], ["regles", "Règles"],
   ["contrats", "Contrats"], ["ecritures", "Primes / ajustements"], ["paiements", "Avances & paiements"],
@@ -141,6 +142,7 @@ const Remuneration = () => {
   // ✅ Vue globale = consultation : pas de formulaire d'ajout / modification
   const setModal = (v) => { if (v && !modal && blockInGlobalView()) return; setModalRaw(v); };
   const [msg, setMsg] = useState(null);
+  const [primeBenefice, setPrimeBenefice] = useState(false);
 
   useEffect(() => {
     Promise.all([getCategories().catch(() => null), getTypeArticles().catch(() => null), getPannes().catch(() => null), getFamilles().catch(() => null)]).then(([c, t, p, fa]) => {
@@ -524,7 +526,12 @@ const Remuneration = () => {
     ),
     regles: can.regles && <button className="btn-modern btn-modern-primary" onClick={() => setModal({ type: "regle", data: { cible: "", typeCalcul: "pourcentage", base: "prix_vente", taux: 0, montantFixe: 0, priorite: 0, validFrom: today, reparateur: rep } })}><FaPlus /> Nouvelle règle</button>,
     contrats: can.regles && <button className="btn-modern btn-modern-primary" onClick={() => setModal({ type: "contrat", data: { reparateur: rep, mode: "commission", salaire: 0, periodicite: "mensuelle", validFrom: today, boutiqueRattachement: currentBoutique?._id || societeBoutiques[0]?._id || "" } })}><FaPlus /> Nouveau contrat</button>,
-    ecritures: can.valider && <button className="btn-modern btn-modern-primary" onClick={() => setModal({ type: "ecriture", data: { reparateur: rep, type: "prime", montant: "", libelle: "", date: today } })}><FaPlus /> Prime / ajustement</button>,
+    ecritures: can.valider && (
+      <>
+        <button className="btn-modern btn-modern-success" onClick={() => !blockInGlobalView() && setPrimeBenefice(true)}><FaGift /> Prime sur bénéfice</button>
+        <button className="btn-modern btn-modern-primary" onClick={() => setModal({ type: "ecriture", data: { reparateur: rep, type: "prime", montant: "", libelle: "", date: today } })}><FaPlus /> Prime / ajustement</button>
+      </>
+    ),
     paiements: can.payer && <button className="btn-modern btn-modern-primary" onClick={() => setModal({ type: "paiement", data: { reparateur: rep, type: "paiement", montant: "", modePaiement: "ESPECES", reference: "", date: today } })}><FaPlus /> Avance / paiement</button>,
   };
 
@@ -575,6 +582,19 @@ const Remuneration = () => {
       <FormModal show={!!modal} size="lg" title={modal ? FORMS[modal.type].title : ""} onClose={() => setModal(null)} onSubmit={modal ? FORMS[modal.type].submit : null}>
         {modal && FORMS[modal.type].body()}
       </FormModal>
+
+      {primeBenefice && (
+        <PrimeBeneficeModal
+          reparateurs={reparateurs}
+          familles={refs.familles}
+          onClose={() => setPrimeBenefice(false)}
+          onSaved={(d) => {
+            setPrimeBenefice(false);
+            setMsg({ type: "success", text: `${d.ecritures.length > 1 ? `${d.ecritures.length} primes enregistrées` : "Prime enregistrée"} : ${tnd(d.total)} · bénéfice restant ${tnd(d.reste)}` });
+            if (tab === "ecritures") load(); else setTab("ecritures");
+          }}
+        />
+      )}
     </Page>
   );
 };

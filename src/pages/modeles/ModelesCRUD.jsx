@@ -9,6 +9,8 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import DataTable from '../../components/common/DataTable';
 import QuickCreateModeleModal from '../../components/reparations/QuickCreateModeleModal';
 
+const idOf = (v) => (v && typeof v === 'object' ? v._id : v) || '';
+
 const ModelesCRUD = () => {
   const [modeles, setModeles] = useState([]);
   const [marques, setMarques] = useState([]);
@@ -24,6 +26,7 @@ const ModelesCRUD = () => {
   const [success, setSuccess] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterMarque, setFilterMarque] = useState('');
+  const [filterObjet, setFilterObjet] = useState('');
 
   const loadData = async () => {
     try {
@@ -54,6 +57,34 @@ const ModelesCRUD = () => {
     loadData();
   }, []);
 
+  // Objets déduits des marques (marque.objet est peuplé côté API) :
+  // pas d'appel supplémentaire ni de permission « objets » requise.
+  const objets = useMemo(() => {
+    const map = new Map();
+    marques.forEach((m) => {
+      const id = idOf(m.objet);
+      if (id && !map.has(id)) map.set(id, { _id: id, nom: m.objet?.nom || '—' });
+    });
+    return [...map.values()].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  }, [marques]);
+
+  // Marque → objet, pour filtrer les modèles par objet
+  const objetDeMarque = useMemo(() => {
+    const map = new Map();
+    marques.forEach((m) => map.set(m._id, idOf(m.objet)));
+    return map;
+  }, [marques]);
+
+  const marquesFiltrees = useMemo(
+    () => (filterObjet ? marques.filter((m) => idOf(m.objet) === filterObjet) : marques),
+    [marques, filterObjet]
+  );
+
+  const handleFilterObjet = (value) => {
+    setFilterObjet(value);
+    if (value && filterMarque && objetDeMarque.get(filterMarque) !== value) setFilterMarque('');
+  };
+
   const filteredModeles = useMemo(() => {
     let result = [...modeles];
     if (searchTerm) {
@@ -64,14 +95,14 @@ const ModelesCRUD = () => {
           m.marque?.nom?.toLowerCase().includes(term)
       );
     }
+    if (filterObjet) {
+      result = result.filter((m) => objetDeMarque.get(idOf(m.marque)) === filterObjet);
+    }
     if (filterMarque) {
-      result = result.filter((m) => {
-        const marqueId = typeof m.marque === 'object' && m.marque !== null ? m.marque._id : m.marque;
-        return marqueId === filterMarque;
-      });
+      result = result.filter((m) => idOf(m.marque) === filterMarque);
     }
     return result;
-  }, [modeles, searchTerm, filterMarque]);
+  }, [modeles, searchTerm, filterMarque, filterObjet, objetDeMarque]);
 
   // ✅ Ouverture modal
   const handleOpenCreate = () => {
@@ -224,7 +255,7 @@ const ModelesCRUD = () => {
 
       <div className="card-modern mb-4" style={{ padding: '16px' }}>
         <div className="row g-3">
-          <div className="col-12 col-md-8">
+          <div className="col-12 col-md-6">
             <div style={{ position: 'relative' }}>
               <FaSearch style={{
                 position: 'absolute', left: '14px', top: '50%',
@@ -241,16 +272,33 @@ const ModelesCRUD = () => {
               />
             </div>
           </div>
-          <div className="col-12 col-md-4">
+          <div className="col-12 col-md-3">
+            <select
+              className="form-control-modern"
+              style={{ width: '100%' }}
+              value={filterObjet}
+              onChange={(e) => handleFilterObjet(e.target.value)}
+              aria-label="Filtrer par objet"
+            >
+              <option value="">Tous les objets</option>
+              {objets.map((o) => (
+                <option key={o._id} value={o._id}>{o.nom}</option>
+              ))}
+            </select>
+          </div>
+          <div className="col-12 col-md-3">
             <select
               className="form-control-modern"
               style={{ width: '100%' }}
               value={filterMarque}
               onChange={(e) => setFilterMarque(e.target.value)}
+              aria-label="Filtrer par marque"
             >
               <option value="">Toutes les marques</option>
-              {marques.map((m) => (
-                <option key={m._id} value={m._id}>{m.nom}</option>
+              {marquesFiltrees.map((m) => (
+                <option key={m._id} value={m._id}>
+                  {m.nom}{!filterObjet && m.objet?.nom ? ` (${m.objet.nom})` : ''}
+                </option>
               ))}
             </select>
           </div>
