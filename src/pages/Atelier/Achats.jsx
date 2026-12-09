@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useFiltreMemoire } from "../../utils/filtresMemoire";
 import { blockInGlobalView } from "../../utils/boutiqueStorage";
 import {
   FaPlus, FaCheck, FaBan, FaEdit, FaPaperclip, FaEye, FaFileInvoice, FaHourglassHalf, FaCheckCircle, FaFilePdf, FaPrint, FaUndo, FaMoneyBillWave,
@@ -66,8 +67,8 @@ const Achats = () => {
   const articles = useArticles();
   const [fournisseurs, setFournisseurs] = useState([]);
   const familles = useFamilles();
-  const [range, setRange] = usePeriode();
-  const [statut, setStatut] = useState("");
+  const [range, setRange] = usePeriode("achats");
+  const [statut, setStatut] = useFiltreMemoire("achats:statut", "");
   const [rows, setRows] = useState([]);
   const [edit, setEditRaw] = useState(null);
   // ✅ Vue globale = consultation : pas d'ouverture du formulaire
@@ -80,7 +81,7 @@ const Achats = () => {
   const [paramsImpression, setParamsImpression] = useState({}); // en-tête de la boutique (impression)
   const [paramsBoutique, setParamsBoutique] = useState(null); // raccourcis clavier
   // ✅ Onglets : factures d'achat | bons de commande fournisseur
-  const [onglet, setOnglet] = useState("factures");
+  const [onglet, setOnglet] = useFiltreMemoire("achats:onglet", "factures");
   // ✅ Détail : paiement, règlements, retours / avoirs fournisseur
   const [suivi, setSuivi] = useState(null);
   const [retour, setRetour] = useState(false);

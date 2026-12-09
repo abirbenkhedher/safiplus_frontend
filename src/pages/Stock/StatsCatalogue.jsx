@@ -22,7 +22,7 @@ const Couverture = ({ x, alerteJours }) => {
 };
 
 const StatsCatalogue = () => {
-  const [range, setRange] = usePeriode();
+  const [range, setRange] = usePeriode("stats-catalogue");
   const [r, setR] = useState(null);
   const [msg, setMsg] = useState(null);
   const [ouverts, setOuverts] = useState(() => new Set());

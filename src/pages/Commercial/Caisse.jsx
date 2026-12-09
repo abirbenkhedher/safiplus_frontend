@@ -73,7 +73,7 @@ const Caisse = () => {
   const [courante, setCourante] = useState(undefined); // undefined = chargement, null = fermée
   const [derniere, setDerniere] = useState(null);
   const [sessions, setSessions] = useState([]);
-  const [range, setRange] = usePeriode();
+  const [range, setRange] = usePeriode("caisse");
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
   const [ouverture, setOuverture] = useState(null);

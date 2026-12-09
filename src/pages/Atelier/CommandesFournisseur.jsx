@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useFiltreMemoire } from "../../utils/filtresMemoire";
 import { FaPlus, FaCheck, FaBan, FaEdit, FaEye, FaTrash, FaFileInvoice, FaPrint, FaTruck, FaTag } from "react-icons/fa";
 import EtiquettesModal from "../../components/stock/EtiquettesModal";
 import {
@@ -59,8 +60,8 @@ ${c.observation ? `<p><b>Observation :</b> ${esc(c.observation)}</p>` : ""}<scri
 const CommandesFournisseur = ({ onFactureCreee }) => {
   const articles = useArticles();
   const [fournisseurs, setFournisseurs] = useState([]);
-  const [range, setRange] = usePeriode();
-  const [statut, setStatut] = useState("");
+  const [range, setRange] = usePeriode("commandes-fournisseur");
+  const [statut, setStatut] = useFiltreMemoire("commandes-fournisseur:statut", "");
   const [rows, setRows] = useState([]);
   const [edit, setEditRaw] = useState(null);
   const setEdit = (v) => { if (v && !edit && blockInGlobalView()) return; setEditRaw(v); };

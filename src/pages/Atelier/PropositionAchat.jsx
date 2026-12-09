@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useFiltreMemoire } from "../../utils/filtresMemoire";
 import { FaShoppingCart, FaSync } from "react-icons/fa";
 import { getPropositionsAchat, creerCommandesProposition } from "../../api/atelier";
 import { Alert, Kpi } from "../../components/atelier/ui";
@@ -23,7 +24,7 @@ const nb = (v) => Number(v || 0).toLocaleString("fr-FR", { maximumFractionDigits
 const PropositionAchat = ({ fournisseurs = [], onCommandesCreees }) => {
   const [reglages, setReglages] = useState(lireReglages);
   const [data, setData] = useState(null);
-  const [filtre, setFiltre] = useState("commander");
+  const [filtre, setFiltre] = useFiltreMemoire("proposition-achat:filtre", "commander");
   const [choix, setChoix] = useState({}); // id → { coche, quantite, fournisseurRef, prix }
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);

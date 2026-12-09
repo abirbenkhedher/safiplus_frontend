@@ -21,7 +21,7 @@ const MONEY_TOTALS = ["total", "cout", "caHT", "caTTC", "resultat", "validees", 
 
 // integre = affiché comme onglet de « Statistiques atelier » (sans en-tête de page)
 const Rapports = ({ integre = false }) => {
-  const [range, setRange] = usePeriode();
+  const [range, setRange] = usePeriode("rapports");
   const [dash, setDash] = useState(null);
   const [nom, setNom] = useState("rentabilite-reparations");
   const [groupBy, setGroupBy] = useState("");

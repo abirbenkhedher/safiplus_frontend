@@ -75,7 +75,7 @@
 .vo-appareil { font-weight: 600; }
 .vo-sous { font-size: 11.5px; color: var(--gray-500); }
 .vo-retard { color: var(--danger); font-weight: 700; font-size: 11.5px; }
-.vo-actions { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: nowrap; }
+.vo-actions { display: flex; gap: 4px; justify-content: flex-start; flex-wrap: nowrap; }
 .vo-progress { height: 5px; border-radius: 3px; background: var(--gray-100); overflow: hidden; margin-top: 4px; min-width: 80px; }
 .vo-progress > div { height: 100%; background: var(--success); }
 

@@ -213,7 +213,7 @@ const MonDashboard = () => {
 };
 
 // Période : mois en cours par défaut (même règle que les écrans atelier)
-const useRange = () => usePeriode();
+const useRange = () => usePeriode("mon-dashboard");
 
 const styles = `
   .md-h2 { font-size: 16px; font-weight: 700; margin: 22px 0 10px; color: var(--gray-800); }

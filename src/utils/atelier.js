@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useFiltreMemoire } from "./filtresMemoire";
 import { demander } from "./dialog";
 // ✅ Helpers du module atelier (formatage, dates, période)
 
@@ -20,12 +20,13 @@ export const isoDay = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()
 export const isoMonth = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 
 /** Période (du 1er du mois à la fin du mois par défaut). */
-export const usePeriode = () => {
+// ✅ cle : la période choisie reste en mémoire (filtres conservés, cf. utils/filtresMemoire)
+export const usePeriode = (cle) => {
   const now = new Date();
-  const [range, setRange] = useState({
+  const [range, setRange] = useFiltreMemoire(cle ? `periode:${cle}` : null, () => ({
     from: isoDay(new Date(now.getFullYear(), now.getMonth(), 1)),
     to: isoDay(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
-  });
+  }));
   return [range, setRange];
 };
 

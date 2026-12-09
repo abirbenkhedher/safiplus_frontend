@@ -16,7 +16,7 @@ const Barre = ({ part, total, couleur }) => (
 
 const VueGlobale = () => {
   const { isAllBoutiques } = useAuth();
-  const [range, setRange] = usePeriode();
+  const [range, setRange] = usePeriode("vue-globale");
   const [g, setG] = useState(null);
   const [msg, setMsg] = useState(null);
 

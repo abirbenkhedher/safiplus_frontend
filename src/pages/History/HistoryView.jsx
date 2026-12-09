@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useFiltreMemoire } from "../../utils/filtresMemoire";
 import { 
   Card, Table, Badge, Form, Row, Col, Spinner, Alert, 
   Button, Pagination, Modal 
@@ -30,7 +31,7 @@ const HistoryView = () => {
     total: 0,
     limit: 20
   });
-  const [filters, setFilters] = useState({
+  const [filters, setFilters] = useFiltreMemoire('historique:filters', {
     entityType: '',
     action: '',
     userId: '',

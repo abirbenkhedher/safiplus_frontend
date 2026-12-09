@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useFiltreMemoire } from "../../utils/filtresMemoire";
 import { FaUsers, FaComments, FaQuestionCircle, FaBolt, FaArrowLeft, FaSearch } from "react-icons/fa";
 import { Table, Kpi, Alert } from "../../components/atelier/ui";
 import { getJournalEmployes, getJournalQuestions, getQuestionsFrequentes } from "../../api/assistant";
@@ -73,11 +74,11 @@ const Questions = ({ filtres, onRetour, titre }) => {
 
 const JournalAssistant = () => {
   const [vue, setVue] = useState("employes"); // employes | frequentes
-  const [from, setFrom] = useState(() => isoJour(new Date(Date.now() - 30 * 24 * 3600 * 1000)));
-  const [to, setTo] = useState(() => isoJour(new Date()));
+  const [from, setFrom] = useFiltreMemoire("journal-ia:from", () => isoJour(new Date(Date.now() - 30 * 24 * 3600 * 1000)));
+  const [to, setTo] = useFiltreMemoire("journal-ia:to", () => isoJour(new Date()));
   const [organisation, setOrganisation] = useState("");
-  const [search, setSearch] = useState("");
-  const [recherche, setRecherche] = useState(""); // appliquée après une pause de frappe
+  const [search, setSearch] = useFiltreMemoire("journal-ia:search", "");
+  const [recherche, setRecherche] = useFiltreMemoire("journal-ia:recherche", ""); // appliquée après une pause de frappe
   const [data, setData] = useState({ employes: [], societes: [], totaux: {} });
   const [frequentes, setFrequentes] = useState([]);
   const [employe, setEmploye] = useState(null); // { user, userNom } : historique ouvert

@@ -37,7 +37,7 @@ const DetailBenefice = ({ r }) => {
 
 /** Espace personnel : chaque réparateur consulte ses gains, commissions et solde. */
 const MaRemuneration = () => {
-  const [range, setRange] = usePeriode();
+  const [range, setRange] = usePeriode("ma-remuneration");
   const [data, setData] = useState(null);
   const [msg, setMsg] = useState(null);
 

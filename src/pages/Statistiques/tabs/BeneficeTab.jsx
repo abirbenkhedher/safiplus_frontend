@@ -179,7 +179,7 @@ const BeneficeTab = () => {
               Appareils d'occasion <strong>remis au client</strong> pendant la période : prix − coût de l'appareil
               (achat + frais) − frais après vente, puis − dépenses de l'occasion. Les chiffres des réparations
               ci-dessus ne changent pas.
-              {oc.nb_sans_cout > 0 && <> ⚠️ {oc.nb_sans_cout} vente(s) sans prix d'achat ({fmt(oc.ca_sans_cout)} DT) ne sont pas comptées.</>}
+              {oc.nb_sans_cout > 0 && <> ⚠️ {oc.nb_sans_cout} vente(s) sans prix d'achat saisi ({fmt(oc.ca_sans_cout)} DT) : comptée(s) avec un coût 0.</>}
             </p>
           </div>
           <KpiGrid cols={3}>

@@ -153,7 +153,7 @@ const BeneficeFamillesTab = () => {
               <br />📱 <strong>VENTE OCCASION</strong> : appareils <em>remis au client</em> pendant la période.
               « Coût pièces » = coût des appareils (achat + frais) ; « Dép. de la famille » = dépenses de l'occasion
               (publicité, transport…). Les dépenses générales de l'atelier restent sur les réparations.
-              {occ.nb_sans_cout > 0 && <> ⚠️ {occ.nb_sans_cout} vente(s) sans prix d'achat ({fmt(occ.ca_sans_cout)} DT) : hors calcul, à compléter dans la vente.</>}
+              {occ.nb_sans_cout > 0 && <> ⚠️ {occ.nb_sans_cout} vente(s) sans prix d'achat saisi ({fmt(occ.ca_sans_cout)} DT) : comptée(s) avec un coût 0.</>}
             </>
           )}
         </div>

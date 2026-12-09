@@ -131,7 +131,7 @@ const Remuneration = () => {
   const articles = useArticles();
   const [refs, setRefs] = useState({ categories: [], types: [], pannes: [], familles: [] });
   const [tab, setTab] = useState("soldes");
-  const [range, setRange] = usePeriode();
+  const [range, setRange] = usePeriode("remuneration");
   const [rep, setRep] = useState("");
   // ✅ Lignes chargées + onglet d'origine : en changeant d'onglet, on n'affiche jamais
   //    les lignes de l'onglet précédent avec les colonnes / totaux du nouveau (plantage gainsBruts)

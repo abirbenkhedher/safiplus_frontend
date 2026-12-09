@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useFiltreMemoire } from "../../utils/filtresMemoire";
 import { useSearchParams } from "react-router-dom";
 import { Modal } from "react-bootstrap";
 import {
@@ -308,8 +309,8 @@ const VentesOccasion = () => {
   const { isAdmin, currentBoutique } = useAuth();
   const [params, setParams] = useSearchParams();
   const [ventes, setVentes] = useState([]);
-  const [searchInput, setSearchInput] = useState("");
-  const [filters, setFilters] = useState(FILTRES_VIDES);
+  const [searchInput, setSearchInput] = useFiltreMemoire("ventes-occasion:search", "");
+  const [filters, setFilters] = useFiltreMemoire("ventes-occasion:filters", FILTRES_VIDES);
   const [panneauxMobile, setPanneauxMobile] = useState({ periode: false, criteres: false });
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
@@ -439,7 +440,26 @@ const VentesOccasion = () => {
     } catch (e) { setErr(errMsg(e)); }
   };
 
+  // ✅ Actions en première colonne (comme la liste des réparations)
   const columns = [
+    {
+      name: "Actions", ignoreRowClick: true, button: true, minWidth: "200px",
+      cell: (v) => (
+        <div className="vo-actions" onClick={(e) => e.stopPropagation()}>
+          <IconBtn title="Voir" onClick={() => setFiche(v)}><FaEye /></IconBtn>
+          {v.statut !== "annule" && toM(v.reste) > 0 && (
+            <IconBtn title="Encaisser" tone="success" onClick={() => setEncaisser(v)}><FaHandHoldingUsd /></IconBtn>
+          )}
+          {v.statut === "reserve" && toM(v.reste) === 0 && (
+            <IconBtn title="Remettre l'appareil (vendu)" tone="success" onClick={() => remettre(v)}><FaBoxOpen /></IconBtn>
+          )}
+          {v.statut !== "annule" && <IconBtn title="Modifier" onClick={() => setEdit(v)}><FaEdit /></IconBtn>}
+          <IconBtn title="Imprimer" onClick={() => imprimerVenteOccasion(v, identite || currentBoutique || {})}><FaPrint /></IconBtn>
+          {v.statut !== "annule" && <IconBtn title="Annuler" tone="danger" onClick={() => setAnnuler(v)}><FaBan /></IconBtn>}
+          {isAdmin() && !(v.paiements || []).length && <IconBtn title="Supprimer" tone="danger" onClick={() => supprimer(v)}><FaTrash /></IconBtn>}
+        </div>
+      ),
+    },
     {
       name: "N°", sortable: true, selector: (v) => v.numero || "", minWidth: "120px",
       cell: (v) => (
@@ -488,8 +508,15 @@ const VentesOccasion = () => {
       selector: (v) => (v.marge === null || v.marge === undefined ? -Infinity : v.marge),
       cell: (v) => {
         if (v.statut === "annule") return "—";
-        if (v.marge === null || v.marge === undefined) return <span className="badge-modern badge-modern-warning" title="Ouvrez la vente pour saisir le prix d'achat">prix d'achat ?</span>;
-        return <span style={{ fontWeight: 700, color: v.marge >= 0 ? "var(--success)" : "var(--danger)" }}>{tnd(v.marge)}</span>;
+        if (v.marge === null || v.marge === undefined) return "—";
+        // ✅ Prix d'achat non saisi : coût 0, tout le prix compte dans le bénéfice
+        const sansAchat = v.cout?.total === null || v.cout?.total === undefined;
+        return (
+          <div style={{ textAlign: "right" }}>
+            <span style={{ fontWeight: 700, color: v.marge >= 0 ? "var(--success)" : "var(--danger)" }}>{tnd(v.marge)}</span>
+            {sansAchat && <div className="vo-sous" title="Prix d'achat compté 0 : ouvrez la vente pour le saisir">achat non saisi</div>}
+          </div>
+        );
       },
     }] : []),
     {
@@ -502,24 +529,6 @@ const VentesOccasion = () => {
         const r = new Date(e.date) <= debutJour();
         return <span className={r ? "vo-retard" : ""}>{dateFr(e.date)}{r ? " · échue" : ""}</span>;
       },
-    },
-    {
-      name: "Actions", ignoreRowClick: true, button: true, minWidth: "200px",
-      cell: (v) => (
-        <div className="vo-actions" onClick={(e) => e.stopPropagation()}>
-          <IconBtn title="Voir" onClick={() => setFiche(v)}><FaEye /></IconBtn>
-          {v.statut !== "annule" && toM(v.reste) > 0 && (
-            <IconBtn title="Encaisser" tone="success" onClick={() => setEncaisser(v)}><FaHandHoldingUsd /></IconBtn>
-          )}
-          {v.statut === "reserve" && toM(v.reste) === 0 && (
-            <IconBtn title="Remettre l'appareil (vendu)" tone="success" onClick={() => remettre(v)}><FaBoxOpen /></IconBtn>
-          )}
-          {v.statut !== "annule" && <IconBtn title="Modifier" onClick={() => setEdit(v)}><FaEdit /></IconBtn>}
-          <IconBtn title="Imprimer" onClick={() => imprimerVenteOccasion(v, identite || currentBoutique || {})}><FaPrint /></IconBtn>
-          {v.statut !== "annule" && <IconBtn title="Annuler" tone="danger" onClick={() => setAnnuler(v)}><FaBan /></IconBtn>}
-          {isAdmin() && !(v.paiements || []).length && <IconBtn title="Supprimer" tone="danger" onClick={() => supprimer(v)}><FaTrash /></IconBtn>}
-        </div>
-      ),
     },
   ];
 

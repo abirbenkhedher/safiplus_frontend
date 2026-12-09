@@ -43,7 +43,7 @@ const Reglements = () => {
   const canCancel = hasPermission("operations_annuler");
   const [sp, setSp] = useSearchParams();
   const [tab, setTab] = useState(ONGLETS.some(([k]) => k === sp.get("tab")) ? sp.get("tab") : "creances");
-  const [range, setRange] = usePeriode();
+  const [range, setRange] = usePeriode("reglements");
   const [mode, setMode] = useState("");
   const [journal, setJournal] = useState(null);
   const [cheques, setCheques] = useState([]);

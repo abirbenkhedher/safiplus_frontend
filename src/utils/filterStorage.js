@@ -1,4 +1,5 @@
 // src/utils/filterStorage.js
+import { viderFiltresMemoire } from "./filtresMemoire";
 
 const FILTERS_KEY = "reparations_filters";
 const RETARD_MODE_KEY = "reparations_retard_mode";
@@ -73,6 +74,7 @@ export const saveFilters = (filters) => {
 // ✅ Effacement des filtres (reset manuel ou déconnexion)
 // ============================================================
 export const clearFilters = () => {
+  viderFiltresMemoire(); // ✅ filtres des autres listes (déconnexion / autre compte)
   try {
     sessionStorage.removeItem(FILTERS_KEY);
     sessionStorage.removeItem(RETARD_MODE_KEY);

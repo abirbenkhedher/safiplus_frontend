@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useFiltreMemoire } from "../../utils/filtresMemoire";
 import { FaPlus, FaEdit, FaBan, FaTruck, FaSearch } from "react-icons/fa";
 import { getFournisseurs, createFournisseur, updateFournisseur, deleteFournisseur } from "../../api/atelier";
 import { useAuth } from "../../context/AuthContext";
@@ -12,7 +13,7 @@ const Fournisseurs = () => {
   const { hasPermission } = useAuth();
   const canEdit = hasPermission("fournisseurs");
   const [rows, setRows] = useState([]);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useFiltreMemoire("fournisseurs:search", "");
   const [edit, setEdit] = useState(null);
   const [msg, setMsg] = useState(null);
 

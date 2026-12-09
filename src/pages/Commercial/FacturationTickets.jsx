@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useFiltreMemoire } from "../../utils/filtresMemoire";
 import { FaFileInvoice, FaEye, FaFileExcel, FaSync } from "react-icons/fa";
 import {
   getTicketsAFacturer, apercuFacturationTickets, genererFacturationTickets, getLotsFacturation,
@@ -27,11 +28,11 @@ const ETATS = {
 };
 
 const FacturationTickets = () => {
-  const [range, setRange] = usePeriode();
+  const [range, setRange] = usePeriode("facturation-tickets");
   const [client, setClient] = useState({ id: "", label: "" });
   const [caisse, setCaisse] = useState("");
   const [sessions, setSessions] = useState([]);
-  const [statut, setStatut] = useState("non_facture");
+  const [statut, setStatut] = useFiltreMemoire("facturation-tickets:statut", "non_facture");
   const [data, setData] = useState(null);
   const [coches, setCoches] = useState(new Set());
   const [mode, setMode] = useState("client");

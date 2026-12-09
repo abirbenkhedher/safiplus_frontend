@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useFiltreMemoire } from "../../utils/filtresMemoire";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import { FaFileInvoiceDollar, FaPlus, FaTools, FaEye, FaCheckCircle, FaUndo, FaMoneyBillWave, FaExclamationTriangle } from "react-icons/fa";
 import { getDocuments, getDocument, getParametresVente, getSynthese, getNombreAValider, TYPES_DOC } from "../../api/ventes";
@@ -35,10 +36,10 @@ const Ventes = () => {
   const navigate = useNavigate();
   const [type, setTypeRaw] = useState(ONGLETS.some(([k]) => k === sp.get("type")) ? sp.get("type") : "FACTURE");
   const setType = (t) => { setTypeRaw(t); setStatut(""); setPaiement(""); setSp(t === "FACTURE" ? {} : { type: t }, { replace: true }); };
-  const [range, setRange] = usePeriode();
-  const [statut, setStatut] = useState("");
-  const [paiement, setPaiement] = useState("");
-  const [search, setSearch] = useState("");
+  const [range, setRange] = usePeriode("ventes");
+  const [statut, setStatut] = useFiltreMemoire("ventes:statut", "");
+  const [paiement, setPaiement] = useFiltreMemoire("ventes:paiement", "");
+  const [search, setSearch] = useFiltreMemoire("ventes:search", "");
   const [rows, setRows] = useState([]);
   const [synthese, setSynthese] = useState(null);
   const [params, setParams] = useState(null);

@@ -96,7 +96,7 @@ const OverviewTab = () => {
             <KpiCard icon="🤝" label="Occasion remis au client" value={fmt(data.occasion.nb_vendus)} subtitle="Passés en « Vendu »" />
             <KpiCard icon="💰" label="Bénéfice occasion" value={fmt(data.occasion.benefice)} suffix=" DT"
               subtitle={data.occasion.nb_sans_cout > 0
-                ? `marge ${fmt(data.occasion.marge)} DT · ${data.occasion.nb_sans_cout} vente(s) sans prix d'achat`
+                ? `marge ${fmt(data.occasion.marge)} DT · ${data.occasion.nb_sans_cout} vente(s) sans prix d'achat (coût 0)`
                 : `marge ${fmt(data.occasion.marge)} DT − dépenses occasion`} />
           </KpiGrid>
         </div>

@@ -41,7 +41,7 @@ const MargePar = ({ data }) => {
           <tbody>
             {lignes.map((l) => (
               <tr key={l.nom}>
-                <td>{l.nom}{l.sans_cout > 0 && <span className="vo-sous" title="Ventes sans prix d'achat : hors calcul"> · {l.sans_cout} sans prix d'achat</span>}</td>
+                <td>{l.nom}{l.sans_cout > 0 && <span className="vo-sous" title="Ventes sans prix d'achat saisi : coût 0"> · {l.sans_cout} sans prix d'achat</span>}</td>
                 <td className="text-end at-num">{fmt(l.vendus)}</td>
                 <td className="text-end at-num">{fmt(l.ca_vendu)}</td>
                 <td className="text-end at-num">{fmt(l.cout)}</td>
@@ -137,8 +137,8 @@ const VentesOccasionTab = () => {
           </KpiGrid>
           {b.nb_sans_cout > 0 && (
             <div className="card-modern" style={{ marginTop: 10, padding: "10px 14px", borderLeft: "3px solid var(--warning, #f59e0b)", fontSize: 13 }}>
-              ⚠️ <strong>Bénéfice incomplet</strong> : {b.nb_sans_cout} vente(s) sans prix d'achat ({fmt(b.ca_sans_cout)} DT de CA non comptés).
-              {" "}Ouvrez-les dans <Link to="/ventes-occasion">Vente occasion</Link> pour saisir leur prix d'achat.
+              ℹ️ {b.nb_sans_cout} vente(s) sans prix d'achat saisi ({fmt(b.ca_sans_cout)} DT) : comptée(s) avec un coût 0 (tout le prix est bénéfice).
+              {" "}Pour un bénéfice exact, saisissez leur prix d'achat dans <Link to="/ventes-occasion">Vente occasion</Link>.
             </div>
           )}
           <MargePar data={data} />

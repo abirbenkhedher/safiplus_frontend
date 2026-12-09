@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
+import { useFiltreMemoire } from "../../utils/filtresMemoire";
 import { useAuth } from "../../context/AuthContext";
 import { useSearchParams } from "react-router-dom";
 import { withBoutiqueColumn } from "../../components/common/boutiqueColumn";
@@ -73,7 +74,7 @@ const StockList = () => {
   });
   const [loading, setLoading] = useState(true);
 
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [filters, setFilters] = useFiltreMemoire("stock:filters", DEFAULT_FILTERS);
 
   const [showForm, setShowForm] = useState(false);
   const [achatOccasion, setAchatOccasion] = useState(false);

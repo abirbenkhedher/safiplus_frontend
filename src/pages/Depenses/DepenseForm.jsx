@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FaTimes } from "react-icons/fa";
-import { createDepense, updateDepense } from "../../api/depenses";
+import { createDepense, updateDepense, getCategoriesOccasion } from "../../api/depenses";
 import { useAuth } from "../../context/AuthContext";
 import { useFamilles } from "../../hooks/useFamilles";
 
@@ -35,7 +35,13 @@ const DepenseForm = ({ depense, onClose, onSaved }) => {
     observation: depense?.observation || "",
     // ✅ Famille concernée ("" = générale, répartie sur toutes les familles)
     famille: depense?.famille?._id || depense?.famille || "",
+    // ✅ Vente occasion : catégorie concernée (vente GSM occasion / vente PC occasion)
+    categorieVente: depense?.occasion?.categorieVente?._id || depense?.occasion?.categorieVente || "",
   });
+  const [catsOccasion, setCatsOccasion] = useState([]);
+  useEffect(() => {
+    getCategoriesOccasion().then((r) => setCatsOccasion(r.data.data || [])).catch(() => {});
+  }, []);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -54,6 +60,10 @@ const DepenseForm = ({ depense, onClose, onSaved }) => {
       setError("Indiquez la dépense (ex. publicité, transport pour acheter des appareils)");
       return;
     }
+    if (form.type === "OCCASION" && !form.categorieVente) {
+      setError("Choisissez la catégorie : vente GSM occasion ou vente PC occasion");
+      return;
+    }
     if (form.type === "DIVERSE" && !form.categorieDiverse) {
       setError("Veuillez choisir une catégorie diverse");
       return;
@@ -62,6 +72,7 @@ const DepenseForm = ({ depense, onClose, onSaved }) => {
     try {
       setSaving(true);
       const payload = { ...form, montant: Number(form.montant) };
+      if (form.type !== "OCCASION") delete payload.categorieVente;
       if (!isEdit && isAllBoutiques) payload.administrative = true;
       if (isEdit) {
         await updateDepense(depense._id, payload);
@@ -154,6 +165,19 @@ const DepenseForm = ({ depense, onClose, onSaved }) => {
                 Dépense générale de la vente occasion (publicité, transport…) : déduite du bénéfice occasion, pas de celui des réparations.
                 L'achat d'un appareil et ses frais se saisissent dans « Vente occasion ».
               </p>
+              <Field label="Catégorie *">
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {catsOccasion.map((c) => (
+                    <button key={c._id} type="button" onClick={() => set("categorieVente", c._id)}
+                      className={`btn-modern btn-sm ${String(form.categorieVente) === String(c._id) ? "btn-modern-primary" : "btn-modern-outline"}`}>
+                      {c.nom}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ fontSize: 11.5, color: "var(--gray-500)", marginTop: 4 }}>
+                  Déduite du bénéfice de cette catégorie seulement.
+                </div>
+              </Field>
               <Field label="Désignation *">
                 <input type="text" value={form.designation} onChange={(e) => set("designation", e.target.value)} style={inputStyle}
                   maxLength={300} placeholder="Ex. : publicité Facebook, transport pour acheter des téléphones…" />

@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useFiltreMemoire } from '../../utils/filtresMemoire';
 import EtatVide from "../aide/EtatVide";
 import DataTableRDTC from 'react-data-table-component';
 import { FaEdit, FaTrash, FaEye, FaFileExcel, FaSearch } from 'react-icons/fa';
@@ -109,7 +110,8 @@ const DataTable = ({
   tableId,
   choixColonnes = true,
 }) => {
-  const [search, setSearch] = useState('');
+  // ✅ Recherche conservée (tableau identifié par tableId) : cf. utils/filtresMemoire
+  const [search, setSearch] = useFiltreMemoire(tableId ? `dt:${tableId}` : null, '');
 
   const filteredData = useMemo(() => {
     if (paginationServer) return data;

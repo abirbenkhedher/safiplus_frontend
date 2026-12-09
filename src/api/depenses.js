@@ -14,3 +14,6 @@ export const updateDepense = (id, data) =>
 
 export const deleteDepense = (id) =>
   apiClient.delete(`/depenses/${id}`);
+
+// ✅ Catégories de la vente occasion (vente GSM occasion, vente PC occasion…)
+export const getCategoriesOccasion = () => apiClient.get("/depenses/categories-occasion");

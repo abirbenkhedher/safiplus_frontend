@@ -11,6 +11,16 @@
 // ============================================================
 export const NOUVEAUTES = [
   {
+    id: "occasion-gsm-pc-filtres",
+    date: "2026-12-09",
+    module: "atelier",
+    titre: "Occasion GSM / PC séparés et filtres conservés",
+    aQuoiCa: "Chaque dépense de la vente occasion est rattachée à « Vente GSM occasion » ou « Vente PC occasion » : le bénéfice de chaque catégorie est calculé à part et une prime sur bénéfice peut porter sur l'une, sur l'autre ou sur toute la vente occasion. Une vente sans prix d'achat compte maintenant avec un coût 0. Et partout, vos filtres restent affichés après une opération (modifier, encaisser…) : ils ne s'effacent qu'avec « Effacer », en rechargeant la page ou à la déconnexion.",
+    exemple: "Publicité 40 DT pour les PC ➜ retirée du bénéfice PC occasion seulement. Prime 10 % sur le bénéfice GSM occasion du 01/12 au 09/12.",
+    ou: "Dépenses → Nouvelle dépense → Vente occasion → Catégorie. Rémunération → Prime sur bénéfice → « Bénéfice de ».",
+    lien: { nom: "Dépenses", path: "/depenses" },
+  },
+  {
     id: "prime-benefice-cloture",
     date: "2026-12-06",
     module: "atelier",

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { useFiltreMemoire } from "../../utils/filtresMemoire";
 import { useAuth } from "../../context/AuthContext";
 import { withBoutiqueColumn } from "../../components/common/boutiqueColumn";
 import { blockInGlobalView } from "../../utils/boutiqueStorage";
@@ -17,7 +18,7 @@ import {
   FaBuilding,
   FaEdit,
 } from "react-icons/fa";
-import { getDepenses, getDepensesStats, deleteDepense } from "../../api/depenses";
+import { getDepenses, getDepensesStats, deleteDepense, getCategoriesOccasion } from "../../api/depenses";
 import DataTable from "../../components/common/DataTable";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import DepenseForm from "./DepenseForm";
@@ -34,12 +35,18 @@ const DepensesList = () => {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const [filters, setFilters] = useState({
+  const [filters, setFilters] = useFiltreMemoire("depenses:filters", {
     type: "",
     dateDebut: "",
     dateFin: "",
     search: "",
+    categorieVente: "",
   });
+  // ✅ Vente occasion : catégories (vente GSM occasion / vente PC occasion)
+  const [catsOccasion, setCatsOccasion] = useState([]);
+  useEffect(() => {
+    getCategoriesOccasion().then((r) => setCatsOccasion(r.data.data || [])).catch(() => {});
+  }, []);
 
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -109,16 +116,13 @@ const DepensesList = () => {
   const hasActiveFilters = Object.values(filters).some((v) => v && v !== "");
 
   const resetFilters = () =>
-    setFilters({ type: "", dateDebut: "", dateFin: "", search: "", portee: "" });
+    setFilters({ type: "", dateDebut: "", dateFin: "", search: "", portee: "", categorieVente: "" });
 
   // ============================================================
   // ✅ Colonnes DataTable
   // ============================================================
   const columns = useMemo(
     () => [
-         {
-        
-      },
       {
         name: "N°",
         selector: (row) => row.numero,
@@ -157,7 +161,7 @@ const DepensesList = () => {
           ) : row.type === "OCCASION" ? (
             <span className="badge-modern" style={{ fontSize: "10.5px", background: "rgba(139, 92, 246, 0.12)", color: "#7c3aed" }}
               title={row.occasion?.categorie === "GENERALE" ? "Dépense générale de la vente occasion" : "Achat / frais d'un appareil d'occasion (géré dans Vente occasion)"}>
-              📱 Occasion
+              📱 {row.occasion?.categorieVente?.nom ? row.occasion.categorieVente.nom.replace(/^VENTE\s+/i, "") : "Occasion"}
             </span>
           ) : row.type === "REPARATION" ? (
             <span
@@ -184,7 +188,7 @@ const DepensesList = () => {
             {/* ✅ Famille de la dépense (statistiques Bénéfice) */}
             {row.type === "OCCASION" ? (
               <div style={{ fontWeight: "600", color: "var(--gray-700)" }}>
-                {row.designation || "Vente occasion"}
+                {row.occasion?.categorieVente?.nom || "Vente occasion"}
                 {row.occasion?.categorie && row.occasion.categorie !== "GENERALE" && (
                   <div style={{ fontWeight: 400, color: "var(--gray-500)" }}>géré dans « Vente occasion »</div>
                 )}
@@ -322,7 +326,9 @@ const DepensesList = () => {
                 icon={<FaTruck />}
                 label="Vente occasion"
                 value={`${fmt(stats.occasion.total)} DT`}
-                subtitle={`${stats.occasion.count} dépense${stats.occasion.count > 1 ? "s" : ""} (achats d'appareils compris)`}
+                subtitle={(stats.occasion.categories || []).length > 1
+                  ? stats.occasion.categories.map((c) => `${c.nom.replace(/^VENTE\s+/i, "")} : ${fmt(c.total)} DT`).join(" · ")
+                  : `${stats.occasion.count} dépense${stats.occasion.count > 1 ? "s" : ""} (achats d'appareils compris)`}
                 color="#7c3aed"
                 bg="rgba(139, 92, 246, 0.1)"
               />
@@ -364,7 +370,7 @@ const DepensesList = () => {
             className="form-control-modern"
             style={{ height: "42px" }}
             value={filters.type}
-            onChange={(e) => setFilters({ ...filters, type: e.target.value })}
+            onChange={(e) => setFilters({ ...filters, type: e.target.value, ...(e.target.value !== "OCCASION" ? { categorieVente: "" } : {}) })}
           >
             <option value="">Tous les types</option>
             <option value="REPARATION">🔧 Réparation</option>
@@ -372,6 +378,19 @@ const DepensesList = () => {
             <option value="ACHAT">🧾 Facture d'achat</option>
             <option value="OCCASION">📱 Vente occasion</option>
           </select>
+
+          {/* ✅ Vente occasion : vente GSM occasion / vente PC occasion */}
+          {filters.type === "OCCASION" && catsOccasion.length > 0 && (
+            <select
+              className="form-control-modern"
+              style={{ height: "42px" }}
+              value={filters.categorieVente || ""}
+              onChange={(e) => setFilters({ ...filters, categorieVente: e.target.value })}
+            >
+              <option value="">Toutes les catégories occasion</option>
+              {catsOccasion.map((c) => <option key={c._id} value={c._id}>{c.nom}</option>)}
+            </select>
+          )}
 
           {/* ✅ Vue globale : dépenses administratives / des boutiques */}
           {isAllBoutiques && (

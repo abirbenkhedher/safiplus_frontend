@@ -9,7 +9,7 @@ import { usePeriode, tnd, dateFr, errMsg } from "../../utils/atelier";
 // ✅ Rapport commercial : CA, TVA, encaissements, marge, créances, caisse
 // ============================================================
 const RapportCommercial = () => {
-  const [range, setRange] = usePeriode();
+  const [range, setRange] = usePeriode("rapport-commercial");
   const [r, setR] = useState(null);
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);

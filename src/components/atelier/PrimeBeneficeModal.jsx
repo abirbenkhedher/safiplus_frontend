@@ -21,7 +21,8 @@ const debutMois = () => `${isoDay().slice(0, 8)}01`;
 const newKey = () => window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
 const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved }) => {
-  const [source, setSource] = useState("occasion"); // "total" | "occasion" | id de famille
+  const [source, setSource] = useState("occasion"); // "total" | "occasion" | "occasion:<id catégorie>" | id de famille
+  const [catsOccasion, setCatsOccasion] = useState([]); // vente GSM occasion, vente PC occasion…
   const [du, setDu] = useState(debutMois());
   const [au, setAu] = useState(isoDay());
   const [mode, setMode] = useState("pct_chacun");
@@ -36,14 +37,22 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved 
   // La famille « Vente occasion » a sa propre source
   const famillesRep = familles.filter((f) => !/occasion/i.test(f.nom || ""));
 
-  const cible = source === "total" || source === "occasion" ? source : "famille";
-  const params = (extra = {}) => ({ cible, famille: cible === "famille" ? source : undefined, ...extra });
+  const catOccasion = source.startsWith("occasion:") ? source.slice(9) : null;
+  const cible = source === "total" || source === "occasion" || catOccasion ? (catOccasion ? "occasion" : source) : "famille";
+  const params = (extra = {}) => ({
+    cible, famille: cible === "famille" ? source : undefined, categorie: catOccasion || undefined, ...extra,
+  });
 
   // Source choisie : la période commence le lendemain de la dernière prime sur cette source
   useEffect(() => {
     let actif = true;
     getApercuPrimeBenefice(params())
-      .then((r) => { if (actif) setDu(r.data.data?.du_conseille && r.data.data.du_conseille <= isoDay() ? r.data.data.du_conseille : debutMois()); })
+      .then((r) => {
+        if (!actif) return;
+        const d = r.data.data || {};
+        setDu(d.du_conseille && d.du_conseille <= isoDay() ? d.du_conseille : debutMois());
+        if (Array.isArray(d.categories_occasion)) setCatsOccasion(d.categories_occasion);
+      })
       .catch(() => {});
     return () => { actif = false; };
   }, [source]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -73,7 +82,7 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved 
   );
   const totalM = montants.reduce((t, m) => t + m, 0);
   const resteM = toM(benefice) - totalM;
-  const nomSource = apercu?.source?.nom || (cible === "occasion" ? "Vente occasion" : cible === "total" ? "Bénéfice total" : familles.find((f) => f._id === source)?.nom || "");
+  const nomSource = apercu?.source?.nom || (catOccasion ? catsOccasion.find((c) => c._id === catOccasion)?.nom || "" : cible === "occasion" ? "Vente occasion" : cible === "total" ? "Bénéfice total" : familles.find((f) => f._id === source)?.nom || "");
   const nomDe = (id) => userName(reparateurs.find((u) => u._id === id));
 
   const sansBenefice = apercu && benefice <= 0;
@@ -128,7 +137,8 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved 
             <label className="form-label">Bénéfice de</label>
             <select className="form-control-modern" value={source} onChange={(e) => setSource(e.target.value)}>
               <option value="total">Bénéfice total (atelier + occasion)</option>
-              <option value="occasion">Vente occasion</option>
+              <option value="occasion">Vente occasion (toute)</option>
+              {catsOccasion.map((c) => <option key={c._id} value={`occasion:${c._id}`}>{c.nom}</option>)}
               {famillesRep.length > 0 && (
                 <optgroup label="Famille">
                   {famillesRep.map((f) => <option key={f._id} value={f._id}>{f.nom}</option>)}

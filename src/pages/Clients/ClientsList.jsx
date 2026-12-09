@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { useFiltreMemoire } from "../../utils/filtresMemoire";
 import Pourquoi from "../../components/assistant/Pourquoi";
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -82,8 +83,8 @@ const ClientsList = () => {
   // ============================================================
   // ✅ Filtres + recherche debouncée
   // ============================================================
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
-  const [searchInput, setSearchInput] = useState('');
+  const [filters, setFilters] = useFiltreMemoire('clients:filters', DEFAULT_FILTERS);
+  const [searchInput, setSearchInput] = useFiltreMemoire('clients:search', '');
 
   // ============================================================
   // ✅ Chargement des clients (pagination serveur)
