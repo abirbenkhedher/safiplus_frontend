@@ -25,6 +25,7 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved 
   const [catsOccasion, setCatsOccasion] = useState([]); // vente GSM occasion, vente PC occasion…
   const [du, setDu] = useState(debutMois());
   const [au, setAu] = useState(isoDay());
+  const duManuel = useRef(false); // true dès que l'utilisateur change « Du » lui-même
   const [mode, setMode] = useState("pct_chacun");
   const [taux, setTaux] = useState("10");
   const [montant, setMontant] = useState("");
@@ -50,7 +51,8 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved 
       .then((r) => {
         if (!actif) return;
         const d = r.data.data || {};
-        setDu(d.du_conseille && d.du_conseille <= isoDay() ? d.du_conseille : debutMois());
+        // ✅ Date « Du » choisie à la main : on la garde quand on change de source
+        if (!duManuel.current) setDu(d.du_conseille && d.du_conseille <= isoDay() ? d.du_conseille : debutMois());
         if (Array.isArray(d.categories_occasion)) setCatsOccasion(d.categories_occasion);
       })
       .catch(() => {});
@@ -148,7 +150,7 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved 
           </div>
           <div className="col-6 col-md-3">
             <label className="form-label">Du</label>
-            <input type="date" className="form-control-modern" value={du} max={au} onChange={(e) => setDu(e.target.value)} />
+            <input type="date" className="form-control-modern" value={du} max={au} onChange={(e) => { duManuel.current = true; setDu(e.target.value); }} />
           </div>
           <div className="col-6 col-md-3">
             <label className="form-label">Au</label>
