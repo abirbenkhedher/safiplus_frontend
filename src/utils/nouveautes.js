@@ -11,6 +11,16 @@
 // ============================================================
 export const NOUVEAUTES = [
   {
+    id: "prime-benefice-selection",
+    date: "2026-12-11",
+    module: "atelier",
+    titre: "Prime sur bénéfice : plusieurs familles, bénéfice net ou clôturé, montant par unité",
+    aQuoiCa: "La prime sur bénéfice peut porter sur plusieurs familles et catégories à la fois (réparations et vente occasion), sur le bénéfice net (réparations reçues) ou le bénéfice net clôturé (réparations payées et livrées), et se calculer en pourcentage, en montant fixe ou en montant par unité (réparation ou appareil vendu). Elle est retirée du bénéfice de chaque famille choisie dans les statistiques.",
+    exemple: "GSM + Tablette + PLAYSTATION, bénéfice clôturé du 01/12 au 11/12 : 5 DT par réparation × 40 réparations = 200 DT partagés entre Ali et Karim.",
+    ou: "Rémunération → onglet « Primes / ajustements » → « Prime sur bénéfice » → Bénéfice de : « Plusieurs familles / catégories ».",
+    lien: { nom: "Rémunération", path: "/remuneration" },
+  },
+  {
     id: "benefice-final-commissions",
     date: "2026-12-10",
     module: "atelier",

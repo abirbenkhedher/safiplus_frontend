@@ -5,6 +5,7 @@ import { getApercuPrimeBenefice, createPrimesBenefice } from "../../api/atelier"
 import { Alert } from "./ui";
 import { tnd, userName, errMsg, isoDay } from "../../utils/atelier";
 import { calculerPrimes, toM } from "../../utils/primesBenefice";
+import MultiSelect from "../common/MultiSelect";
 
 // ============================================================
 // ✅ Prime sur bénéfice : à n'importe quelle date, sur le bénéfice net RÉEL
@@ -15,13 +16,22 @@ const MODES = [
   ["pct_chacun", "% pour chacun"],
   ["pct_partage", "% partagé"],
   ["fixe", "Montant fixe chacun"],
+  // ✅ Montant fixe par unité éligible (réparation / appareil vendu)
+  ["unite_chacun", "Par unité, pour chacun"],
+  ["unite_partage", "Par unité, partagé"],
 ];
+const OCC = "VENTE_OCCASION";
+const estUnite = (m) => m === "unite_chacun" || m === "unite_partage";
 const jj = (s) => (s ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : "");
 const debutMois = () => `${isoDay().slice(0, 8)}01`;
 const newKey = () => window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
-const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved }) => {
-  const [source, setSource] = useState("occasion"); // "total" | "occasion" | "occasion:<id catégorie>" | id de famille
+const PrimeBeneficeModal = ({ reparateurs = [], familles = [], categories = [], onClose, onSaved }) => {
+  // "total" | "occasion" | "occasion:<id catégorie>" | "selection" (plusieurs) | id de famille
+  const [source, setSource] = useState("occasion");
+  const [base, setBase] = useState("cloture"); // ✅ bénéfice net clôturé ou bénéfice net
+  const [selFamilles, setSelFamilles] = useState([]);
+  const [selCategories, setSelCategories] = useState([]);
   const [catsOccasion, setCatsOccasion] = useState([]); // vente GSM occasion, vente PC occasion…
   const [du, setDu] = useState(debutMois());
   const [au, setAu] = useState(isoDay());
@@ -39,13 +49,22 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved 
   const famillesRep = familles.filter((f) => !/occasion/i.test(f.nom || ""));
 
   const catOccasion = source.startsWith("occasion:") ? source.slice(9) : null;
-  const cible = source === "total" || source === "occasion" || catOccasion ? (catOccasion ? "occasion" : source) : "famille";
+  const cible = source === "selection" ? "selection"
+    : source === "total" || source === "occasion" || catOccasion ? (catOccasion ? "occasion" : source) : "famille";
   const params = (extra = {}) => ({
-    cible, famille: cible === "famille" ? source : undefined, categorie: catOccasion || undefined, ...extra,
+    cible, base, famille: cible === "famille" ? source : undefined, categorie: catOccasion || undefined,
+    ...(cible === "selection" ? { familles: selFamilles.join(","), categories: selCategories.join(",") } : {}),
+    ...extra,
   });
+  const selectionVide = cible === "selection" && !selFamilles.length && !selCategories.length;
+  const cleSel = `${selFamilles.join(",")}|${selCategories.join(",")}`;
+  // Choix multiples : familles (dont la vente occasion) et catégories rangées par famille
+  const optionsFamilles = [...famillesRep.map((f) => ({ value: f._id, label: f.nom })), { value: OCC, label: "VENTE OCCASION" }];
+  const optionsCategories = categories.map((c) => ({ value: c._id, label: c.nom, group: c.famille?.nom || "Sans famille" }));
 
   // Source choisie : la période commence le lendemain de la dernière prime sur cette source
   useEffect(() => {
+    if (selectionVide) return undefined;
     let actif = true;
     getApercuPrimeBenefice(params())
       .then((r) => {
@@ -57,12 +76,12 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved 
       })
       .catch(() => {});
     return () => { actif = false; };
-  }, [source]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [source, base, cleSel]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Bénéfice réel en direct
   const periodeOk = !!du && !!au && du <= au;
   useEffect(() => {
-    if (!periodeOk) return undefined;
+    if (!periodeOk || selectionVide) { setAp(null); return undefined; }
     let actif = true;
     const t = setTimeout(() => {
       setChargement(true);
@@ -72,15 +91,16 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved 
         .finally(() => { if (actif) setChargement(false); });
     }, 250);
     return () => { actif = false; clearTimeout(t); };
-  }, [source, du, au, periodeOk]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [source, base, cleSel, du, au, periodeOk]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tous = reparateurs.length > 0 && choisis.length === reparateurs.length;
   const basculer = (id) => setChoisis((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
   const apercu = periodeOk ? ap : null;
   const benefice = Number(apercu?.benefice) || 0;
+  const unites = Number(apercu?.nb) || 0;
   const montants = useMemo(
-    () => calculerPrimes({ mode, taux, montant, benefice, nb: choisis.length }),
-    [mode, taux, montant, benefice, choisis.length]
+    () => calculerPrimes({ mode, taux, montant, benefice, nb: choisis.length, unites }),
+    [mode, taux, montant, benefice, choisis.length, unites]
   );
   const totalM = montants.reduce((t, m) => t + m, 0);
   const resteM = toM(benefice) - totalM;
@@ -88,14 +108,19 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved 
   const nomDe = (id) => userName(reparateurs.find((u) => u._id === id));
 
   const sansBenefice = apercu && benefice <= 0;
-  const valeurOk = mode === "fixe" ? toM(montant) > 0 : Number(taux) > 0 && Number(taux) <= 100;
+  const valeurOk = mode === "fixe" ? toM(montant) > 0
+    : estUnite(mode) ? toM(montant) > 0 && unites > 0
+      : Number(taux) > 0 && Number(taux) <= 100;
+  const nomUnite = cible === "occasion" ? "appareil(s) vendu(s)" : base === "net" ? "réparation(s) reçue(s)" : "réparation(s) clôturée(s)";
   const peutEnregistrer = apercu && !sansBenefice && choisis.length > 0 && valeurOk && !busy && !chargement;
   const depasse = apercu && !sansBenefice && resteM < 0;
 
   const exemple = () => {
     if (!apercu || sansBenefice || !choisis.length || !valeurOk) return null;
     const qui = choisis.length === 1 ? nomDe(choisis[0]) : tous ? `tous (${choisis.length})` : choisis.map(nomDe).join(", ");
-    const quoi = mode === "fixe"
+    const quoi = estUnite(mode)
+      ? `${tnd(montant)} × ${unites} unité(s) = ${tnd(toM(montant) * unites / 1000)}${mode === "unite_chacun" ? ` pour ${choisis.length > 1 ? "chacun de " : ""}${qui}` : ` partagé entre ${qui} (≈ ${tnd(montants[0] / 1000)} chacun)`}`
+      : mode === "fixe"
       ? `${tnd(montants[0] / 1000)} pour ${choisis.length > 1 ? "chacun de " : ""}${qui}`
       : mode === "pct_chacun"
         ? `${taux} % pour ${choisis.length > 1 ? "chacun de " : ""}${qui} = ${tnd(montants[0] / 1000)}${choisis.length > 1 ? " chacun" : ""}`
@@ -109,8 +134,8 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved 
     try {
       const r = await createPrimesBenefice({
         ...params({ du, au }), mode,
-        taux: mode === "fixe" ? undefined : Number(taux),
-        montant: mode === "fixe" ? Number(montant) : undefined,
+        taux: mode === "fixe" || estUnite(mode) ? undefined : Number(taux),
+        montant: mode === "fixe" || estUnite(mode) ? Number(montant) : undefined,
         beneficiaires: choisis,
       }, cle.current);
       onSaved?.(r.data.data);
@@ -139,6 +164,7 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved 
             <label className="form-label">Bénéfice de</label>
             <select className="form-control-modern" value={source} onChange={(e) => setSource(e.target.value)}>
               <option value="total">Bénéfice total (atelier + occasion)</option>
+              <option value="selection">Plusieurs familles / catégories…</option>
               <option value="occasion">Vente occasion (toute)</option>
               {catsOccasion.map((c) => <option key={c._id} value={`occasion:${c._id}`}>{c.nom}</option>)}
               {famillesRep.length > 0 && (
@@ -156,6 +182,30 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved 
             <label className="form-label">Au</label>
             <input type="date" className="form-control-modern" value={au} min={du} onChange={(e) => setAu(e.target.value)} />
           </div>
+          {/* ✅ Base : bénéfice net clôturé ou bénéfice net */}
+          <div className="col-12">
+            <div className="d-flex flex-wrap gap-2 align-items-center">
+              <span className="form-label mb-0 me-1">Calculé sur :</span>
+              {[["cloture", "Bénéfice net clôturé"], ["net", "Bénéfice net"]].map(([k, l]) => (
+                <button key={k} type="button" className={`btn-modern btn-sm ${base === k ? "btn-modern-primary" : "btn-modern-outline"}`} onClick={() => setBase(k)}>{l}</button>
+              ))}
+            </div>
+            <div className="at-hint" style={{ fontStyle: "normal" }}>
+              {base === "net" ? "Réparations reçues dans la période (clôturées ou non) ; occasion : appareils vendus."
+                : "Réparations clôturées dans la période (réalisées, livrées, entièrement payées) ; occasion : appareils vendus."}
+            </div>
+          </div>
+          {cible === "selection" && (
+            <>
+              <div className="col-12 col-md-6">
+                <MultiSelect label="Familles" options={optionsFamilles} value={selFamilles} onChange={setSelFamilles} placeholder="Aucune" />
+              </div>
+              <div className="col-12 col-md-6">
+                <MultiSelect label="Catégories" options={optionsCategories} value={selCategories} onChange={setSelCategories} placeholder="Aucune" />
+              </div>
+              {selectionVide && <div className="col-12 at-hint" style={{ fontStyle: "normal" }}>Cochez au moins une famille ou une catégorie.</div>}
+            </>
+          )}
           {apercu?.derniere_fin && (
             <div className="col-12 at-hint" style={{ fontStyle: "normal" }}>
               Dernière prime sur cette source : période jusqu'au {jj(apercu.derniere_fin)}.
@@ -170,13 +220,12 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved 
           ) : (
             <>
               <div style={{ fontSize: 15, marginBottom: 6 }}>
-                Bénéfice final {cible === "occasion" ? "(appareils vendus)" : "clôturé"} <strong>{nomSource}</strong> du {jj(du)} au {jj(au)} :{" "}
+                {base === "net" ? "Bénéfice final" : "Bénéfice final clôturé"} {cible === "occasion" ? "(appareils vendus)" : ""} <strong>{nomSource}</strong> du {jj(du)} au {jj(au)} :{" "}
                 <strong style={{ color: sansBenefice ? "var(--danger)" : "var(--success)", fontSize: 18 }}>{tnd(benefice)}</strong>
                 {chargement && <span className="at-muted ms-2" style={{ fontSize: 12 }}>mise à jour…</span>}
               </div>
-              {ligne(cible === "occasion" ? "Appareils vendus" : cible === "total" ? "Réparations clôturées + appareils vendus" : "Réparations clôturées", apercu.nb)}
+              {ligne(cible === "occasion" ? "Appareils vendus" : `${base === "net" ? "Réparations reçues" : "Réparations clôturées"}${["total", "selection"].includes(cible) ? " + appareils vendus" : ""}`, apercu.nb)}
               {ligne("Chiffre d'affaires", tnd(apercu.ca))}
-              <div className="at-hint" style={{ fontStyle: "normal" }}>Réparations sorties réparées et payées dans la période ; occasion : appareils remis au client.</div>
               {ligne("Marge directe", tnd(apercu.marge_directe))}
               {ligne("Dépenses", `− ${tnd(apercu.depenses)}`)}
               {Number(apercu.primes_deja) > 0 && ligne("Commissions et primes déjà données", `− ${tnd(apercu.primes_deja)}`)}
@@ -218,7 +267,12 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved 
             </div>
           </div>
           <div className="col-12 col-md-5">
-            {mode === "fixe" ? (
+            {estUnite(mode) ? (
+              <>
+                <label className="form-label">Montant par unité (TND) — {unites} {nomUnite}</label>
+                <input type="number" min="0" step="0.001" className="form-control-modern" value={montant} onChange={(e) => setMontant(e.target.value)} />
+              </>
+            ) : mode === "fixe" ? (
               <>
                 <label className="form-label">Montant pour chacun (TND)</label>
                 <input type="number" min="0" step="0.001" className="form-control-modern" value={montant} onChange={(e) => setMontant(e.target.value)} />

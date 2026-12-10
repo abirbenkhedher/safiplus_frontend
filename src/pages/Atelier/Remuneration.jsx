@@ -609,6 +609,7 @@ const Remuneration = () => {
         <PrimeBeneficeModal
           reparateurs={reparateurs}
           familles={refs.familles}
+          categories={refs.categories}
           onClose={() => setPrimeBenefice(false)}
           onSaved={(d) => {
             setPrimeBenefice(false);
