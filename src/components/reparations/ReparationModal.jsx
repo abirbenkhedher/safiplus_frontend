@@ -257,7 +257,7 @@ const ReparationModal = ({
   const [envoyerSMS, setEnvoyerSMS] = useState(false);
 
   // ✅ NOUVEAU : date de clôture (admin seulement)
-  const { user } = useAuth();
+  const { user, smsDispo } = useAuth();
   const isAdmin = (user?.role || "").toUpperCase() === "ADMIN";
   const [dateCloture, setDateCloture] = useState("");
   const [dateClotureInitial, setDateClotureInitial] = useState("");
@@ -702,13 +702,16 @@ const ReparationModal = ({
       return setError(`Le réparateur SAV est obligatoire pour le statut "${statusLabel}"`);
     }
 
+    // ✅ SMS seulement si le statut choisi en envoie un (modèle actif : Paramètres → SMS)
+    const smsDemande = envoyerSMS && statuses.find((s) => String(s._id) === String(fd.status))?.smsActif === true;
+
     setSaving(true);
     try {
       const cleanData = {
         ...fd,
         panneType: fd.panneType,
         observations: fd.observations.filter((o) => o.text.trim() !== ""),
-        envoyerSMS,
+        envoyerSMS: smsDemande,
         client: fd.client || null,
         categorie: fd.categorie || null,
         objet: fd.objet || null,
@@ -782,9 +785,11 @@ const ReparationModal = ({
       }
 
       const sms = saved?.sms || response?.sms;
-      if (envoyerSMS) {
+      if (smsDemande) {
         if (sms?.skip) setError(`⚠️ SMS non envoyé : ${sms.erreur || "raison inconnue"}`);
         else if (sms?.statutEnvoi === "succes") setSuccess((isEdit ? "Réparation modifiée" : "Réparation créée") + " • 📱 SMS envoyé");
+        // ✅ Téléphone SMS de la boutique : le SMS part dans quelques secondes
+        else if (sms?.statutEnvoi === "en_attente") setSuccess((isEdit ? "Réparation modifiée" : "Réparation créée") + " • 📱 SMS en cours d'envoi");
         else if (sms) setError(`⚠️ Enregistré, mais SMS échoué : ${sms.erreur || "inconnu"}`);
       } else {
         setSuccess(isEdit ? "Réparation modifiée" : "Réparation créée");
@@ -802,7 +807,7 @@ const ReparationModal = ({
 
       if (shouldPrint && savedId) setTimeout(() => printTicket(savedId), 500);
 
-      const hasProblem = piecesErreurs.length > 0 || (envoyerSMS && sms && (sms.skip || sms.statutEnvoi !== "succes"));
+      const hasProblem = piecesErreurs.length > 0 || (smsDemande && sms && (sms.skip || !["succes", "en_attente"].includes(sms.statutEnvoi)));
 
       setTimeout(() => {
         onSuccess?.(saved);
@@ -832,7 +837,8 @@ const ReparationModal = ({
   // ✅ La vente occasion a son propre menu : ses catégories ne sont plus proposées ici
   //    (sauf pour une ancienne réparation déjà enregistrée dans l'une d'elles)
   const categoriesTriees = useMemo(() => sortByOrdre(categories.filter((c) =>
-    !/occasion/i.test(c.nom || "") || String(c._id) === String(formData.categorie)
+    // (catégorie « …occasion » ou rangée dans la famille VENTE OCCASION)
+    !(/occasion/i.test(c.nom || "") || /occasion/i.test(c.famille?.nom || "")) || String(c._id) === String(formData.categorie)
   )), [categories, formData.categorie]);
   const objetsTries = useMemo(() => sortByOrdre(objets), [objets]);
 
@@ -906,6 +912,12 @@ const ReparationModal = ({
   // ============================================================
   // ✅ Détections
   // ============================================================
+  // ✅ Le statut choisi envoie-t-il un SMS ? (option SMS + modèle actif pour ce statut)
+  const smsStatut = useMemo(
+    () => smsDispo && statuses.find((s) => String(s._id) === String(formData.status))?.smsActif === true,
+    [smsDispo, statuses, formData.status]
+  );
+
   const isSAVTermine = useMemo(() => {
     if (!formData.status) return false;
     const selectedStatus = statuses.find((s) => String(s._id) === String(formData.status));
@@ -1730,7 +1742,8 @@ const ReparationModal = ({
                   </div>
                 )}
 
-                <div
+                {/* ✅ Option SMS : la case n'existe que pour les sociétés qui l'ont souscrite */}
+                {smsStatut && <div
                   style={{
                     marginTop: "12px", padding: "12px 14px",
                     background: envoyerSMS ? "var(--primary-light)" : "var(--gray-50)",
@@ -1750,7 +1763,7 @@ const ReparationModal = ({
                   <div style={{ flex: 1, fontSize: "12.5px", fontWeight: 600, color: envoyerSMS ? "var(--primary)" : "var(--gray-700)" }}>
                     📱 Envoyer un SMS au client
                   </div>
-                </div>
+                </div>}
 
                 {/* ✅ NOUVEAU : Date de clôture (Admin, édition) */}
                 {isAdmin && isEdit && (

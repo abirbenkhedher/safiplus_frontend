@@ -88,6 +88,11 @@ const AchatAppareilModal = ({ onClose, onSaved }) => {
                       {c.nom.replace(/^VENTE\s+/i, "")}
                     </button>
                   ))}
+                  {/* ✅ Catégories de la famille VENTE OCCASION : ajoutées dans le catalogue, comme les autres familles */}
+                  <a className="vo-chip" href="/catalogue?onglet=categories" target="_blank" rel="noreferrer"
+                    title="Catalogue → Catégories : ajoutez une catégorie dans la famille VENTE OCCASION (PlayStation, Autres…), puis rouvrez cette fenêtre">
+                    + Ajouter une catégorie
+                  </a>
                 </div>
                 <div className="vo-2col">
                   <div>

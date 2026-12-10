@@ -173,6 +173,8 @@ export const AuthProvider = ({ children }) => {
     if (isSuperAdmin()) return true;
     return user.organisation?.modules?.[nom] !== false;
   };
+  // ✅ Option SMS de la société : sans elle, rien de SMS n'apparaît (le serveur n'envoie rien non plus)
+  const smsDispo = !!user && (isSuperAdmin() || user.organisation?.smsActif === true);
   // ✅ Espaces disponibles pour cet utilisateur
   const commerceDispo = hasModule('commercial') && hasAnyPermission(PERMS_COMMERCE);
   const atelierDispo = hasModule('atelier') && hasAnyPermission(PERMS_ATELIER);
@@ -272,6 +274,7 @@ export const AuthProvider = ({ children }) => {
     homeCommerce,
     homeAtelier,
     hasModule,
+    smsDispo,
     commerceDispo,
     atelierDispo,
     espaceActif,

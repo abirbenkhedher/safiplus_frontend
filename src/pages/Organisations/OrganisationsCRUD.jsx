@@ -25,7 +25,9 @@ import { useAuth } from '../../context/AuthContext';
 const EMPTY = {
   nom: '', telephone: '', email: '', adresse: '', maxBoutiques: 0, maxUtilisateurs: 0,
   modules: { atelier: true, commercial: true, achats: true }, // ✅ formule : modules souscrits
-  smsActif: true, // ✅ SMS automatiques aux clients (désactivés pour les inscriptions en ligne)
+  // ✅ Option SMS (abonnement) : inactive par défaut ; offert / payant = repère interne
+  smsActif: false, smsFacturation: 'payant', smsQuotaMensuel: 0,
+  smsPasserelle: 'telephone', // nouvelles sociétés : téléphone de la boutique (appli Safiteck SMS)
   abonnement: { offre: 'atelier_commerce', dateFin: '', note: '' },
   boutique: { nom: '', code: '' },
   owner: { username: '', password: '', firstName: '', lastName: '', email: '', phone: '' },
@@ -217,7 +219,10 @@ const OrganisationsCRUD = () => {
       maxBoutiques: row.maxBoutiques || 0,
       maxUtilisateurs: row.maxUtilisateurs || 0,
       modules: { atelier: row.modules?.atelier !== false, commercial: row.modules?.commercial !== false, achats: row.modules?.achats !== false },
-      smsActif: row.sms?.actif !== false,
+      smsActif: row.sms?.actif === true,
+      smsFacturation: row.sms?.facturation || 'payant',
+      smsQuotaMensuel: row.sms?.quotaMensuel || 0,
+      smsPasserelle: row.sms?.passerelle === 'textbee' ? 'textbee' : 'telephone',
       abonnement: {
         offre: row.abonnement?.offre || 'atelier_commerce',
         dateFin: isoLocal(row.abonnement?.dateFin),
@@ -242,6 +247,9 @@ const OrganisationsCRUD = () => {
         maxUtilisateurs: Number(form.maxUtilisateurs) || 0,
         modules: { ...form.modules },
         smsActif: !!form.smsActif,
+        smsFacturation: form.smsFacturation,
+        smsQuotaMensuel: Math.max(0, Math.floor(Number(form.smsQuotaMensuel) || 0)),
+        smsPasserelle: form.smsPasserelle,
         abonnement: {
           offre: form.abonnement.offre,
           dateFin: form.abonnement.dateFin || null,
@@ -420,6 +428,39 @@ const OrganisationsCRUD = () => {
       selector: (row) => row.usersCount,
       cell: (row) => `${row.usersCount}${row.maxUtilisateurs ? ` / ${row.maxUtilisateurs}` : ''}`,
       width: '120px',
+    },
+    {
+      // ✅ Option SMS : SMS envoyés ce mois / quota, téléphones connectés
+      name: 'SMS',
+      minWidth: '150px',
+      sortable: true,
+      selector: (row) => (row.sms?.actif ? row.smsUsage?.envoyes || 0 : -1),
+      cell: (row) => {
+        if (!row.sms?.actif) return <span style={{ fontSize: '11.5px', color: 'var(--gray-400)' }}>—</span>;
+        const u = row.smsUsage || {};
+        const q = row.sms?.quotaMensuel || 0;
+        return (
+          <div style={{ fontSize: '11.5px', lineHeight: 1.45 }}>
+            <div>
+              <b>{u.envoyes || 0}</b>{q ? ` / ${q}` : ''} ce mois
+              <span className={`badge-modern ${row.sms?.facturation === 'offert' ? 'badge-modern-gray' : 'badge-modern-success'}`} style={{ marginLeft: 6, fontSize: 10 }}>
+                {row.sms?.facturation === 'offert' ? 'Offert' : 'Payant'}
+              </span>
+            </div>
+            {(u.echecs > 0 || u.enAttente > 0) && (
+              <div style={{ color: 'var(--gray-500)' }}>
+                {u.enAttente > 0 && <span>{u.enAttente} en attente </span>}
+                {u.echecs > 0 && <span style={{ color: 'var(--danger)' }}>{u.echecs} échec{u.echecs > 1 ? 's' : ''}</span>}
+              </div>
+            )}
+            <div style={{ color: u.telephones ? 'var(--gray-600)' : 'var(--gray-400)' }}>
+              {row.sms?.passerelle === 'textbee' ? '📡 Plateforme (textbee)' : u.telephones
+                ? <>{u.telephonesConnectes === u.telephones ? '🟢' : u.telephonesConnectes ? '🟠' : '🔴'} {u.telephonesConnectes}/{u.telephones} téléphone{u.telephones > 1 ? 's' : ''}</>
+                : 'Aucun téléphone'}
+            </div>
+          </div>
+        );
+      },
     },
     {
       name: 'Abonnement',
@@ -656,13 +697,41 @@ const OrganisationsCRUD = () => {
                 <div style={{ fontSize: '12px', color: 'var(--gray-500)', marginBottom: 12 }}>
                   Toujours inclus : clients, stock, catalogue, dépenses, utilisateurs. Au moins Atelier ou Ventes.
                 </div>
+                <SectionTitle>Option SMS</SectionTitle>
                 <div className="form-check form-switch mb-2">
                   <input id="org-sms" type="checkbox" role="switch" className="form-check-input"
-                    checked={form.smsActif !== false} onChange={(e) => set('smsActif', e.target.checked)} />
+                    checked={!!form.smsActif} onChange={(e) => set('smsActif', e.target.checked)} />
                   <label htmlFor="org-sms" className="form-check-label">
-                    <b>SMS automatiques</b> <span style={{ color: 'var(--gray-500)', fontSize: 12 }}>— avis « réparé / non réparé » envoyés aux clients (passerelle de la plateforme)</span>
+                    <b>SMS aux clients</b> <span style={{ color: 'var(--gray-500)', fontSize: 12 }}>— envoyés par le téléphone de chaque boutique. Désactivé : rien de SMS n'apparaît pour la société.</span>
                   </label>
                 </div>
+                {form.smsActif && (
+                  <div className="row g-2 mb-2">
+                    <div className="col-12">
+                      <label className="form-label" style={{ fontSize: '13px', fontWeight: 600 }}>Passerelle d'envoi</label>
+                      <select className="form-control-modern" style={{ width: '100%' }}
+                        value={form.smsPasserelle} onChange={(e) => set('smsPasserelle', e.target.value)}>
+                        <option value="telephone">Téléphone de chaque boutique (appli Safiteck SMS)</option>
+                        <option value="textbee">Plateforme — textbee (votre SIM)</option>
+                      </select>
+                    </div>
+                    <div className="col-6">
+                      <label className="form-label" style={{ fontSize: '13px', fontWeight: 600 }}>Facturation</label>
+                      <select className="form-control-modern" style={{ width: '100%' }}
+                        value={form.smsFacturation} onChange={(e) => set('smsFacturation', e.target.value)}>
+                        <option value="payant">Payant</option>
+                        <option value="offert">Offert</option>
+                      </select>
+                    </div>
+                    <div className="col-6">
+                      <Input label="SMS max / mois" type="number" min={0} step={1}
+                        value={form.smsQuotaMensuel} onChange={(v) => set('smsQuotaMensuel', v)} />
+                    </div>
+                    <div className="col-12" style={{ fontSize: '12px', color: 'var(--gray-500)', marginTop: -8 }}>
+                      Passerelle et facturation : réglages pour vous, jamais montrés à la société. 0 SMS max = illimité.
+                    </div>
+                  </div>
+                )}
               </div>
               {!editing && (
                 <div className="col-md-6">

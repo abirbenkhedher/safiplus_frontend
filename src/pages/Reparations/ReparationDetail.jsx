@@ -31,6 +31,8 @@ import ReparationQRCode from "../../components/reparations/ReparationQRCode";
 import ReparationModal from "../../components/reparations/ReparationModal";
 import RentabiliteCard from "../../components/reparations/RentabiliteCard";
 import FacturationCard from "../../components/commercial/FacturationCard";
+import EnvoyerSmsModal from "../../components/sms/EnvoyerSmsModal";
+import { useAuth } from "../../context/AuthContext";
 
 // ============================================================
 // ✅ FIELD LABELS
@@ -66,6 +68,10 @@ const ReparationDetail = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showEditModal, setShowEditModal] = useState(false);
+  // ✅ Option SMS : SMS libre au client
+  const { smsDispo, hasPermission } = useAuth();
+  const [showSms, setShowSms] = useState(false);
+  const [smsMsg, setSmsMsg] = useState("");
 
   const [statuses, setStatuses] = useState([]);
   const [users, setUsers] = useState([]);
@@ -274,6 +280,8 @@ const ReparationDetail = () => {
           if (row.type === "sms") {
             const s = row.smsData;
             const isSuccess = s.statutEnvoi !== "echec";
+            // ✅ En file du téléphone SMS de la boutique (mis à jour quand il est parti)
+            const enAttente = s.statutEnvoi === "en_attente";
 
             return (
               <div
@@ -298,7 +306,7 @@ const ReparationDetail = () => {
                       letterSpacing: "0.5px",
                     }}
                   >
-                    {isSuccess ? "📱 SMS ENVOYÉ" : "❌ SMS ÉCHOUÉ"}
+                    {enAttente ? "⏳ SMS EN COURS D'ENVOI" : isSuccess ? "📱 SMS ENVOYÉ" : "❌ SMS ÉCHOUÉ"}
                   </span>
                   <span style={{ fontSize: "11px", color: "var(--gray-600)", fontWeight: "600" }}>
                     {s.statut}
@@ -690,6 +698,11 @@ const ReparationDetail = () => {
                 >
                   <FaPrint /> Imprimer
                 </button>
+                {smsDispo && hasPermission("reparations") && (
+                  <button className="btn-modern btn-modern-outline" onClick={() => setShowSms(true)} title="Envoyer un SMS au client">
+                    📱 SMS
+                  </button>
+                )}
                 <button
                   className="btn-modern btn-modern-primary"
                   onClick={() => setShowEditModal(true)}
@@ -700,6 +713,8 @@ const ReparationDetail = () => {
             </div>
           </div>
         </div>
+
+        {smsMsg && <div className="alert-modern alert-modern-success" role="status" style={{ marginBottom: 16 }}>📱 {smsMsg}</div>}
 
         {/* ALERTE DÉLAI +48h */}
         {alertInfo && (
@@ -1726,6 +1741,10 @@ const ReparationDetail = () => {
         </div>
       </div>
 
+      {smsDispo && (
+        <EnvoyerSmsModal show={showSms} reparationId={reparation?._id} onClose={() => setShowSms(false)}
+          onEnvoye={(m) => { setSmsMsg(m); loadReparation(); setTimeout(() => setSmsMsg(""), 4000); }} />
+      )}
       <ReparationModal
         show={showEditModal}
         onClose={() => setShowEditModal(false)}

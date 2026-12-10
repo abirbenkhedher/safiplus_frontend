@@ -11,6 +11,16 @@
 // ============================================================
 export const NOUVEAUTES = [
   {
+    id: "benefice-final-commissions",
+    date: "2026-12-10",
+    module: "atelier",
+    titre: "Bénéfice final après commissions et règles multi-familles",
+    aQuoiCa: "Le Bénéfice détaillé montre pour chaque famille et catégorie : marge directe (CA − pièces), charges hors commissions, bénéfice net et net clôturé, puis primes et commissions et le bénéfice final (et final clôturé) avec leurs taux. Les règles de commission peuvent viser plusieurs familles et catégories à la fois, en % du bénéfice net, en % du bénéfice net clôturé ou en montant fixe par pièce ou par intervention. Vous pouvez aussi ajouter vos propres catégories à la famille Vente occasion (PlayStation, Autres…).",
+    exemple: "Règle « 10 % du bénéfice net clôturé » sur GSM + Tablette. Famille GSM : net 1 000 DT − commissions 150 DT = bénéfice final 850 DT.",
+    ou: "Statistiques → Bénéfice détaillé. Rémunération → Règles → Cible « Familles / catégories ». Catalogue → Catégories → famille VENTE OCCASION.",
+    lien: { nom: "Bénéfice détaillé", path: "/statistiques?tab=beneficeFamilles" },
+  },
+  {
     id: "occasion-gsm-pc-filtres",
     date: "2026-12-09",
     module: "atelier",

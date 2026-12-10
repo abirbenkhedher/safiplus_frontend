@@ -14,9 +14,9 @@ import {
 
 // ============================================================
 // ✅ BÉNÉFICE DÉTAILLÉ PAR FAMILLE (et catégories)
-// - Marge directe : CA − pièces consommées − commissions (données réelles)
-// - Bénéfice     : CA − quote-part des dépenses réparation + diverses
-//                  (réparties au prorata du CA) → total = onglet Bénéfices
+//  marge directe = CA − pièces ; bénéfice net = marge − charges hors commissions ;
+//  net clôturé = même calcul sur les réparations clôturées ;
+//  bénéfice final (clôturé) = net (clôturé) − primes et commissions (imputables)
 // ============================================================
 
 const fmt = (n) =>
@@ -26,26 +26,27 @@ const tone = (n) => ((n || 0) >= 0 ? "#10b981" : "#ef4444");
 const COLONNES = [
   { key: "nb_reparations", label: "Nb", money: false },
   { key: "ca", label: "CA HT" },
-  { key: "part_ca", label: "Part CA", suffix: " %", money: false },
-  { key: "encaisse", label: "Encaissé TTC" },
-  { key: "reste", label: "Reste" },
   { key: "cout_pieces", label: "Coût pièces" },
-  { key: "commissions", label: "Commissions" },
   { key: "marge_directe", label: "Marge directe", signed: true },
-  { key: "depenses_directes", label: "Dép. de la famille" },
-  { key: "depenses_generales", label: "Dép. générales (qp)" },
-  // ✅ Primes sur bénéfice (Rémunération) : déduites du bénéfice de leur source
-  { key: "primes", label: "Primes", primes: true },
-  { key: "benefice", label: "Bénéfice", signed: true, strong: true },
-  { key: "taux_benefice", label: "Taux", suffix: " %", money: false, signed: true },
-  // ✅ Réparations clôturées sur la période (sorties réparées et payées)
-  { key: "nb_cloturees", label: "Nb clôt.", money: false, cloture: true },
-  { key: "ca_cloture", label: "Revenu clôturé HT", cloture: true },
-  { key: "benefice_cloture", label: "Net clôturé", signed: true, strong: true, cloture: true },
+  { key: "charges_hors_commissions", label: "Charges hors comm." },
+  { key: "benefice", label: "Bénéfice net", signed: true, strong: true },
+  { key: "taux_benefice", label: "Taux net", suffix: " %", money: false, signed: true },
+  // ✅ Réparations clôturées sur la période (réalisées, livrées, entièrement payées)
+  { key: "nb_cloturees", label: "Nb clôt.", money: false, groupe: "clo", debut: true },
+  { key: "ca_cloture", label: "CA clôturé HT", groupe: "clo" },
+  { key: "benefice_cloture", label: "Net clôturé", signed: true, strong: true, groupe: "clo" },
+  { key: "taux_benefice_cloture", label: "Taux net clôt.", suffix: " %", money: false, signed: true, groupe: "clo" },
+  // ✅ Après primes et commissions (charges et commissions distinctes : pas de double déduction)
+  { key: "primes_commissions", label: "Primes et commissions", groupe: "fin", debut: true },
+  { key: "benefice_final", label: "Bénéfice final", signed: true, strong: true, groupe: "fin" },
+  { key: "taux_benefice_final", label: "Taux final", suffix: " %", money: false, signed: true, groupe: "fin" },
+  { key: "primes_commissions_cloture", label: "Comm. imputées clôt.", groupe: "fin" },
+  { key: "benefice_final_cloture", label: "Final clôturé", signed: true, strong: true, groupe: "fin" },
+  { key: "taux_benefice_final_cloture", label: "Taux final clôt.", suffix: " %", money: false, signed: true, groupe: "fin" },
 ];
 
-/** Colonnes « clôturé » : fond distinct, séparateur avant la première. */
-const cloCls = (c) => (c.cloture ? (c.key === "nb_cloturees" ? "bf-clo bf-clo-debut" : "bf-clo") : undefined);
+/** Groupes « clôturé » et « final » : fond distinct, séparateur avant la première colonne. */
+const cloCls = (c) => (c.groupe ? `bf-${c.groupe}${c.debut ? " bf-clo-debut" : ""}` : undefined);
 
 const cell = (row, c) => {
   const v = row[c.key];
@@ -92,29 +93,26 @@ const BeneficeFamillesTab = () => {
   const tAll = data?.totaux_avec_occasion;
   const familles = famillesDe(data);
   const primes = data?.primes;
-  const avecPrimes = (primes?.nb || 0) > 0;
-  const cols = avecPrimes ? COLONNES : COLONNES.filter((c) => !c.primes);
-  const totalPrimes = (primes?.familles || 0) + (primes?.occasion || 0) + (primes?.total || 0);
+  const cols = COLONNES;
+  const fin = tAll || t; // total général (atelier + occasion, primes sur total comprises)
 
   const toggle = (nom) => setOuvertes((o) => ({ ...o, [nom]: !o[nom] }));
 
   const kpis = [
-    { icon: <FaMoneyBillWave />, label: "CA HT", value: t?.ca, sub: `${t?.nb_reparations || 0} réparation(s)`, color: "#4361ee" },
-    { icon: <FaCogs />, label: "Coût pièces", value: t?.cout_pieces, sub: "pièces consommées", color: "#f59e0b" },
-    { icon: <FaUserTie />, label: "Commissions", value: t?.commissions, sub: "réparateurs", color: "#8b5cf6" },
-    { icon: <FaChartLine />, label: "Marge directe", value: t?.marge_directe, sub: `${t?.taux_marge_directe || 0} % du CA`, color: tone(t?.marge_directe) },
-    { icon: <FaReceipt />, label: "Dépenses", value: t?.depenses_total, sub: `famille : ${fmt(t?.depenses_directes)} · générales : ${fmt(t?.depenses_generales)}`, color: "#ef4444" },
-    { icon: <FaCoins />, label: "Bénéfice net", value: t?.benefice, sub: `${t?.taux_benefice || 0} % du CA`, color: tone(t?.benefice) },
-    { icon: <FaCheckCircle />, label: "Revenu clôturé HT", value: t?.ca_cloture, sub: `${t?.nb_cloturees || 0} réparation(s) clôturée(s)`, color: "#0ea5e9" },
-    { icon: <FaCoins />, label: "Net clôturé", value: t?.benefice_cloture, sub: `${t?.taux_benefice_cloture || 0} % du revenu clôturé`, color: tone(t?.benefice_cloture) },
-    // ✅ Vente occasion (famille à part) et total de l'atelier
-    occ && { icon: <FaMobileAlt />, label: "Bénéfice occasion", value: occ.benefice, sub: `${occ.nb_reparations} appareil(s) vendu(s) · marge ${fmt(occ.marge_directe)} DT`, color: tone(occ.benefice) },
-    avecPrimes && { icon: <FaUserTie />, label: "Primes sur bénéfice", value: totalPrimes, sub: `familles ${fmt(primes.familles)} · occasion ${fmt(primes.occasion)} · total ${fmt(primes.total)}`, color: "#d97706" },
-    tAll && { icon: <FaCoins />, label: occ ? "Bénéfice atelier + occasion" : "Bénéfice total", value: tAll.benefice, sub: `${tAll.taux_benefice || 0} % du CA total (${fmt(tAll.ca)} DT)`, color: tone(tAll.benefice) },
+    { icon: <FaMoneyBillWave />, label: "CA HT", value: fin?.ca, sub: `${fin?.nb_reparations || 0} réparation(s) / vente(s)`, color: "#4361ee" },
+    { icon: <FaCogs />, label: "Coût pièces", value: fin?.cout_pieces, sub: "pièces consommées, appareils vendus", color: "#f59e0b" },
+    { icon: <FaChartLine />, label: "Marge directe", value: fin?.marge_directe, sub: `${fin?.taux_marge_directe || 0} % du CA`, color: tone(fin?.marge_directe) },
+    { icon: <FaReceipt />, label: "Charges hors commissions", value: fin?.charges_hors_commissions, sub: `famille : ${fmt(fin?.depenses_directes)} · générales : ${fmt(fin?.depenses_generales)}`, color: "#ef4444" },
+    { icon: <FaCoins />, label: "Bénéfice net", value: fin?.benefice, sub: `${fin?.taux_benefice || 0} % du CA`, color: tone(fin?.benefice) },
+    { icon: <FaCheckCircle />, label: "Net clôturé", value: fin?.benefice_cloture, sub: `${fin?.taux_benefice_cloture || 0} % · ${fin?.nb_cloturees || 0} clôturée(s)`, color: tone(fin?.benefice_cloture) },
+    { icon: <FaUserTie />, label: "Primes et commissions", value: fin?.primes_commissions, sub: `commissions ${fmt((fin?.commissions || 0) + (fin?.commissions_benefice || 0))} · primes ${fmt(fin?.primes)}`, color: "#8b5cf6" },
+    { icon: <FaCoins />, label: "Bénéfice final", value: fin?.benefice_final, sub: `${fin?.taux_benefice_final || 0} % du CA`, color: tone(fin?.benefice_final) },
+    { icon: <FaCheckCircle />, label: "Bénéfice final clôturé", value: fin?.benefice_final_cloture, sub: `${fin?.taux_benefice_final_cloture || 0} % du CA clôturé`, color: tone(fin?.benefice_final_cloture) },
+    occ && { icon: <FaMobileAlt />, label: "Bénéfice final occasion", value: occ.benefice_final, sub: `${occ.nb_reparations} appareil(s) vendu(s) · marge ${fmt(occ.marge_directe)} DT`, color: tone(occ.benefice_final) },
   ].filter(Boolean);
 
   const chartData = familles.map((f) => ({
-    famille: f.famille, CA: f.ca, Dépenses: f.depenses_total, Bénéfice: f.benefice,
+    famille: f.famille, CA: f.ca, Charges: f.charges_hors_commissions, "Primes et commissions": f.primes_commissions, "Bénéfice final": f.benefice_final,
   }));
   const sansCout = t?.pieces_sans_cout || 0;
 
@@ -138,13 +136,16 @@ const BeneficeFamillesTab = () => {
       <div className="bf-note">
         <FaInfoCircle style={{ flexShrink: 0, marginTop: 2 }} />
         <div>
-          <strong>Marge directe</strong> = CA − coût des pièces consommées − commissions (données réelles de chaque réparation).{" "}
-          <strong>Bénéfice</strong> = CA − quote-part des dépenses réparation et diverses
-          ({fmt(data?.depenses_a_repartir?.total)} DT), réparties{" "}
-          {data?.cle_repartition === "nb_reparations" ? "au nombre de réparations" : "au prorata du CA"} :
-          le total est égal au bénéfice net de l'onglet « Bénéfices ».{" "}
-          <strong>Revenu clôturé / Net clôturé</strong> : même calcul sur les réparations <em>clôturées</em> pendant la
-          période (sorties réparées et payées), quelle que soit leur date de réception.
+          <strong>Marge directe</strong> = CA − coût des pièces consommées.{" "}
+          <strong>Charges hors commissions</strong> = dépenses de la famille + part des dépenses générales
+          ({fmt(data?.depenses_a_repartir?.total)} DT, réparties {data?.cle_repartition === "nb_reparations" ? "au nombre de réparations" : "au prorata du CA"}).{" "}
+          <strong>Bénéfice net</strong> = marge directe − charges.{" "}
+          <strong>Net clôturé</strong> : même calcul sur les réparations <em>clôturées</em> pendant la période
+          (réalisées, livrées et entièrement payées : reste 0), quelle que soit leur date de réception.{" "}
+          <strong>Primes et commissions</strong> = commissions des réparations (pièces, interventions) + commissions sur bénéfice
+          + primes sur bénéfice ; <strong>Bénéfice final</strong> = net − primes et commissions ;{" "}
+          <strong>Final clôturé</strong> = net clôturé − commissions imputables aux réparations clôturées.
+          Charges et commissions sont distinctes : rien n'est déduit deux fois.
           {sansCout > 0 && (
             <> ⚠️ {sansCout} pièce(s) sans coût enregistré : coût pièces sous-estimé.</>
           )}
@@ -161,7 +162,7 @@ const BeneficeFamillesTab = () => {
 
       <div style={{ marginBottom: "24px" }}>
         <ChartCard
-          title="📊 CA / Dépenses / Bénéfice par famille"
+          title="📊 CA / Charges / Commissions / Bénéfice final par famille"
           loading={loading} error={error}
           empty={!chartData.length}
           height={320}
@@ -175,8 +176,9 @@ const BeneficeFamillesTab = () => {
               <Legend />
               <ReferenceLine y={0} stroke="#9ca3af" />
               <Bar dataKey="CA" fill="#4361ee" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Dépenses" fill="#ef4444" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Bénéfice" fill="#10b981" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Charges" fill="#ef4444" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Primes et commissions" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Bénéfice final" fill="#10b981" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -246,7 +248,8 @@ const BeneficeFamillesTab = () => {
                     <td className="bf-sticky">Primes sur bénéfice total</td>
                     {cols.map((c) => (
                       <td key={c.key} className={cloCls(c)}>
-                        {c.primes ? fmt(primes.total) : ["benefice", "benefice_cloture"].includes(c.key) ? <span style={{ color: tone(-1) }}>−{fmt(primes.total)}</span> : ""}
+                        {["primes_commissions", "primes_commissions_cloture"].includes(c.key) ? fmt(primes.total)
+                          : ["benefice_final", "benefice_final_cloture"].includes(c.key) ? <span style={{ color: tone(-1) }}>−{fmt(primes.total)}</span> : ""}
                       </td>
                     ))}
                   </tr>
@@ -291,6 +294,8 @@ const BeneficeFamillesTab = () => {
         .bf-table tfoot .bf-total-all td { border-top: 1px solid var(--gray-200); color: var(--gray-900); }
         .bf-table th.bf-clo { color: #0284c7; background: rgba(14,165,233,0.08); }
         .bf-table td.bf-clo { background: rgba(14,165,233,0.04); }
+        .bf-table th.bf-fin { color: #7c3aed; background: rgba(139,92,246,0.08); }
+        .bf-table td.bf-fin { background: rgba(139,92,246,0.04); }
         .bf-table .bf-clo-debut { border-left: 2px solid rgba(14,165,233,0.35); }
         [data-theme="dark"] .bf-table .bf-sticky { background: #1a1d27; }
         [data-theme="dark"] .bf-table th, [data-theme="dark"] .bf-table th.bf-sticky,

@@ -170,7 +170,7 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved 
           ) : (
             <>
               <div style={{ fontSize: 15, marginBottom: 6 }}>
-                Bénéfice net {cible === "occasion" ? "(appareils vendus)" : "clôturé"} <strong>{nomSource}</strong> du {jj(du)} au {jj(au)} :{" "}
+                Bénéfice final {cible === "occasion" ? "(appareils vendus)" : "clôturé"} <strong>{nomSource}</strong> du {jj(du)} au {jj(au)} :{" "}
                 <strong style={{ color: sansBenefice ? "var(--danger)" : "var(--success)", fontSize: 18 }}>{tnd(benefice)}</strong>
                 {chargement && <span className="at-muted ms-2" style={{ fontSize: 12 }}>mise à jour…</span>}
               </div>
@@ -179,7 +179,7 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], onClose, onSaved 
               <div className="at-hint" style={{ fontStyle: "normal" }}>Réparations sorties réparées et payées dans la période ; occasion : appareils remis au client.</div>
               {ligne("Marge directe", tnd(apercu.marge_directe))}
               {ligne("Dépenses", `− ${tnd(apercu.depenses)}`)}
-              {Number(apercu.primes_deja) > 0 && ligne("Primes déjà données", `− ${tnd(apercu.primes_deja)}`)}
+              {Number(apercu.primes_deja) > 0 && ligne("Commissions et primes déjà données", `− ${tnd(apercu.primes_deja)}`)}
               {sansBenefice && (
                 <div className="mt-2" style={{ color: "var(--danger)", fontWeight: 600 }}>
                   Pas de bénéfice sur cette période : impossible de donner une prime sur ce bénéfice.

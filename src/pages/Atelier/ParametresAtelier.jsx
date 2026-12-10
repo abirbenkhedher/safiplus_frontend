@@ -9,6 +9,7 @@ import { useSearchParams } from "react-router-dom";
 import { errMsg, dateFr } from "../../utils/atelier";
 import { confirmer, demander } from "../../utils/dialog";
 import RaccourcisClavier from "../../components/atelier/RaccourcisClavier";
+import ParametresSms from "../../components/sms/ParametresSms";
 import { SCOPES } from "../../utils/raccourcis";
 const LABELS = {
   modeStock: { desactive: "Désactivé — dépenses et coûts déclarés", simplifie: "Simplifié — entrées / consommations, solde théorique", detaille: "Détaillé — mouvements, transferts, inventaires" },
@@ -28,7 +29,9 @@ const Toggle = ({ id, label, hint, checked, disabled, onChange }) => (
 );
 
 const ParametresAtelier = () => {
-  const { hasPermission, currentBoutique, boutiques, isAdmin, hasModule } = useAuth();
+  const { hasPermission, currentBoutique, boutiques, isAdmin, hasModule, smsDispo } = useAuth();
+  // ✅ Onglet SMS : option SMS de la société + administrateur
+  const ongletSms = smsDispo && isAdmin();
   const canEdit = hasPermission("parametres_atelier");
   // ✅ Admin : appliquer aussi ces paramètres à d'autres boutiques (copie ponctuelle)
   const autres = (boutiques || []).filter((b) => b._id !== currentBoutique?._id);
@@ -43,7 +46,7 @@ const ParametresAtelier = () => {
   const [busy, setBusy] = useState(false);
   // ✅ Onglets : Atelier & stock · Ventes & documents · Autres boutiques (lien direct : ?onglet=ventes)
   const [sp] = useSearchParams();
-  const [onglet, setOnglet] = useState(["atelier", "ventes", "raccourcis", "boutiques"].includes(sp.get("onglet")) ? sp.get("onglet") : "atelier");
+  const [onglet, setOnglet] = useState(["atelier", "ventes", "raccourcis", "boutiques", "sms"].includes(sp.get("onglet")) ? sp.get("onglet") : "atelier");
 
   const load = async () => {
     try {
@@ -145,7 +148,7 @@ const ParametresAtelier = () => {
         title="Paramètres"
         subtitle={`Propres à la boutique ${currentBoutique?.nom || ""} — sans effet sur les autres boutiques`}
       >
-        {canEdit && form && (
+        {canEdit && form && onglet !== "sms" && (
           <button className="btn-modern btn-modern-primary" onClick={save} disabled={busy}>
             <FaSave /> {busy ? "Enregistrement…" : "Enregistrer"}
           </button>
@@ -155,7 +158,7 @@ const ParametresAtelier = () => {
       {!canEdit && form && <Alert type="info" msg="Lecture seule : la permission « Paramètres de l'atelier » est nécessaire pour modifier." />}
 
       {form && (
-        <Tabs tabs={[["atelier", "Atelier & stock"], ...(hasModule("commercial") ? [["ventes", "Ventes & documents"], ["raccourcis", "Raccourcis clavier"]] : []), ["boutiques", "Autres boutiques & historique"]]}
+        <Tabs tabs={[["atelier", "Atelier & stock"], ...(hasModule("commercial") ? [["ventes", "Ventes & documents"], ["raccourcis", "Raccourcis clavier"]] : []), ["boutiques", "Autres boutiques & historique"], ...(ongletSms ? [["sms", "SMS"]] : [])]}
           value={onglet} onChange={setOnglet} />
       )}
       {form && (
@@ -164,7 +167,7 @@ const ParametresAtelier = () => {
           <div className="col-12">
             <Card title="Identité de la boutique (tickets et factures)" icon={<FaStore />}>
               <p className="at-hint" style={{ fontStyle: "normal", marginTop: 0 }}>
-                Imprimé sur les tickets de réparation, les factures et en signature des SMS. Champ vide : informations de la fiche boutique.
+                Imprimé sur les tickets de réparation, les factures{smsDispo ? " et en signature des SMS" : ""}. Champ vide : informations de la fiche boutique.
               </p>
               <div className="row g-3 align-items-start">
                 {[
@@ -290,6 +293,7 @@ const ParametresAtelier = () => {
             </Card>
           </div>
           </>)}
+          {onglet === "sms" && ongletSms && <ParametresSms />}
           {onglet === "raccourcis" && hasModule("commercial") && (
             <RaccourcisClavier value={form.raccourcis} disabled={!canEdit} onChange={(v) => set("raccourcis", v)} />
           )}

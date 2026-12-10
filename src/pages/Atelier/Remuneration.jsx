@@ -17,19 +17,28 @@ import { Page, PageHeader, Alert, Table, FormModal, Field, StatutBadge, PeriodeF
 import { usePeriode, tnd, dateFr, userName, errMsg, askMotif, isoDay } from "../../utils/atelier";
 import { confirmer, demander } from "../../utils/dialog";
 import PrimeBeneficeModal from "../../components/atelier/PrimeBeneficeModal";
+import MultiSelect from "../../components/common/MultiSelect";
 const TABS = [
   ["soldes", "Soldes"], ["commissions", "Commissions"], ["regles", "Règles"],
   ["contrats", "Contrats"], ["ecritures", "Primes / ajustements"], ["paiements", "Avances & paiements"],
 ];
 const CALC = { pourcentage: "Pourcentage", fixe_unite: "Montant fixe / unité", forfait_intervention: "Forfait par intervention", palier: "Barème (paliers)" };
-const BASES = { prix_vente: "Prix du dossier (TTC)", main_oeuvre: "Main-d'œuvre", marge: "Marge", cout_achat: "Coût d'achat", benefice_net: "Bénéfice net (TTC, mensuel)" };
-// ✅ Cibles possibles d'une règle « bénéfice net »
-const CIBLES_BENEFICE = ["", "famille", "categorie"];
+// ✅ Deux bases « bénéfice » : net (réparations reçues dans le mois) et net clôturé
+//    (réparations clôturées dans le mois : réalisées, livrées, entièrement payées).
+//    « benefice_net » garde son nom historique : il a toujours été calculé sur le clôturé.
+const BASES = {
+  prix_vente: "Prix du dossier (TTC)", main_oeuvre: "Main-d'œuvre", marge: "Marge", cout_achat: "Coût d'achat",
+  benefice_net_periode: "Bénéfice net du mois (TTC)", benefice_net: "Bénéfice net clôturé du mois (TTC)",
+};
+const BASES_BENEFICE = ["benefice_net", "benefice_net_periode"];
+const estBenef = (b) => BASES_BENEFICE.includes(b);
+// ✅ Cibles possibles d'une règle « bénéfice net » : générale ou familles / catégories
+const CIBLES_BENEFICE = ["", "liste"];
 // ✅ Bénéfice : sur quel bénéfice et comment le répartir
 const REPARTITIONS = {
   propre: "Chacun sur son propre bénéfice",
-  chacun: "Bénéfice clôturé de toute la famille / catégorie — le taux pour chaque réparateur",
-  partage: "Bénéfice clôturé de toute la famille / catégorie — le taux partagé entre les réparateurs",
+  chacun: "Bénéfice de toutes les familles / catégories choisies — le taux pour chaque réparateur",
+  partage: "Bénéfice de toutes les familles / catégories choisies — le taux partagé entre les réparateurs",
 };
 const CLES = { prorata_marge: "Au prorata de la marge apportée", prorata_nb: "Au prorata du nombre de réparations", egal: "À parts égales" };
 const MODES = { salaire: "Salaire fixe", commission: "Commission", mixte: "Mixte (salaire + commission)" };
@@ -39,9 +48,8 @@ const CIBLE_AIDE = {
   "": "S'applique à toutes les pièces consommées, sauf si une règle plus précise existe. Avec la base « Main-d'œuvre » : une fois par réparation.",
   typeArticle: "Toute une famille de pièces, toutes marques et tous modèles confondus (ex. tous les afficheurs).",
   article: "Une seule référence du stock (ex. l'afficheur Samsung A12) : plus précis que le type d'article.",
-  categorie: "Les pièces de la catégorie d'appareil choisie (ex. Smartphone).",
+  liste: "Une ou plusieurs familles / catégories (ex. GSM + Tablette). Bénéfice et interventions : famille / catégorie de la réparation ; pièces : catégorie de la pièce.",
   panne: "Commission sur l'intervention elle-même (main-d'œuvre), pas sur les pièces.",
-  famille: "Toutes les réparations d'une famille (ex. Informatique) : % du bénéfice net du mois.",
 };
 
 // ✅ EXEMPLE DE CALCUL dans le formulaire de règle : l'admin voit tout de suite
@@ -69,7 +77,7 @@ const ExempleCalcul = ({ f }) => {
   const nomBase = { prix_vente: "du prix du dossier", cout_achat: "du coût des pièces", marge: "de la marge", main_oeuvre: "de la main-d'œuvre" };
   let entrees = null; let lignes = [];
 
-  if (f.base === "benefice_net" && f.typeCalcul === "pourcentage") {
+  if (estBenef(f.base) && f.typeCalcul === "pourcentage") {
     const mode = f.repartitionBenefice || "propre";
     entrees = <>{champ("benef", mode === "propre" ? "Son bénéfice du mois (DT)" : "Bénéfice de la famille (DT)")}{mode !== "propre" && champ("nb", "Réparateurs", "1")}</>;
     const b = Math.max(0, n("benef"));
@@ -109,7 +117,7 @@ const ExempleCalcul = ({ f }) => {
           <div className="mb-1"><b>Exemple de calcul</b></div>
           {entrees && <div className="d-flex flex-wrap align-items-center">{entrees}</div>}
           {lignes.map((l) => <div key={l} style={{ fontWeight: 600 }}>➜ {l}</div>)}
-          {f.base !== "benefice_net" && <div className="at-muted" style={{ fontSize: 12 }}>Réparation partagée entre deux réparateurs : chacun touche ce montant × sa part (%).</div>}
+          {!estBenef(f.base) && <div className="at-muted" style={{ fontSize: 12 }}>Réparation partagée entre deux réparateurs : chacun touche ce montant × sa part (%).</div>}
         </div>
       </div>
     </div>
@@ -175,15 +183,20 @@ const Remuneration = () => {
 
   const reglesCible = (r) => {
     if (r.article) return `Article ${[r.article.code, r.article.typeArticle?.nom, r.article.marque?.nom, r.article.modele?.nom, r.article.qualite?.nom].filter(Boolean).join(" ")}`;
-    if (r.categorie) return `Catégorie ${r.categorie.nom}`;
-    if (r.famille) return `Famille ${r.famille.nom}`;
+    // ✅ Familles / catégories (plusieurs possibles ; anciens champs uniques compris)
+    const fams = [r.famille, ...(r.familles || [])].filter((x) => x?.nom).map((x) => x.nom);
+    const cats = [r.categorie, ...(r.categories || [])].filter((x) => x?.nom).map((x) => x.nom);
+    if (fams.length || cats.length) {
+      return [fams.length && `Famille${fams.length > 1 ? "s" : ""} ${fams.join(", ")}`, cats.length && `Catégorie${cats.length > 1 ? "s" : ""} ${cats.join(", ")}`].filter(Boolean).join(" · ");
+    }
     if (r.typeArticle) return `Type ${r.typeArticle.nom}`;
     if (r.panne) return `Intervention « ${r.panne} »`;
     return "Générale";
   };
   const regleValeur = (r) => {
-    if (r.typeCalcul === "pourcentage" && r.base === "benefice_net" && r.repartitionBenefice === "chacun") return `${r.taux} % du bénéfice clôturé de la cible, pour chaque réparateur`;
-    if (r.typeCalcul === "pourcentage" && r.base === "benefice_net" && r.repartitionBenefice === "partage") return `${r.taux} % du bénéfice clôturé de la cible, partagé (${(CLES[r.cleRepartition] || CLES.prorata_marge).toLowerCase()})`;
+    const quel = r.base === "benefice_net" ? "bénéfice net clôturé" : "bénéfice net";
+    if (r.typeCalcul === "pourcentage" && estBenef(r.base) && r.repartitionBenefice === "chacun") return `${r.taux} % du ${quel} de la cible, pour chaque réparateur`;
+    if (r.typeCalcul === "pourcentage" && estBenef(r.base) && r.repartitionBenefice === "partage") return `${r.taux} % du ${quel} de la cible, partagé (${(CLES[r.cleRepartition] || CLES.prorata_marge).toLowerCase()})`;
     if (r.typeCalcul === "pourcentage") return `${r.taux} % ${BASES[r.base] || r.base}`;
     if (r.typeCalcul === "palier") return (r.paliers || []).map((p) => `${p.de}–${p.a ?? "∞"} : ${p.montant != null ? tnd(p.montant) : `${p.taux} %`}`).join(" ; ");
     return tnd(r.montantFixe);
@@ -193,8 +206,12 @@ const Remuneration = () => {
   const saveRegle = () => {
     const f = { ...modal.data };
     const cible = f.cible;
-    for (const k of ["article", "categorie", "typeArticle", "panne", "famille"]) if (k !== cible) f[k] = null;
-    if (f.base === "benefice_net") f.typeCalcul = "pourcentage";
+    for (const k of ["article", "typeArticle", "panne"]) if (k !== cible) f[k] = null;
+    // ✅ Familles / catégories : listes (les anciens champs uniques sont repris dedans)
+    f.famille = null; f.categorie = null;
+    if (cible !== "liste") { f.familles = []; f.categories = []; }
+    else if (!(f.familles || []).length && !(f.categories || []).length) return setMsg({ text: "Choisissez au moins une famille ou une catégorie" });
+    if (estBenef(f.base)) f.typeCalcul = "pourcentage";
     if (f.typeCalcul === "palier") f.paliers = (f.paliersTxt || "").split(";").map((s) => s.trim()).filter(Boolean).map((s) => {
       const [plage, val] = s.split(":").map((x) => x.trim());
       const [de, a] = plage.split("-").map((x) => x.trim());
@@ -222,29 +239,29 @@ const Remuneration = () => {
         <Field label="Cible" col="col-12 col-md-6" hint={CIBLE_AIDE[f.cible || ""]}>
           <select className="form-control-modern" value={f.cible} disabled={!!f._id} onChange={(e) => {
             const c = e.target.value;
-            let base = ["", "panne"].includes(c) || f.base !== "main_oeuvre" ? f.base : "prix_vente";
-            if (c === "famille") base = "benefice_net";
-            else if (base === "benefice_net" && !CIBLES_BENEFICE.includes(c)) base = "prix_vente";
-            setModal({ ...modal, data: { ...f, cible: c, base, typeCalcul: base === "benefice_net" ? "pourcentage" : f.typeCalcul } });
+            let base = ["", "panne", "liste"].includes(c) || f.base !== "main_oeuvre" ? f.base : "prix_vente";
+            if (estBenef(base) && !CIBLES_BENEFICE.includes(c)) base = "prix_vente";
+            setModal({ ...modal, data: { ...f, cible: c, base, typeCalcul: estBenef(base) ? "pourcentage" : f.typeCalcul } });
           }}>
             <option value="">Règle générale (toutes les pièces)</option>
-            <option value="famille">Famille (ex. Informatique) — bénéfice net</option>
+            <option value="liste">Familles / catégories (plusieurs possibles)</option>
             <option value="typeArticle">Type d'article (ex. tous les afficheurs)</option>
             <option value="article">Article précis du stock (ex. afficheur Samsung A12)</option>
-            <option value="categorie">Catégorie d'appareil (ex. Smartphone)</option>
             <option value="panne">Intervention / panne (ex. écran cassé)</option>
           </select>
         </Field>
         {f.cible === "article" && <Field label="Article"><ArticleSelect articles={articles} value={f.article} onChange={(v) => set("article", v)} /></Field>}
-        {f.cible === "categorie" && (
-          <Field label="Catégorie"><select required className="form-control-modern" value={f.categorie || ""} onChange={(e) => set("categorie", e.target.value)}>
-            <option value="">—</option>{refs.categories.map((c) => <option key={c._id} value={c._id}>{c.nom}</option>)}
-          </select></Field>
-        )}
-        {f.cible === "famille" && (
-          <Field label="Famille"><select required className="form-control-modern" value={f.famille || ""} onChange={(e) => set("famille", e.target.value)}>
-            <option value="">—</option>{refs.familles.map((c) => <option key={c._id} value={c._id}>{c.nom}</option>)}
-          </select></Field>
+        {f.cible === "liste" && (
+          <>
+            <Field label="Familles" col="col-12 col-md-6">
+              <MultiSelect options={refs.familles.map((c) => ({ value: c._id, label: c.nom }))} value={f.familles || []}
+                onChange={(v) => set("familles", v)} placeholder="Aucune" />
+            </Field>
+            <Field label="Catégories" col="col-12 col-md-6">
+              <MultiSelect options={refs.categories.map((c) => ({ value: c._id, label: c.nom, group: c.famille?.nom || "Sans famille" }))} value={f.categories || []}
+                onChange={(v) => set("categories", v)} placeholder="Aucune" />
+            </Field>
+          </>
         )}
         {f.cible === "typeArticle" && (
           <Field label="Type d'article"><select required className="form-control-modern" value={f.typeArticle || ""} onChange={(e) => set("typeArticle", e.target.value)}>
@@ -262,18 +279,18 @@ const Remuneration = () => {
           </Field>
         )}
         <Field label="Calcul" col="col-12 col-md-6">
-          <select className="form-control-modern" value={f.typeCalcul} disabled={f.base === "benefice_net"} onChange={(e) => set("typeCalcul", e.target.value)}>
+          <select className="form-control-modern" value={f.typeCalcul} disabled={estBenef(f.base)} onChange={(e) => set("typeCalcul", e.target.value)}>
             {Object.entries(CALC).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
         </Field>
         {["pourcentage", "palier"].includes(f.typeCalcul) && (
           <Field label="Base de calcul" col="col-12 col-md-6">
-            <select className="form-control-modern" value={f.base} onChange={(e) => setModal({ ...modal, data: { ...f, base: e.target.value, typeCalcul: e.target.value === "benefice_net" ? "pourcentage" : f.typeCalcul } })}>
+            <select className="form-control-modern" value={f.base} onChange={(e) => setModal({ ...modal, data: { ...f, base: e.target.value, typeCalcul: estBenef(e.target.value) ? "pourcentage" : f.typeCalcul } })}>
               {Object.entries(BASES)
-                // ✅ La main-d'œuvre se calcule sur la réparation : pas sur un article / catégorie / type
-                .filter(([k]) => k !== "main_oeuvre" || ["", "panne"].includes(f.cible || ""))
-                // ✅ Bénéfice net : générale, famille ou catégorie ; une famille n'a que cette base
-                .filter(([k]) => (k === "benefice_net" ? CIBLES_BENEFICE.includes(f.cible || "") : f.cible !== "famille"))
+                // ✅ La main-d'œuvre se calcule sur la réparation : générale, intervention ou familles / catégories
+                .filter(([k]) => k !== "main_oeuvre" || ["", "panne", "liste"].includes(f.cible || ""))
+                // ✅ Bénéfice net (clôturé ou non) : générale ou familles / catégories
+                .filter(([k]) => !estBenef(k) || CIBLES_BENEFICE.includes(f.cible || ""))
                 .map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </Field>
@@ -283,34 +300,35 @@ const Remuneration = () => {
             Main-d'œuvre = prix du dossier de réparation TTC − coût d'achat TTC des pièces consommées (le prix de réparation des articles est indicatif). Calculée une fois par réparation{f.cible === "panne" ? " ayant cette panne" : ""}.
           </div></div></div>
         )}
-        {f.base === "benefice_net" && (
+        {estBenef(f.base) && (
           <Field label="Sur quel bénéfice ?" col={f.repartitionBenefice === "partage" ? "col-12 col-md-6" : "col-12"}>
             <select className="form-control-modern" value={f.repartitionBenefice || "propre"} onChange={(e) => set("repartitionBenefice", e.target.value)}>
               {Object.entries(REPARTITIONS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </Field>
         )}
-        {f.base === "benefice_net" && f.repartitionBenefice === "partage" && (
+        {estBenef(f.base) && f.repartitionBenefice === "partage" && (
           <Field label="Comment partager ?" col="col-12 col-md-6">
             <select className="form-control-modern" value={f.cleRepartition || "prorata_marge"} onChange={(e) => set("cleRepartition", e.target.value)}>
               {Object.entries(CLES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </Field>
         )}
-        {f.base === "benefice_net" && (
+        {estBenef(f.base) && (
           <div className="col-12"><div className="at-alert at-alert-info mb-0"><div>
             {(f.repartitionBenefice || "propre") === "propre" ? (
               <>
-                <b>Bénéfice net du mois (TTC)</b> = Σ (prix du dossier − coût d'achat des pièces) des réparations clôturées du réparateur
-                {f.cible === "famille" ? " dans cette famille" : f.cible === "categorie" ? " dans cette catégorie" : ""}
+                <b>{f.base === "benefice_net" ? "Bénéfice net clôturé du mois (TTC)" : "Bénéfice net du mois (TTC)"}</b> = Σ (prix du dossier − coût d'achat des pièces) des réparations
+                {f.base === "benefice_net" ? " clôturées dans le mois (réalisées, livrées, payées)" : " reçues dans le mois (clôturées ou non)"} du réparateur
+                {f.cible === "liste" ? " dans les familles / catégories choisies" : ""}
                 {" "}− sa part des dépenses imputées à la famille (au prorata de sa marge ; hors factures d'achat de stock).
                 Commission = taux × bénéfice (0 si négatif).
               </>
             ) : (
               <>
-                <b>Bénéfice clôturé du mois (TTC)</b> = Σ (prix du dossier − coût d'achat des pièces) de <b>toutes</b> les réparations clôturées
-                (sortie réparé, reste 0){f.cible === "famille" ? " de cette famille" : f.cible === "categorie" ? " de cette catégorie" : ""}, tous réparateurs confondus,
-                − les dépenses imputées à la famille. Participants : les réparateurs ayant au moins une réparation clôturée ce mois (hors salaire fixe).
+                <b>{f.base === "benefice_net" ? "Bénéfice net clôturé du mois (TTC)" : "Bénéfice net du mois (TTC)"}</b> = Σ (prix du dossier − coût d'achat des pièces) de <b>toutes</b> les réparations
+                {f.base === "benefice_net" ? " clôturées (réalisées, livrées, reste 0)" : " reçues dans le mois"}{f.cible === "liste" ? " des familles / catégories choisies" : ""}, tous réparateurs confondus,
+                − les dépenses imputées à la famille. Participants : les réparateurs ayant au moins une de ces réparations ce mois (hors salaire fixe).
                 <br />Exemple avec 10 000 DT de bénéfice, taux 25 %, 3 réparateurs :{" "}
                 {f.repartitionBenefice === "chacun" ? "2 500 DT pour chacun." : "2 500 DT au total, partagés entre les 3."}
                 {" "}0 si le bénéfice est négatif.
@@ -390,8 +408,12 @@ const Remuneration = () => {
   const editRegle = (r) => setModal({
     type: "regle",
     data: {
-      ...r, reparateur: r.reparateur?._id || "", boutiqueCible: r.boutiqueCible?._id || r.boutiqueCible || "", article: r.article?._id, categorie: r.categorie?._id, typeArticle: r.typeArticle?._id, famille: r.famille?._id,
-      cible: r.article ? "article" : r.categorie ? "categorie" : r.famille ? "famille" : r.typeArticle ? "typeArticle" : r.panne ? "panne" : "",
+      ...r, reparateur: r.reparateur?._id || "", boutiqueCible: r.boutiqueCible?._id || r.boutiqueCible || "", article: r.article?._id, typeArticle: r.typeArticle?._id,
+      // ✅ Familles / catégories (anciens champs uniques repris dans les listes)
+      familles: [r.famille, ...(r.familles || [])].filter(Boolean).map((x) => x._id || x),
+      categories: [r.categorie, ...(r.categories || [])].filter(Boolean).map((x) => x._id || x),
+      categorie: null, famille: null,
+      cible: r.article ? "article" : (r.categorie || r.famille || (r.categories || []).length || (r.familles || []).length) ? "liste" : r.typeArticle ? "typeArticle" : r.panne ? "panne" : "",
       validFrom: isoDay(), validTo: r.validTo ? isoDay(new Date(r.validTo)) : "",
       paliersTxt: (r.paliers || []).map((p) => `${p.de}-${p.a ?? ""}: ${p.montant != null ? p.montant : `${p.taux}%`}`).join(" ; "),
     },
