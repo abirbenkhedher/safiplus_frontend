@@ -191,8 +191,8 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], categories = [], 
               ))}
             </div>
             <div className="at-hint" style={{ fontStyle: "normal" }}>
-              {base === "net" ? "Réparations reçues dans la période (clôturées ou non) ; occasion : appareils vendus."
-                : "Réparations clôturées dans la période (réalisées, livrées, entièrement payées) ; occasion : appareils vendus."}
+              {base === "net" ? "Réparations reçues dans la période (clôturées ou non) ; occasion : appareils remis au client (payés ou non)."
+                : "Réparations clôturées dans la période (réalisées, livrées, entièrement payées) ; occasion : appareils vendus ET soldés (reste 0)."}
             </div>
           </div>
           {cible === "selection" && (
