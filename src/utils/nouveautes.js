@@ -12,6 +12,16 @@
 export const NOUVEAUTES = [
   // (les anciennes nouveautés ont été retirées le 2026-12-11 ; l'assistant les connaît toujours)
   {
+    id: "primes-commissions-mois-reference",
+    date: "2026-12-11",
+    module: "atelier",
+    titre: "Primes et commissions : mois de référence, historique et corrections",
+    aQuoiCa: "Une commission ou une prime compte dans le mois qu'elle concerne, pas le jour où vous la calculez : vous pouvez calculer novembre le 5 décembre, c'est le bénéfice de novembre qui baisse ; le paiement en décembre ne change pas le bénéfice. Le nouvel onglet « Historique » montre chaque commission et prime (mois, date du calcul, base, taux, montant, validation, paiement, statut). Une commission calculée se modifie ou se supprime ; une commission validée ou payée s'annule (montant à retenir si elle était payée).",
+    exemple: "Le 5/12 : Mois de référence = novembre 2026 → « Calculer novembre 2026 ». Bénéfice net clôturé de novembre 4 000 DT, commission 25 % = 1 000 DT → novembre : bénéfice final clôturé 3 000 DT ; décembre inchangé.",
+    ou: "Rémunérations → onglet « Commissions » (Mois de référence) et onglet « Historique ». Prime sur bénéfice : elle compte dans le mois de la date « Au ».",
+    lien: { nom: "Rémunérations", path: "/remuneration" },
+  },
+  {
     id: "occasion-rattacher-appareil",
     date: "2026-12-11",
     module: "atelier",
