@@ -4,7 +4,7 @@ import { FaCommentDots, FaTimes, FaPaperPlane, FaArrowRight, FaPlayCircle, FaRed
 import { useAuth } from "../../context/AuthContext";
 import { useReparationModal } from "../../context/ReparationModalContext";
 import { getEtatAssistant, poserQuestion, donnerAvis, getNouveautesVues, marquerNouveautesVues } from "../../api/assistant";
-import { NOUVEAUTES } from "../../utils/nouveautes";
+import { NOUVEAUTES, nouveautesAMontrer } from "../../utils/nouveautes";
 import { definirAssistantDisponible, EVENEMENT_ASSISTANT } from "../../utils/assistant";
 import { TUTORIELS } from "../../utils/tutoriels";
 import VideoModal from "../aide/VideoModal";
@@ -143,20 +143,23 @@ const AssistantChat = () => {
   }, []);
 
   // ---------- ✅ Nouveautés : compte ADMIN seulement ----------
-  //   - affichées à CHAQUE connexion (une fois par session, pas à chaque rechargement)
-  //   - toujours disponibles : bouton 🆕 en haut de l'assistant
-  //   - badge « Nouveau » sur celles pas encore vues (vues gardées sur le compte)
+  //   - seulement celles pas encore lues ; affichées à la connexion (une fois par session)
+  //   - bouton 🆕 en haut de l'assistant tant qu'il en reste à lire
+  //   - « Compris » les efface (vues gardées sur le compte)
   const userId = user?._id || user?.id || "";
   const estAdminCompte = user?.role === "ADMIN";
-  const nouveautes = estAdminCompte ? NOUVEAUTES.filter((n) => !n.module || hasModule(n.module)) : [];
+  const nouveautesModule = estAdminCompte ? NOUVEAUTES.filter((n) => !n.module || hasModule(n.module)) : [];
   const [vues, setVues] = useState(null);
   const [voirNouveautes, setVoirNouveautes] = useState(false);
+  const nouveautes = vues ? nouveautesAMontrer(vues, () => true, nouveautesModule) : [];
   useEffect(() => {
     if (!actif || !estAdminCompte || !userId) return undefined;
     let vivant = true;
     getNouveautesVues().then((r) => {
       if (!vivant) return;
-      setVues(r.data?.data?.vues || []);
+      const lues = r.data?.data?.vues || [];
+      setVues(lues);
+      if (!nouveautesAMontrer(lues).length) return; // rien à lire : ne pas ouvrir
       const deja = `assistant.nouveautes.${userId}`;
       if (!sessionStorage.getItem(deja)) {
         try { sessionStorage.setItem(deja, "1"); } catch { /* stockage indisponible */ }
@@ -166,7 +169,7 @@ const AssistantChat = () => {
     }).catch(() => setVues([]));
     return () => { vivant = false; };
   }, [actif, estAdminCompte, userId]);
-  const nonVues = vues ? nouveautes.filter((n) => !vues.includes(n.id)) : [];
+  const nonVues = nouveautes;
   const fermerNouveautes = () => {
     setVoirNouveautes(false);
     const ids = nonVues.map((n) => n.id);
@@ -309,7 +312,7 @@ const AssistantChat = () => {
                   </div>
                 ))}
                 <button type="button" className="assistant-compris" onClick={fermerNouveautes}>Compris, fermer les nouveautés</button>
-                <div className="an-note">Elles s'affichent à chaque connexion. Pour les revoir à tout moment : bouton 🆕 en haut de l'assistant.</div>
+                <div className="an-note">Après « Compris », elles disparaissent. L'assistant peut toujours les expliquer : posez-lui la question.</div>
               </div>
             )}
             {messages.length === 0 && (

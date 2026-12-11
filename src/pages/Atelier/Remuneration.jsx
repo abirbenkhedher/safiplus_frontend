@@ -1,7 +1,8 @@
 import { useEffect, useState, useCallback } from "react";
-import { FaPlus, FaCalculator, FaCheck, FaBan, FaEdit, FaMoneyBillWave, FaCheckCircle, FaHourglassHalf, FaWallet, FaCoins, FaStop, FaGift } from "react-icons/fa";
+import { FaPlus, FaCalculator, FaCheck, FaBan, FaEdit, FaMoneyBillWave, FaCheckCircle, FaHourglassHalf, FaWallet, FaCoins, FaStop, FaGift, FaTrash } from "react-icons/fa";
 import {
-  getSoldes, getCommissions, calculerCommissions, validerCommissions, getRegles, createRegle, updateRegle, deleteRegle,
+  getSoldes, getCommissions, calculerCommissions, validerCommissions,
+  getHistoriqueRemuneration, modifierCommission, supprimerCommission, annulerCommission, getRegles, createRegle, updateRegle, deleteRegle,
   getContrats, createContrat, terminerContrat, getEcritures, createEcriture, annulerEcriture,
   getPaiementsReparateurs, createPaiementReparateur, annulerPaiementReparateur,
 } from "../../api/atelier";
@@ -21,7 +22,21 @@ import MultiSelect from "../../components/common/MultiSelect";
 const TABS = [
   ["soldes", "Soldes"], ["commissions", "Commissions"], ["regles", "Règles"],
   ["contrats", "Contrats"], ["ecritures", "Primes / ajustements"], ["paiements", "Avances & paiements"],
+  ["historique", "Historique"],
 ];
+// ✅ Historique : statuts (calculée, validée, payée, annulée) et mois
+const STATUTS_HISTO = {
+  calculee: ["warning", "Calculée"], validee: ["primary", "Validée"], payee: ["success", "Payée"],
+  annulee: ["gray", "Annulée"], annulation: ["danger", "Annulation"],
+};
+const NOMS_MOIS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+const moisLisible = (m) => (m ? `${NOMS_MOIS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}` : "—");
+const moisCourant = () => new Date().toISOString().slice(0, 7);
+const bornesMois = (m) => {
+  const [y, mo] = m.split("-").map(Number);
+  const fin = new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10);
+  return { from: `${m}-01`, to: fin };
+};
 const CALC = { pourcentage: "Pourcentage", fixe_unite: "Montant fixe / unité", forfait_intervention: "Forfait par intervention", palier: "Barème (paliers)" };
 // ✅ Deux bases « bénéfice » : net (réparations reçues dans le mois) et net clôturé
 //    (réparations clôturées dans le mois : réalisées, livrées, entièrement payées).
@@ -141,6 +156,10 @@ const Remuneration = () => {
   const [tab, setTab] = useState("soldes");
   const [range, setRange] = usePeriode("remuneration");
   const [rep, setRep] = useState("");
+  // ✅ Mois de référence du calcul (indépendant de la date du calcul)
+  const [moisRef, setMoisRef] = useState(moisCourant());
+  // ✅ Historique : année, mois (vide = toute l'année), statut
+  const [histo, setHisto] = useState({ annee: String(new Date().getFullYear()), mois: "", statut: "" });
   // ✅ Lignes chargées + onglet d'origine : en changeant d'onglet, on n'affiche jamais
   //    les lignes de l'onglet précédent avec les colonnes / totaux du nouveau (plantage gainsBruts)
   const [loaded, setLoaded] = useState({ tab: null, rows: [] });
@@ -168,12 +187,16 @@ const Remuneration = () => {
       const loaders = {
         soldes: () => getSoldes(params), commissions: () => getCommissions(params), regles: () => getRegles({ reparateur: rep || undefined }),
         contrats: () => getContrats({ reparateur: rep || undefined }), ecritures: () => getEcritures(params), paiements: () => getPaiementsReparateurs(params),
+        historique: () => getHistoriqueRemuneration({
+          ...(histo.mois ? { mois: `${histo.annee}-${histo.mois}` } : { annee: histo.annee }),
+          reparateur: rep || undefined, statut: histo.statut || undefined,
+        }),
       };
       const r = await loaders[tab]();
       setLoaded({ tab, rows: Array.isArray(r.data.data) ? r.data.data : [] });
       setExtra(r.data.totaux || null);
     } catch (e) { setMsg({ text: errMsg(e) }); setLoaded({ tab, rows: [] }); }
-  }, [tab, range, rep]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tab, range, rep, histo]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, [load]);
 
   const run = async (fn) => {
@@ -393,7 +416,17 @@ const Remuneration = () => {
     },
     ecriture: {
       title: "Prime / ajustement",
-      body: () => SimpleForm({ fields: [["type", "Type", null, { prime: "Prime", ajustement: "Ajustement (+/−)" }], ["montant", "Montant (TND)", "number"], ["libelle", "Libellé"], ["date", "Date", "date"]] }),
+      body: () => (
+        <>
+          {SimpleForm({ fields: [["type", "Type", null, { prime: "Prime", ajustement: "Ajustement (+/−)" }], ["montant", "Montant (TND)", "number"], ["libelle", "Libellé"], ["date", "Date de saisie", "date"]] })}
+          {/* ✅ Mois de référence : la prime compte dans ce mois (statistiques), même saisie plus tard */}
+          <div className="row g-3 mt-0">
+            <Field label="Mois de référence" col="col-12 col-md-6" hint="Mois dont le bénéfice est réduit par cette prime (ex. prime de novembre saisie en décembre)">
+              <input type="month" className="form-control-modern" value={modal.data.moisReference || ""} onChange={(e) => setModal({ ...modal, data: { ...modal.data, moisReference: e.target.value } })} />
+            </Field>
+          </div>
+        </>
+      ),
       submit: () => run(() => createEcriture(modal.data)),
     },
     paiement: {
@@ -514,7 +547,7 @@ const Remuneration = () => {
       },
     ].filter(Boolean),
     ecritures: [
-      { label: "Date", render: (r) => dateFr(r.date) },
+      { label: "Date", render: (r) => <div><div>{dateFr(r.date)}</div>{r.periode && <div className="at-muted" style={{ fontSize: 12 }}>réf. {moisLisible(r.periode)}</div>}</div> },
       { label: "Réparateur", render: (r) => <b>{userName(r.reparateur)}</b> },
       { label: "Type", render: (r) => <span className={`badge-modern badge-modern-${r.type === "salaire" ? "primary" : r.type === "prime" ? "success" : "warning"}`}>{{ salaire: "Salaire", prime: "Prime", ajustement: "Ajustement" }[r.type]}</span> },
       { key: "libelle", label: "Libellé" },
@@ -522,6 +555,50 @@ const Remuneration = () => {
       { label: "Montant", right: true, render: (r) => <b style={{ color: r.montant < 0 ? "var(--danger)" : undefined }}>{tnd(r.montant)}</b> },
       can.annuler && { label: "", render: (r) => !r.annule && <div className="at-actions"><IconBtn title="Contre-écriture" tone="danger" onClick={async () => { const m = await askMotif(); if (m) run(() => annulerEcriture(r._id, m)); }}><FaBan /></IconBtn></div> },
     ].filter(Boolean),
+    historique: [
+      { label: "Collaborateur", render: (r) => <b>{r.collaborateur}</b> },
+      { label: "Mois de référence", render: (r) => moisLisible(r.moisReference) },
+      { label: "Calculé le", render: (r) => dateFr(r.dateCalcul) },
+      { label: "Objet", render: (r) => (
+        <div>
+          <div>{r.libelle}</div>
+          {r.corrige && <div className="at-muted" style={{ fontSize: 12 }}>Corrigée ({tnd(r.corrige.ancienMontant)} → {tnd(r.montant)}) : {r.corrige.motif}</div>}
+          {r.statut === "annulee" && r.motif && <div className="at-muted" style={{ fontSize: 12 }}>{r.motif}</div>}
+        </div>
+      ) },
+      { label: "Base de calcul", render: (r) => <div><div>{r.base || "—"}</div>{r.baseMontant != null && <div className="at-muted">{tnd(r.baseMontant)}</div>}</div> },
+      { label: "Taux / montant", render: (r) => <div><div>{r.calcul}</div><div className="at-muted">{r.valeur}</div></div> },
+      { label: "Montant", right: true, render: (r) => <b style={{ color: r.montant < 0 ? "var(--danger)" : undefined }}>{tnd(r.montant)}</b> },
+      { label: "Validée le", render: (r) => (r.dateValidation ? dateFr(r.dateValidation) : "—") },
+      { label: "Payée le", render: (r) => (r.datePaiement ? dateFr(r.datePaiement) : "—") },
+      { label: "Statut", render: (r) => { const [t, l] = STATUTS_HISTO[r.statut] || ["gray", r.statut]; return <span className={`badge-modern badge-modern-${t}`}>{l}</span>; } },
+      {
+        label: "", render: (r) => (
+          <div className="at-actions">
+            {can.valider && r.actions?.modifier && (
+              <IconBtn title="Modifier (erreur de saisie)" onClick={async () => {
+                const v = await demander({ title: "Corriger la commission", label: "Nouveau montant (TND)", type: "number", defaultValue: String(r.montant) });
+                if (v === null || v === undefined || v === "") return;
+                const m = await askMotif("Motif de la correction :");
+                if (m) run(() => modifierCommission(r.id, { montant: Number(v), motif: m }));
+              }}><FaEdit /></IconBtn>
+            )}
+            {can.valider && r.actions?.supprimer && (
+              <IconBtn title="Supprimer (calcul erroné, non validé)" tone="danger" onClick={async () => {
+                const m = await askMotif("Motif de la suppression :");
+                if (m) run(() => supprimerCommission(r.id, m));
+              }}><FaTrash /></IconBtn>
+            )}
+            {can.annuler && r.actions?.annuler && (
+              <IconBtn title={r.statut === "payee" ? "Annuler (déjà payée : montant à retenir)" : "Annuler (contre-écriture)"} tone="danger" onClick={async () => {
+                const m = await askMotif(r.statut === "payee" ? "Déjà payée : le montant sera à retenir sur le prochain paiement. Motif :" : "Motif de l'annulation :");
+                if (m) run(() => (r.actions.ecriture ? annulerEcriture(r.id, m) : annulerCommission(r.id, m)));
+              }}><FaBan /></IconBtn>
+            )}
+          </div>
+        ),
+      },
+    ],
     paiements: [
       { label: "Date", render: (r) => dateFr(r.date) },
       { label: "Réparateur", render: (r) => <b>{userName(r.reparateur)}</b> },
@@ -539,11 +616,17 @@ const Remuneration = () => {
   const actions = {
     commissions: can.valider && (
       <>
+        {/* ✅ Mois de référence choisi librement (ex. novembre, calculé le 5 décembre) */}
+        <label className="d-inline-flex align-items-center gap-2 mb-0" title="Les commissions sont imputées à ce mois dans les statistiques, quelle que soit la date du calcul">
+          <span className="at-muted" style={{ fontSize: 13 }}>Mois de référence</span>
+          <input type="month" className="form-control-modern" style={{ width: 170 }} value={moisRef}
+            onChange={(e) => { if (!e.target.value) return; setMoisRef(e.target.value); setRange(bornesMois(e.target.value)); }} />
+        </label>
         <button className="btn-modern btn-modern-outline" onClick={async () => {
-          const r = await run(() => calculerCommissions(params));
+          const r = await run(() => calculerCommissions({ mois: moisRef, reparateur: rep || undefined }));
           if (r?.data?.data?.alertes?.length) setMsg({ type: "warning", text: `${r.data.message} — Alertes : ${r.data.data.alertes.slice(0, 5).map((a) => a.message).join(" · ")}${r.data.data.alertes.length > 5 ? " …" : ""}` });
-        }}><FaCalculator /> Calculer la période</button>
-        <button className="btn-modern btn-modern-success" onClick={async () => (await confirmer({ message: "Valider toutes les commissions calculées de la période ?" })) && run(() => validerCommissions(params))}><FaCheck /> Valider la période</button>
+        }}><FaCalculator /> Calculer {moisLisible(moisRef)}</button>
+        <button className="btn-modern btn-modern-success" onClick={async () => (await confirmer({ message: `Valider toutes les commissions calculées de ${moisLisible(moisRef)} ?` })) && run(() => validerCommissions({ mois: moisRef, reparateur: rep || undefined }))}><FaCheck /> Valider {moisLisible(moisRef)}</button>
       </>
     ),
     regles: can.regles && <button className="btn-modern btn-modern-primary" onClick={() => setModal({ type: "regle", data: { cible: "", typeCalcul: "pourcentage", base: "prix_vente", taux: 0, montantFixe: 0, priorite: 0, validFrom: today, reparateur: rep } })}><FaPlus /> Nouvelle règle</button>,
@@ -551,14 +634,14 @@ const Remuneration = () => {
     ecritures: can.valider && (
       <>
         <button className="btn-modern btn-modern-success" onClick={() => !blockInGlobalView() && setPrimeBenefice(true)}><FaGift /> Prime sur bénéfice</button>
-        <button className="btn-modern btn-modern-primary" onClick={() => setModal({ type: "ecriture", data: { reparateur: rep, type: "prime", montant: "", libelle: "", date: today } })}><FaPlus /> Prime / ajustement</button>
+        <button className="btn-modern btn-modern-primary" onClick={() => setModal({ type: "ecriture", data: { reparateur: rep, type: "prime", montant: "", libelle: "", date: today, moisReference: moisCourant() } })}><FaPlus /> Prime / ajustement</button>
       </>
     ),
     paiements: can.payer && <button className="btn-modern btn-modern-primary" onClick={() => setModal({ type: "paiement", data: { reparateur: rep, type: "paiement", montant: "", modePaiement: "ESPECES", reference: "", date: today } })}><FaPlus /> Avance / paiement</button>,
   };
 
   const sumSoldes = (f) => data.reduce((s, r) => s + ((r?.periode && r?.cumul && f(r)) || 0), 0);
-  const showPeriode = !["regles", "contrats"].includes(tab);
+  const showPeriode = !["regles", "contrats", "historique"].includes(tab);
 
   return (
     <Page>
@@ -577,9 +660,33 @@ const Remuneration = () => {
         </PeriodeFilter>
       ) : (
         <div className="card-modern at-filters">
+          {tab === "historique" && (
+            <>
+              <div>
+                <label className="form-label">Année</label>
+                <select className="form-control-modern" value={histo.annee} onChange={(e) => setHisto({ ...histo, annee: e.target.value })}>
+                  {Array.from({ length: 6 }, (_, i) => String(new Date().getFullYear() - i)).map((a) => <option key={a} value={a}>{a}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="form-label">Mois de référence</label>
+                <select className="form-control-modern" value={histo.mois} onChange={(e) => setHisto({ ...histo, mois: e.target.value })}>
+                  <option value="">Toute l'année</option>
+                  {NOMS_MOIS.map((n, i) => <option key={n} value={String(i + 1).padStart(2, "0")}>{n}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="form-label">Statut</label>
+                <select className="form-control-modern" value={histo.statut} onChange={(e) => setHisto({ ...histo, statut: e.target.value })}>
+                  <option value="">Tous</option>
+                  {Object.entries(STATUTS_HISTO).map(([k, [, l]]) => <option key={k} value={k}>{l}</option>)}
+                </select>
+              </div>
+            </>
+          )}
           <div style={{ minWidth: 260 }}>
-            <label className="form-label">Réparateur</label>
-            <ReparateurSelect reparateurs={reparateurs} value={rep} allLabel="Tous les réparateurs" onChange={setRep} />
+            <label className="form-label">{tab === "historique" ? "Collaborateur" : "Réparateur"}</label>
+            <ReparateurSelect reparateurs={reparateurs} value={rep} allLabel={tab === "historique" ? "Tous les collaborateurs" : "Tous les réparateurs"} onChange={setRep} />
           </div>
         </div>
       )}
@@ -590,6 +697,14 @@ const Remuneration = () => {
           <div className="col-6 col-lg-3"><Kpi icon={<FaHourglassHalf />} tone="warning" label="Commissions à valider" value={tnd(sumSoldes((r) => r.periode.commissionsEnAttente))} /></div>
           <div className="col-6 col-lg-3"><Kpi icon={<FaWallet />} tone="success" label="Versé (avances + paiements)" value={tnd(sumSoldes((r) => r.periode.avances + r.periode.paiements))} /></div>
           <div className="col-6 col-lg-3"><Kpi icon={<FaMoneyBillWave />} tone="danger" label="Solde dû total" value={tnd(sumSoldes((r) => r.cumul.soldeDu))} /></div>
+        </div>
+      )}
+      {tab === "historique" && extra && (
+        <div className="row g-3 mb-3">
+          <div className="col-6 col-lg-3"><Kpi icon={<FaHourglassHalf />} tone="warning" label="Calculées (à valider)" value={tnd(extra.calculee)} /></div>
+          <div className="col-6 col-lg-3"><Kpi icon={<FaCheckCircle />} tone="primary" label="Validées (à payer)" value={tnd(extra.validee)} /></div>
+          <div className="col-6 col-lg-3"><Kpi icon={<FaWallet />} tone="success" label="Payées" value={tnd(extra.payee)} /></div>
+          <div className="col-6 col-lg-3"><Kpi icon={<FaBan />} tone="danger" label="Annulées" value={tnd(extra.annulee)} /></div>
         </div>
       )}
       {tab === "commissions" && extra && (

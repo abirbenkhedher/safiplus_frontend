@@ -52,6 +52,11 @@ export const terminerContrat = (id, validTo) => apiClient.post(`/remuneration/co
 export const getCommissions = (params) => apiClient.get("/remuneration/commissions", { params });
 export const calculerCommissions = (data) => apiClient.post("/remuneration/commissions/calculate", data, idem());
 export const validerCommissions = (data) => apiClient.post("/remuneration/commissions/valider", data, idem());
+// ✅ Historique des primes et commissions + corrections (complément cahier des charges §1.3 / §1.4)
+export const getHistoriqueRemuneration = (params) => apiClient.get("/remuneration/historique", { params });
+export const modifierCommission = (id, data) => apiClient.put(`/remuneration/commissions/${id}`, data);
+export const supprimerCommission = (id, motif) => apiClient.delete(`/remuneration/commissions/${id}`, { data: { motif } });
+export const annulerCommission = (id, motif) => apiClient.post(`/remuneration/commissions/${id}/annuler`, { motif }, idem());
 export const getEcritures = (params) => apiClient.get("/remuneration/ecritures", { params });
 export const createEcriture = (data) => apiClient.post("/remuneration/ecritures", data, idem());
 export const annulerEcriture = (id, motif) => apiClient.post(`/remuneration/ecritures/${id}/annuler`, { motif }, idem());

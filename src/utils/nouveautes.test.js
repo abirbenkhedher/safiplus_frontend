@@ -14,10 +14,13 @@ describe("nouveautés", () => {
       if (n.video) expect(TUTORIELS.some((t) => t.id === n.video)).toBe(true);
     }
   });
-  it("cache les nouveautés lues et celles d'un module absent", () => {
-    const liste = nouveautesAMontrer(["prime-benefice-cloture"], (m) => m !== "atelier");
-    expect(liste.some((n) => n.id === "prime-benefice-cloture")).toBe(false);
-    expect(liste.every((n) => !n.module)).toBe(true);
-    expect(nouveautesAMontrer([]).length).toBe(NOUVEAUTES.length);
+  it("cache les nouveautés lues (Compris) et celles d'un module absent", () => {
+    const liste = [
+      { id: "a", module: "atelier" }, { id: "b" }, { id: "c", module: "commerce" },
+    ];
+    expect(nouveautesAMontrer([], () => true, liste).map((n) => n.id)).toEqual(["a", "b", "c"]);
+    expect(nouveautesAMontrer(["b"], () => true, liste).map((n) => n.id)).toEqual(["a", "c"]);
+    expect(nouveautesAMontrer([], (m) => m !== "atelier", liste).map((n) => n.id)).toEqual(["b", "c"]);
+    expect(nouveautesAMontrer(["a", "b", "c"], () => true, liste)).toEqual([]);
   });
 });

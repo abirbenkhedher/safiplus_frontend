@@ -71,6 +71,9 @@ const champsDe = (a) => ({
 
 const VenteOccasionModal = ({ show, vente, appareil: appareilInitial = null, onClose, onSaved }) => {
   const edition = Boolean(vente?._id);
+  // ✅ Modification d'une vente SANS appareil du stock : on peut encore le lui rattacher
+  const peutRattacher = edition && !vente?.stock && vente?.statut !== "annule";
+  const choixStock = !edition || peutRattacher;
   const [appareil, setAppareil] = useState(appareilInitial);
   const [stockDispo, setStockDispo] = useState([]); // appareils d'occasion en stock (achetés dans Pièces & stock)
   const { user, activeBoutique, isAdmin } = useAuth();
@@ -97,7 +100,7 @@ const VenteOccasionModal = ({ show, vente, appareil: appareilInitial = null, onC
     refresh?.();
     getReferentielOccasion().then((r) => setRef(r.data.data)).catch((e) => setErr(errMsg(e)));
     setAppareil(appareilInitial);
-    if (!vente?._id) getAppareilsOccasion().then((r) => setStockDispo(r.data.data || [])).catch(() => setStockDispo([]));
+    if (!vente?._id || (!vente.stock && vente.statut !== "annule")) getAppareilsOccasion().then((r) => setStockDispo(r.data.data || [])).catch(() => setStockDispo([]));
     if (vente?._id) {
       setForm({
         ...VIDE,
@@ -144,7 +147,10 @@ const VenteOccasionModal = ({ show, vente, appareil: appareilInitial = null, onC
   };
   const retirerAppareil = () => {
     setAppareil(null);
-    setForm((f) => ({ ...f, categorie: "", objet: "", marque: "", modele: "", numeroSerie: "", etat: "" }));
+    // Modification : on revient aux informations d'origine de la vente
+    setForm((f) => (edition
+      ? { ...f, categorie: idOf(vente.categorie), objet: idOf(vente.objet), marque: idOf(vente.marque), modele: idOf(vente.modele), numeroSerie: vente.numeroSerie || "", etat: vente.etat || "" }
+      : { ...f, categorie: "", objet: "", marque: "", modele: "", numeroSerie: "", etat: "" }));
   };
 
   // Sauvegarde du brouillon (1 s après la dernière frappe), seulement pour une nouvelle vente commencée
@@ -223,7 +229,7 @@ const VenteOccasionModal = ({ show, vente, appareil: appareilInitial = null, onC
     };
     delete body.prixAchat;
     if (edition) { delete body.acompte; delete body.modePaiement; } else body.acompte = Number(form.acompte) || 0;
-    if (!edition && appareil?._id) body.stock = appareil._id;
+    if (choixStock && appareil?._id) body.stock = appareil._id;
     else if (!edition && admin && form.prixAchat !== "") body.prixAchat = Number(form.prixAchat);
     setBusy(true);
     try {
@@ -262,9 +268,12 @@ const VenteOccasionModal = ({ show, vente, appareil: appareilInitial = null, onC
                 <div className="vo-lbl">Client *</div>
                 <ClientSelector value={form.client} onChange={(id) => set("client", id)} />
 
-                {!edition && (
+                {edition && vente?.stock && (
+                  <div className="vo-hint">📦 Appareil sorti du stock (coût exact)</div>
+                )}
+                {choixStock && (
                   <>
-                    <div className="vo-lbl">Appareil en stock{detaille ? " *" : ""}</div>
+                    <div className="vo-lbl">Appareil en stock{detaille && !edition ? " *" : ""}</div>
                     {appareil ? (
                       <div className="vo-appareil-stock">
                         <div className="d-flex justify-content-between align-items-start gap-2">
@@ -292,7 +301,8 @@ const VenteOccasionModal = ({ show, vente, appareil: appareilInitial = null, onC
                           disabled={!stockDispo.length}
                         />
                         <div className="vo-hint">
-                          {detaille ? "Stock détaillé : l'appareil vendu doit venir du stock. " : "Facultatif : un appareil du stock sort à son coût exact. "}
+                          {edition ? "Cette vente n'a pas encore d'appareil du stock : choisissez-le ici, il sort du stock à son coût exact (qui remplace le prix d'achat saisi). "
+                            : detaille ? "Stock détaillé : l'appareil vendu doit venir du stock. " : "Facultatif : un appareil du stock sort à son coût exact. "}
                           Pas dans la liste ? <Link to="/stock?nouveau=occasion" onClick={onClose}>Acheter un appareil (Pièces & stock)</Link>
                         </div>
                       </>

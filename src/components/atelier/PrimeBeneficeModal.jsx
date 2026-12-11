@@ -211,6 +211,12 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], categories = [], 
               Dernière prime sur cette source : période jusqu'au {jj(apercu.derniere_fin)}.
             </div>
           )}
+          {/* ✅ Mois de référence = mois de la date « Au » (même si la prime est donnée plus tard) */}
+          {au && (
+            <div className="col-12 at-hint" style={{ fontStyle: "normal" }}>
+              La prime sera déduite du bénéfice de <b>{["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"][Number(au.slice(5, 7)) - 1]} {au.slice(0, 4)}</b> dans les statistiques ; seul son paiement sera daté du jour où vous payez.
+            </div>
+          )}
         </div>
 
         {/* Bénéfice réel */}
