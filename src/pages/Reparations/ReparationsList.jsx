@@ -292,9 +292,14 @@ const ReparationsList = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters, page, perPage, isRetardMode]);
 
+  // ✅ Après « Enregistrer » dans la fiche : recharger avec les filtres ACTUELS
+  //    (le rappel est enregistré une seule fois : il passe par une ref, sinon il
+  //    garderait les filtres du premier affichage et la liste reviendrait sans filtres)
+  const loadReparationsRef = useRef(loadReparations);
+  useEffect(() => { loadReparationsRef.current = loadReparations; });
   useEffect(() => {
     const unregister = registerOnSuccess(() => {
-      loadReparations();
+      loadReparationsRef.current();
     });
     return unregister;
     // eslint-disable-next-line react-hooks/exhaustive-deps
