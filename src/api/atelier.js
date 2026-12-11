@@ -59,6 +59,7 @@ export const supprimerCommission = (id, motif) => apiClient.delete(`/remuneratio
 export const annulerCommission = (id, motif) => apiClient.post(`/remuneration/commissions/${id}/annuler`, { motif }, idem());
 export const getEcritures = (params) => apiClient.get("/remuneration/ecritures", { params });
 export const createEcriture = (data) => apiClient.post("/remuneration/ecritures", data, idem());
+export const supprimerEcriture = (id, motif) => apiClient.delete(`/remuneration/ecritures/${id}`, { data: { motif } }); // ✅ supprimer une prime
 export const annulerEcriture = (id, motif) => apiClient.post(`/remuneration/ecritures/${id}/annuler`, { motif }, idem());
 // ✅ Primes sur bénéfice (famille, vente occasion ou total)
 export const getApercuPrimeBenefice = (params) => apiClient.get("/remuneration/primes-benefice/apercu", { params });

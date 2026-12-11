@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { FaPlus, FaCalculator, FaCheck, FaBan, FaEdit, FaMoneyBillWave, FaCheckCircle, FaHourglassHalf, FaWallet, FaCoins, FaStop, FaGift, FaTrash } from "react-icons/fa";
 import {
   getSoldes, getCommissions, calculerCommissions, validerCommissions,
-  getHistoriqueRemuneration, modifierCommission, supprimerCommission, annulerCommission, getRegles, createRegle, updateRegle, deleteRegle,
+  getHistoriqueRemuneration, modifierCommission, supprimerCommission, annulerCommission, supprimerEcriture, getRegles, createRegle, updateRegle, deleteRegle,
   getContrats, createContrat, terminerContrat, getEcritures, createEcriture, annulerEcriture,
   getPaiementsReparateurs, createPaiementReparateur, annulerPaiementReparateur,
 } from "../../api/atelier";
@@ -553,7 +553,19 @@ const Remuneration = () => {
       { key: "libelle", label: "Libellé" },
       { label: "Boutique (coût)", render: (r) => r.boutique?.nom || <span className="at-muted">—</span> },
       { label: "Montant", right: true, render: (r) => <b style={{ color: r.montant < 0 ? "var(--danger)" : undefined }}>{tnd(r.montant)}</b> },
-      can.annuler && { label: "", render: (r) => !r.annule && <div className="at-actions"><IconBtn title="Contre-écriture" tone="danger" onClick={async () => { const m = await askMotif(); if (m) run(() => annulerEcriture(r._id, m)); }}><FaBan /></IconBtn></div> },
+      can.annuler && { label: "", render: (r) => !r.annule && (
+        <div className="at-actions">
+          <IconBtn title="Contre-écriture" tone="danger" onClick={async () => { const m = await askMotif(); if (m) run(() => annulerEcriture(r._id, m)); }}><FaBan /></IconBtn>
+          {/* ✅ Supprimer vraiment une prime (et son annulation éventuelle) */}
+          {r.type === "prime" && (
+            <IconBtn title="Supprimer la prime" tone="danger" onClick={async () => {
+              if (!(await confirmer({ title: "Supprimer la prime", message: `Supprimer définitivement « ${r.libelle} » (${tnd(r.montant)}) ? Elle disparaît des primes, des soldes et des statistiques (son annulation aussi).`, variant: "danger", confirmText: "Supprimer" }))) return;
+              const m = await askMotif("Motif de la suppression :");
+              if (m) run(() => supprimerEcriture(r._id, m));
+            }}><FaTrash /></IconBtn>
+          )}
+        </div>
+      ) },
     ].filter(Boolean),
     historique: [
       { label: "Collaborateur", render: (r) => <b>{r.collaborateur}</b> },
@@ -583,10 +595,11 @@ const Remuneration = () => {
                 if (m) run(() => modifierCommission(r.id, { montant: Number(v), motif: m }));
               }}><FaEdit /></IconBtn>
             )}
-            {can.valider && r.actions?.supprimer && (
-              <IconBtn title="Supprimer (calcul erroné, non validé)" tone="danger" onClick={async () => {
+            {(r.actions?.ecriture ? can.annuler : can.valider) && r.actions?.supprimer && (
+              <IconBtn title={r.actions.ecriture ? "Supprimer la prime" : "Supprimer (calcul erroné, non validé)"} tone="danger" onClick={async () => {
+                if (r.actions.ecriture && !(await confirmer({ title: "Supprimer la prime", message: `Supprimer définitivement « ${r.libelle} » (${tnd(r.montant)}) ? Elle disparaît des primes, des soldes et des statistiques (son annulation aussi).`, variant: "danger", confirmText: "Supprimer" }))) return;
                 const m = await askMotif("Motif de la suppression :");
-                if (m) run(() => supprimerCommission(r.id, m));
+                if (m) run(() => (r.actions.ecriture ? supprimerEcriture(r.id, m) : supprimerCommission(r.id, m)));
               }}><FaTrash /></IconBtn>
             )}
             {can.annuler && r.actions?.annuler && (
