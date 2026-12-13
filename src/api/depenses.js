@@ -17,3 +17,10 @@ export const deleteDepense = (id) =>
 
 // ✅ Catégories de la vente occasion (vente GSM occasion, vente PC occasion…)
 export const getCategoriesOccasion = () => apiClient.get("/depenses/categories-occasion");
+
+// ✅ Réparation abandonnée : constater / annuler la perte des dépenses directes (responsable)
+const cle = () => ({ headers: { "Idempotency-Key": window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}` } });
+export const constaterPerteDossier = (reparationId, motif) =>
+  apiClient.post(`/depenses/reparation/${reparationId}/perte`, { motif }, cle());
+export const annulerPerteDossier = (reparationId, motif) =>
+  apiClient.post(`/depenses/reparation/${reparationId}/perte/annuler`, { motif }, cle());

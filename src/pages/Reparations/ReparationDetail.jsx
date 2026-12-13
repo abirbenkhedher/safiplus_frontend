@@ -30,6 +30,7 @@ import { getModeles } from "../../api/modeles";
 import ReparationQRCode from "../../components/reparations/ReparationQRCode";
 import ReparationModal from "../../components/reparations/ReparationModal";
 import RentabiliteCard from "../../components/reparations/RentabiliteCard";
+import DepensesDossierCard from "../../components/reparations/DepensesDossierCard";
 import FacturationCard from "../../components/commercial/FacturationCard";
 import EnvoyerSmsModal from "../../components/sms/EnvoyerSmsModal";
 import { useAuth } from "../../context/AuthContext";
@@ -1676,6 +1677,7 @@ const ReparationDetail = () => {
 
         {/* ✅ MODULE ATELIER : coûts, marge, commissions */}
         <RentabiliteCard reparation={reparation} users={users} onChanged={loadReparation} />
+        <DepensesDossierCard reparation={reparation} />
 
         {/* ✅ GESTION COMMERCIALE : devis / factures du dossier */}
         <FacturationCard reparation={reparation} onChanged={loadReparation} />

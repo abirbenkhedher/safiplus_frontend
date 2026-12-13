@@ -2,6 +2,7 @@ import { useStatistiques } from "../../../hooks/useStatistiques";
 import KpiGrid from "../../../components/statistiques/KpiGrid";
 import StatCard from "../../../components/common/StatCard";
 import ChartCard from "../../../components/statistiques/ChartCard";
+import ReparesNonLivres from "../../../components/statistiques/ReparesNonLivres";
 import {
   AreaChart,
   Area,
@@ -31,7 +32,7 @@ const BeneficeTab = () => {
 
   const kpis = [
     {
-      icon: <FaMoneyBillWave />, label: "CA HT",
+      icon: <FaMoneyBillWave />, label: "CA réalisé HT",
       value: `${fmt(data?.ca_total)} DT`,
       variation: data?.variations?.ca_total,
       subtitle: `TTC : ${fmt(data?.ca_ttc)} DT · TVA : ${fmt(data?.tva_collectee)} DT`,
@@ -54,7 +55,9 @@ const BeneficeTab = () => {
     {
       icon: <FaTools />, label: "Dép. Réparation",
       value: `${fmt(data?.depenses_reparation)} DT`,
-      subtitle: `${data?.nb_dep_reparation || 0} facture(s)`,
+      subtitle: data?.depenses_dossiers
+        ? `${data?.nb_dep_reparation || 0} facture(s) · dont ${fmt(data.depenses_dossiers)} DT liés à des dossiers (livrés ou perte)`
+        : `${data?.nb_dep_reparation || 0} facture(s)`,
       color: "#f59e0b", bg: "rgba(245,158,11,0.1)",
     },
     {
@@ -152,6 +155,10 @@ const BeneficeTab = () => {
 
   return (
     <div>
+      <p className="text-muted small mb-2">
+        <strong>CA réalisé</strong> : réparations passées en « Sortie réparée » pendant la période (date de livraison),
+        payées ou non. Une réparation terminée mais pas encore livrée n'y entre pas.
+      </p>
       <KpiGrid cols={3}>
         {kpis.map((k, i) => (
           <KpiCard key={i} {...k} loading={loading} />
@@ -163,7 +170,7 @@ const BeneficeTab = () => {
         <p>
           Réparations <strong>sorties réparées et entièrement payées</strong> pendant la période (date de clôture),
           quelle que soit leur date de réception. Bénéfice clôturé = revenu clôturé − pièces et commissions de ces
-          réparations − dépenses de la période.
+          réparations − dépenses imputables (charges de chaque famille × CA clôturé ÷ CA réalisé).
         </p>
       </div>
       <KpiGrid cols={3}>
@@ -171,6 +178,7 @@ const BeneficeTab = () => {
           <KpiCard key={i} {...k} loading={loading} />
         ))}
       </KpiGrid>
+      <ReparesNonLivres data={data?.reparees_non_livrees} loading={loading} />
       {avecOccasion && (
         <>
           <div className="bn-cloture-head">

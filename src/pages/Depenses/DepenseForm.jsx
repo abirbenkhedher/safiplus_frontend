@@ -3,6 +3,8 @@ import { FaTimes } from "react-icons/fa";
 import { createDepense, updateDepense, getCategoriesOccasion } from "../../api/depenses";
 import { useAuth } from "../../context/AuthContext";
 import { useFamilles } from "../../hooks/useFamilles";
+import { getReparations } from "../../api/reparations";
+import { ScanButton } from "../../components/common/ScanCode";
 
 const CATEGORIES_DIVERSE = ["Transport", "Nettoyage", "Fourniture", "Loyer", "Salaire", "Autre"];
 const MODES_PAIEMENT = [
@@ -13,7 +15,7 @@ const MODES_PAIEMENT = [
   { value: "CARTE", label: "Carte" },
 ];
 
-const DepenseForm = ({ depense, onClose, onSaved }) => {
+const DepenseForm = ({ depense, onClose, onSaved, reparationInitiale = null }) => {
   const isEdit = !!depense;
   // ✅ Vue globale = consultation : on n'y saisit que des dépenses ADMINISTRATIVES
   // (les dépenses d'une boutique se saisissent dans la boutique)
@@ -38,6 +40,13 @@ const DepenseForm = ({ depense, onClose, onSaved }) => {
     // ✅ Vente occasion : catégorie concernée (vente GSM occasion / vente PC occasion)
     categorieVente: depense?.occasion?.categorieVente?._id || depense?.occasion?.categorieVente || "",
   });
+  // ✅ Dépense directe : dossier de réparation concerné (null = dépense générale)
+  const [dossier, setDossier] = useState(
+    depense?.reparation
+      ? { ...depense.reparation, categorie: depense.categorie ? { ...depense.categorie, famille: depense.famille } : null }
+      : reparationInitiale || null
+  );
+  const [nature, setNature] = useState(depense?.reparation || reparationInitiale ? "directe" : "generale");
   const [catsOccasion, setCatsOccasion] = useState([]);
   useEffect(() => {
     getCategoriesOccasion().then((r) => setCatsOccasion(r.data.data || [])).catch(() => {});
@@ -64,6 +73,10 @@ const DepenseForm = ({ depense, onClose, onSaved }) => {
       setError("Choisissez la catégorie : vente GSM occasion ou vente PC occasion");
       return;
     }
+    if (form.type === "REPARATION" && nature === "directe" && !dossier) {
+      setError("Choisissez le dossier de réparation concerné (n° de dossier)");
+      return;
+    }
     if (form.type === "DIVERSE" && !form.categorieDiverse) {
       setError("Veuillez choisir une catégorie diverse");
       return;
@@ -73,6 +86,10 @@ const DepenseForm = ({ depense, onClose, onSaved }) => {
       setSaving(true);
       const payload = { ...form, montant: Number(form.montant) };
       if (form.type !== "OCCASION") delete payload.categorieVente;
+      // ✅ Directe : rattachée au dossier ("" = retirer le rattachement)
+      if (form.type === "REPARATION") payload.reparation = nature === "directe" && dossier ? dossier._id : "";
+      else if (isEdit && depense?.reparation) payload.reparation = "";
+      if (!isEdit && !payload.reparation) delete payload.reparation;
       if (!isEdit && isAllBoutiques) payload.administrative = true;
       if (isEdit) {
         await updateDepense(depense._id, payload);
@@ -185,7 +202,31 @@ const DepenseForm = ({ depense, onClose, onSaved }) => {
             </>
           )}
 
-          {form.type !== "OCCASION" && (
+          {form.type === "REPARATION" && !isAllBoutiques && (
+            <Field label="Nature de la dépense">
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button type="button" onClick={() => setNature("directe")}
+                  className={`btn-modern btn-sm ${nature === "directe" ? "btn-modern-primary" : "btn-modern-outline"}`}>
+                  🔗 Directe — un dossier
+                </button>
+                <button type="button" onClick={() => setNature("generale")}
+                  className={`btn-modern btn-sm ${nature === "generale" ? "btn-modern-primary" : "btn-modern-outline"}`}>
+                  📦 Générale
+                </button>
+              </div>
+              <div style={{ fontSize: 11.5, color: "var(--gray-500)", marginTop: 4 }}>
+                {nature === "directe"
+                  ? "Liée à une réparation précise (main-d'œuvre externe, pièce achetée pour ce dossier…). Elle sort de la caisse à sa date ; elle compte dans le bénéfice avec le dossier."
+                  : "Pas liée à un dossier précis : comptée dans le mois de sa date (de sa famille ou répartie sur toutes)."}
+              </div>
+            </Field>
+          )}
+
+          {form.type === "REPARATION" && nature === "directe" && !isAllBoutiques && (
+            <ChoixDossier dossier={dossier} onChange={setDossier} familles={familles} verrouille={!!reparationInitiale && !isEdit} />
+          )}
+
+          {form.type !== "OCCASION" && !(form.type === "REPARATION" && nature === "directe" && !isAllBoutiques) && (
           <Field label="Famille (statistiques Bénéfice)">
             <select
               value={form.famille}
@@ -322,6 +363,76 @@ const DepenseForm = ({ depense, onClose, onSaved }) => {
         </form>
       </div>
     </div>
+  );
+};
+
+/**
+ * ✅ Choix du dossier d'une dépense directe : écrire ou scanner le n° de dossier
+ * (douchette, caméra), puis choisir dans la liste. Famille et catégorie suivent le dossier.
+ */
+const ChoixDossier = ({ dossier, onChange, familles, verrouille }) => {
+  const [q, setQ] = useState("");
+  const [res, setRes] = useState(null);
+  const [load, setLoad] = useState(false);
+  const chercher = async (texte = q) => {
+    const t = String(texte || "").trim();
+    if (!t) return;
+    setLoad(true);
+    try {
+      const r = await getReparations({ search: t, limit: 8 });
+      const liste = r.data || [];
+      const exact = liste.find((x) => String(x.numero).toUpperCase() === t.toUpperCase());
+      if (exact || liste.length === 1) { onChange(exact || liste[0]); setRes(null); setQ(""); }
+      else setRes(liste);
+    } catch { setRes([]); } finally { setLoad(false); }
+  };
+  const famNom = (id) => familles.find((f) => String(f._id) === String(id?._id || id))?.nom;
+  const cat = dossier?.categorie;
+  return (
+    <Field label="Dossier de réparation *">
+      {dossier ? (
+        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", borderRadius: 8, background: "var(--primary-light)", fontSize: 13 }}>
+          <div style={{ flex: 1 }}>
+            <strong>{dossier.numero}</strong>
+            {dossier.client?.nom ? ` · ${dossier.client.nom}` : ""}
+            {cat?.nom && (
+              <div style={{ fontSize: 11.5, color: "var(--gray-600)" }}>
+                {[famNom(cat.famille), cat.nom].filter(Boolean).join(" › ")}
+              </div>
+            )}
+          </div>
+          {!verrouille && (
+            <button type="button" className="btn-modern btn-sm btn-modern-outline" onClick={() => onChange(null)}>Changer</button>
+          )}
+        </div>
+      ) : (
+        <>
+          <div style={{ display: "flex", gap: 6 }}>
+            <input type="text" value={q} onChange={(e) => setQ(e.target.value)} style={inputStyle}
+              placeholder="Écrire ou scanner le n° de dossier (ex. R20260012)"
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); chercher(); } }} />
+            <ScanButton onScan={(c) => { setQ(c); chercher(c); }} />
+            <button type="button" className="btn-modern btn-sm btn-modern-primary" onClick={() => chercher()} disabled={load}>
+              {load ? "…" : "Chercher"}
+            </button>
+          </div>
+          {res && (
+            <div style={{ marginTop: 6, border: "1px solid var(--gray-200)", borderRadius: 8, maxHeight: 200, overflowY: "auto" }}>
+              {res.length === 0 && <div style={{ padding: 8, fontSize: 12.5, color: "var(--gray-500)" }}>Aucun dossier trouvé dans cette boutique.</div>}
+              {res.map((r) => (
+                <button key={r._id} type="button" onClick={() => { onChange(r); setRes(null); setQ(""); }}
+                  style={{ display: "block", width: "100%", textAlign: "left", padding: "7px 10px", border: "none", borderBottom: "1px solid var(--gray-100)", background: "none", cursor: "pointer", fontSize: 12.5 }}>
+                  <strong>{r.numero}</strong> · {r.client?.nom || "—"} · {r.categorie?.nom || ""} · <span style={{ color: "var(--gray-500)" }}>{r.status?.label || ""}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      <div style={{ fontSize: 11.5, color: "var(--gray-500)", marginTop: 4 }}>
+        La famille et la catégorie sont reprises du dossier. Plusieurs dépenses peuvent viser le même dossier.
+      </div>
+    </Field>
   );
 };
 

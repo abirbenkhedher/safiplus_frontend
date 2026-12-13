@@ -42,6 +42,7 @@ const RentabiliteCard = ({ reparation, users = [], onChanged }) => {
   const STATS = data ? [
     ["CA TTC", data.caTTC, null],
     ["Coût des pièces TTC", data.coutPieces, "var(--danger)"],
+    ...(data.autresCouts ? [["Dépenses directes du dossier", data.autresCouts, "var(--danger)"]] : []),
     ["Marge avant commission", data.margeAvantCommission, null],
     ["Commissions (sur TTC)", data.commissions, "var(--warning)"],
     ["Résultat", data.resultatApresCommission, data.resultatApresCommission < 0 ? "var(--danger)" : "var(--success)"],

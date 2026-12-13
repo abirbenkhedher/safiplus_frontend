@@ -115,7 +115,7 @@ const AnnulerModal = ({ vente, onClose, onDone }) => {
     setBusy(true);
     try {
       const r = await annulerVenteOccasion(vente._id, { motif, rembourse: Number(rembourse) || 0, mode });
-      onDone(r.data.data, `Vente ${vente.numero} annulée`);
+      onDone(r.data.data, `Vente ${vente.numero} annulée`, r.data.alertePrimes?.length ? r.data.message : "");
     } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
   };
   return (
@@ -315,6 +315,7 @@ const VentesOccasion = () => {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
+  const [avert, setAvert] = useState(""); // ✅ prime sur bénéfice à régulariser après une annulation
   const [edit, setEdit] = useState(null); // {} = nouvelle, vente = modification
   const [encaisser, setEncaisser] = useState(null);
   const [annuler, setAnnuler] = useState(null);
@@ -555,6 +556,7 @@ const VentesOccasion = () => {
 
       <Alert msg={err} onClose={() => setErr("")} />
       <Alert msg={msg} type="success" onClose={() => setMsg("")} />
+      <Alert msg={avert} type="warning" onClose={() => setAvert("")} />
 
 
       {/* ==================== STATS ==================== */}
@@ -680,7 +682,7 @@ const VentesOccasion = () => {
           }} />
       )}
       {encaisser && <EncaisserModal vente={encaisser} onClose={() => setEncaisser(null)} onDone={(v, t) => { setEncaisser(null); remplacer(v, t); }} />}
-      {annuler && <AnnulerModal vente={annuler} onClose={() => setAnnuler(null)} onDone={(v, t) => { setAnnuler(null); remplacer(v, v.cout?.source === "STOCK" ? `${t} — l'appareil revient en stock` : t); }} />}
+      {annuler && <AnnulerModal vente={annuler} onClose={() => setAnnuler(null)} onDone={(v, t, a) => { setAnnuler(null); remplacer(v, v.cout?.source === "STOCK" ? `${t} — l'appareil revient en stock` : t); setAvert(a || ""); }} />}
       {fiche && (
         <FicheModal vente={fiche} admin={admin} onClose={() => setFiche(null)}
           onUpdate={(v, texte) => { setFiche(v); remplacer(v, texte); }} />

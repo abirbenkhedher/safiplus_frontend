@@ -41,6 +41,7 @@ const DepensesList = () => {
     dateFin: "",
     search: "",
     categorieVente: "",
+    nature: "",
   });
   // ✅ Vente occasion : catégories (vente GSM occasion / vente PC occasion)
   const [catsOccasion, setCatsOccasion] = useState([]);
@@ -116,7 +117,7 @@ const DepensesList = () => {
   const hasActiveFilters = Object.values(filters).some((v) => v && v !== "");
 
   const resetFilters = () =>
-    setFilters({ type: "", dateDebut: "", dateFin: "", search: "", portee: "", categorieVente: "" });
+    setFilters({ type: "", dateDebut: "", dateFin: "", search: "", portee: "", categorieVente: "", nature: "" });
 
   // ============================================================
   // ✅ Colonnes DataTable
@@ -198,6 +199,13 @@ const DepensesList = () => {
               <span className={`badge-modern ${row.famille?.nom ? "badge-modern-primary" : "badge-modern-gray"}`} style={{ fontSize: "10.5px" }}>
                 {row.famille?.nom || "Générale"}
               </span>
+              {/* ✅ Dépense directe : dossier concerné */}
+              {row.reparation?.numero && (
+                <span className="badge-modern badge-modern-warning" style={{ fontSize: "10.5px", marginLeft: 4 }}
+                  title={row.categorie?.nom ? `Directe — ${row.categorie.nom}` : "Dépense directe"}>
+                  🔗 {row.reparation.numero}
+                </span>
+              )}
             </div>
             )}
             {row.type === "DIVERSE" && row.categorieDiverse && (
@@ -389,6 +397,20 @@ const DepensesList = () => {
             >
               <option value="">Toutes les catégories occasion</option>
               {catsOccasion.map((c) => <option key={c._id} value={c._id}>{c.nom}</option>)}
+            </select>
+          )}
+
+          {/* ✅ Dépenses directes (liées à un dossier) / générales */}
+          {(!filters.type || filters.type === "REPARATION") && (
+            <select
+              className="form-control-modern"
+              style={{ height: "42px" }}
+              value={filters.nature || ""}
+              onChange={(e) => setFilters({ ...filters, nature: e.target.value })}
+            >
+              <option value="">Directes et générales</option>
+              <option value="directe">🔗 Directes (un dossier)</option>
+              <option value="generale">📦 Générales</option>
             </select>
           )}
 

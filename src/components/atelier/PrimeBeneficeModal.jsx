@@ -191,7 +191,7 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], categories = [], 
               ))}
             </div>
             <div className="at-hint" style={{ fontStyle: "normal" }}>
-              {base === "net" ? "Réparations reçues dans la période (clôturées ou non) ; occasion : appareils remis au client (payés ou non)."
+              {base === "net" ? "Réparations sorties réparées dans la période (payées ou non) ; occasion : appareils remis au client (payés ou non)."
                 : "Réparations clôturées dans la période (réalisées, livrées, entièrement payées) ; occasion : appareils vendus ET soldés (reste 0)."}
             </div>
           </div>
@@ -230,7 +230,7 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], categories = [], 
                 <strong style={{ color: sansBenefice ? "var(--danger)" : "var(--success)", fontSize: 18 }}>{tnd(benefice)}</strong>
                 {chargement && <span className="at-muted ms-2" style={{ fontSize: 12 }}>mise à jour…</span>}
               </div>
-              {ligne(cible === "occasion" ? "Appareils vendus" : `${base === "net" ? "Réparations reçues" : "Réparations clôturées"}${["total", "selection"].includes(cible) ? " + appareils vendus" : ""}`, apercu.nb)}
+              {ligne(cible === "occasion" ? "Appareils vendus" : `${base === "net" ? "Réparations réalisées" : "Réparations clôturées"}${["total", "selection"].includes(cible) ? " + appareils vendus" : ""}`, apercu.nb)}
               {ligne("Chiffre d'affaires", tnd(apercu.ca))}
               {ligne("Marge directe", tnd(apercu.marge_directe))}
               {ligne("Dépenses", `− ${tnd(apercu.depenses)}`)}

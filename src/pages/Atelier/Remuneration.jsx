@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback } from "react";
-import { FaPlus, FaCalculator, FaCheck, FaBan, FaEdit, FaMoneyBillWave, FaCheckCircle, FaHourglassHalf, FaWallet, FaCoins, FaStop, FaGift, FaTrash } from "react-icons/fa";
+import { FaPlus, FaCalculator, FaCheck, FaBan, FaEdit, FaMoneyBillWave, FaCheckCircle, FaHourglassHalf, FaWallet, FaCoins, FaStop, FaGift, FaTrash, FaCalendarAlt } from "react-icons/fa";
 import {
   getSoldes, getCommissions, calculerCommissions, validerCommissions,
-  getHistoriqueRemuneration, modifierCommission, supprimerCommission, annulerCommission, supprimerEcriture, getRegles, createRegle, updateRegle, deleteRegle,
+  getHistoriqueRemuneration, modifierCommission, changerMoisCommission, supprimerCommission, annulerCommission, supprimerEcriture, getRegles, createRegle, updateRegle, deleteRegle,
   getContrats, createContrat, terminerContrat, getEcritures, createEcriture, annulerEcriture,
   getPaiementsReparateurs, createPaiementReparateur, annulerPaiementReparateur,
 } from "../../api/atelier";
@@ -38,7 +38,7 @@ const bornesMois = (m) => {
   return { from: `${m}-01`, to: fin };
 };
 const CALC = { pourcentage: "Pourcentage", fixe_unite: "Montant fixe / unité", forfait_intervention: "Forfait par intervention", palier: "Barème (paliers)" };
-// ✅ Deux bases « bénéfice » : net (réparations reçues dans le mois) et net clôturé
+// ✅ Deux bases « bénéfice » : net (réparations réalisées = sorties réparées dans le mois) et net clôturé
 //    (réparations clôturées dans le mois : réalisées, livrées, entièrement payées).
 //    « benefice_net » garde son nom historique : il a toujours été calculé sur le clôturé.
 const BASES = {
@@ -342,15 +342,15 @@ const Remuneration = () => {
             {(f.repartitionBenefice || "propre") === "propre" ? (
               <>
                 <b>{f.base === "benefice_net" ? "Bénéfice net clôturé du mois (TTC)" : "Bénéfice net du mois (TTC)"}</b> = Σ (prix du dossier − coût d'achat des pièces) des réparations
-                {f.base === "benefice_net" ? " clôturées dans le mois (réalisées, livrées, payées)" : " reçues dans le mois (clôturées ou non)"} du réparateur
+                {f.base === "benefice_net" ? " clôturées dans le mois (réalisées, livrées, payées)" : " sorties réparées dans le mois (payées ou non)"} du réparateur
                 {f.cible === "liste" ? " dans les familles / catégories choisies" : ""}
-                {" "}− sa part des dépenses imputées à la famille (au prorata de sa marge ; hors factures d'achat de stock).
+                {" "}− sa part des dépenses imputées à la famille (au prorata de sa marge ; hors factures d'achat de stock{f.base === "benefice_net" ? " ; net clôturé : dépenses × CA clôturé ÷ CA réalisé du mois" : ""}).
                 Commission = taux × bénéfice (0 si négatif).
               </>
             ) : (
               <>
                 <b>{f.base === "benefice_net" ? "Bénéfice net clôturé du mois (TTC)" : "Bénéfice net du mois (TTC)"}</b> = Σ (prix du dossier − coût d'achat des pièces) de <b>toutes</b> les réparations
-                {f.base === "benefice_net" ? " clôturées (réalisées, livrées, reste 0)" : " reçues dans le mois"}{f.cible === "liste" ? " des familles / catégories choisies" : ""}, tous réparateurs confondus,
+                {f.base === "benefice_net" ? " clôturées (réalisées, livrées, reste 0)" : " sorties réparées dans le mois"}{f.cible === "liste" ? " des familles / catégories choisies" : ""}, tous réparateurs confondus,
                 − les dépenses imputées à la famille. Participants : les réparateurs ayant au moins une de ces réparations ce mois (hors salaire fixe).
                 <br />Exemple avec 10 000 DT de bénéfice, taux 25 %, 3 réparateurs :{" "}
                 {f.repartitionBenefice === "chacun" ? "2 500 DT pour chacun." : "2 500 DT au total, partagés entre les 3."}
@@ -578,6 +578,7 @@ const Remuneration = () => {
           {r.statut === "annulee" && r.motif && <div className="at-muted" style={{ fontSize: 12 }}>{r.motif}</div>}
         </div>
       ) },
+      { label: "Familles / catégories", render: (r) => <span style={{ whiteSpace: "normal", display: "inline-block", maxWidth: 220 }}>{r.cibles || (r.nature === "commission" || r.base ? "Toutes" : "—")}</span> },
       { label: "Base de calcul", render: (r) => <div><div>{r.base || "—"}</div>{r.baseMontant != null && <div className="at-muted">{tnd(r.baseMontant)}</div>}</div> },
       { label: "Taux / montant", render: (r) => <div><div>{r.calcul}</div><div className="at-muted">{r.valeur}</div></div> },
       { label: "Montant", right: true, render: (r) => <b style={{ color: r.montant < 0 ? "var(--danger)" : undefined }}>{tnd(r.montant)}</b> },
@@ -594,6 +595,14 @@ const Remuneration = () => {
                 const m = await askMotif("Motif de la correction :");
                 if (m) run(() => modifierCommission(r.id, { montant: Number(v), motif: m }));
               }}><FaEdit /></IconBtn>
+            )}
+            {can.valider && r.actions?.changerMois && (
+              <IconBtn title="Changer le mois (calcul fait sur le mauvais mois)" onClick={async () => {
+                const v = await demander({ title: "Changer le mois de référence", label: `Mois correct (actuellement ${moisLisible(r.moisReference)})`, type: "month", defaultValue: r.moisReference, confirmText: "Calculer ce mois" });
+                if (!v || v === r.moisReference) return;
+                const m = await askMotif(`Le calcul de ${moisLisible(r.moisReference)} sera retiré et ${moisLisible(v)} calculé. Motif :`);
+                if (m) run(() => changerMoisCommission(r.id, { mois: v, motif: m }));
+              }}><FaCalendarAlt /></IconBtn>
             )}
             {(r.actions?.ecriture ? can.annuler : can.valider) && r.actions?.supprimer && (
               <IconBtn title={r.actions.ecriture ? "Supprimer la prime" : "Supprimer (calcul erroné, non validé)"} tone="danger" onClick={async () => {

@@ -4,6 +4,9 @@ import { useStatistiquesContext } from "../../../context/StatistiquesContext";
 import KpiGrid from "../../../components/statistiques/KpiGrid";
 import StatCard from "../../../components/common/StatCard";
 import ChartCard from "../../../components/statistiques/ChartCard";
+import ReparesNonLivres from "../../../components/statistiques/ReparesNonLivres";
+import RepartitionDepensesModal from "../../../components/statistiques/RepartitionDepensesModal";
+import { useAuth } from "../../../context/AuthContext";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine,
 } from "recharts";
@@ -25,7 +28,7 @@ const tone = (n) => ((n || 0) >= 0 ? "#10b981" : "#ef4444");
 
 const COLONNES = [
   { key: "nb_reparations", label: "Nb", money: false },
-  { key: "ca", label: "CA HT" },
+  { key: "ca", label: "CA réalisé HT" },
   { key: "cout_pieces", label: "Coût pièces" },
   { key: "marge_directe", label: "Marge directe", signed: true },
   { key: "charges_hors_commissions", label: "Charges hors comm." },
@@ -85,7 +88,9 @@ const exportCSV = (data, period) => {
 };
 
 const BeneficeFamillesTab = () => {
-  const { data, loading, error } = useStatistiques("beneficeFamilles");
+  const { data, loading, error, refetch } = useStatistiques("beneficeFamilles");
+  const { isAdmin } = useAuth();
+  const [reglage, setReglage] = useState(false);
   const { period } = useStatistiquesContext();
   const [ouvertes, setOuvertes] = useState({});
   const t = data?.totaux;
@@ -99,7 +104,7 @@ const BeneficeFamillesTab = () => {
   const toggle = (nom) => setOuvertes((o) => ({ ...o, [nom]: !o[nom] }));
 
   const kpis = [
-    { icon: <FaMoneyBillWave />, label: "CA HT", value: fin?.ca, sub: `${fin?.nb_reparations || 0} réparation(s) / vente(s)`, color: "#4361ee" },
+    { icon: <FaMoneyBillWave />, label: "CA réalisé HT", value: fin?.ca, sub: `${fin?.nb_reparations || 0} réparation(s) / vente(s)`, color: "#4361ee" },
     { icon: <FaCogs />, label: "Coût pièces", value: fin?.cout_pieces, sub: "pièces consommées, appareils vendus", color: "#f59e0b" },
     { icon: <FaChartLine />, label: "Marge directe", value: fin?.marge_directe, sub: `${fin?.taux_marge_directe || 0} % du CA`, color: tone(fin?.marge_directe) },
     { icon: <FaReceipt />, label: "Charges hors commissions", value: fin?.charges_hors_commissions, sub: `famille : ${fmt(fin?.depenses_directes)} · générales : ${fmt(fin?.depenses_generales)}`, color: "#ef4444" },
@@ -136,12 +141,17 @@ const BeneficeFamillesTab = () => {
       <div className="bf-note">
         <FaInfoCircle style={{ flexShrink: 0, marginTop: 2 }} />
         <div>
+          <strong>CA réalisé</strong> = réparations passées en « Sortie réparée » pendant la période (date de livraison),
+          payées ou non (crédit et paiement partiel inclus) ; une réparation terminée mais pas encore livrée n'y entre pas.{" "}
           <strong>Marge directe</strong> = CA − coût des pièces consommées.{" "}
           <strong>Charges hors commissions</strong> = dépenses de la famille + part des dépenses générales
-          ({fmt(data?.depenses_a_repartir?.total)} DT, réparties {data?.cle_repartition === "nb_reparations" ? "au nombre de réparations" : "au prorata du CA"}).{" "}
+          ({fmt(data?.depenses_a_repartir?.total)} DT, réparties {({ nb_reparations: "au nombre de réparations", egal: "à parts égales entre les familles actives", fixe: "selon les pourcentages fixés" })[data?.cle_repartition] || "au prorata du CA"}
+          {isAdmin() && (<>{" — "}<button type="button" className="bf-lien" onClick={() => setReglage(true)}>modifier la répartition</button></>)}).{" "}
+          <strong>Dépenses d'un dossier</strong> : comptées avec le dossier (livraison → net, paiement complet → net clôturé) ; perte constatée → au mois du constat.{" "}
           <strong>Bénéfice net</strong> = marge directe − charges.{" "}
           <strong>Net clôturé</strong> : même calcul sur les réparations <em>clôturées</em> pendant la période
-          (réalisées, livrées et entièrement payées : reste 0), quelle que soit leur date de réception.{" "}
+          (réalisées, livrées et entièrement payées : reste 0), quelle que soit leur date de réception, avec les seules <strong>dépenses imputables</strong> :
+          charges de la famille × CA clôturé ÷ CA réalisé (ex. 2 000 DT de charges, 8 000 clôturés sur 10 000 réalisés → 1 600 DT).{" "}
           <strong>Primes et commissions</strong> = commissions des réparations (pièces, interventions) + commissions sur bénéfice
           + primes sur bénéfice ; <strong>Bénéfice final</strong> = net − primes et commissions ;{" "}
           <strong>Final clôturé</strong> = net clôturé − commissions imputables aux réparations clôturées.
@@ -266,7 +276,11 @@ const BeneficeFamillesTab = () => {
         )}
       </div>
 
+      <ReparesNonLivres data={data?.reparees_non_livrees} loading={loading} />
+      {reglage && <RepartitionDepensesModal onClose={() => setReglage(false)} onSaved={() => { setReglage(false); refetch?.(); }} />}
+
       <style>{`
+        .bf-lien { background: none; border: none; padding: 0; color: var(--primary); text-decoration: underline; cursor: pointer; font: inherit; }
         .bf-note {
           display: flex; gap: 10px; font-size: 12.5px; line-height: 1.5; color: var(--gray-600);
           background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 12px;
