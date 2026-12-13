@@ -12,6 +12,25 @@
 export const NOUVEAUTES = [
   // (les anciennes nouveautés ont été retirées le 2026-12-11 ; l'assistant les connaît toujours)
   {
+    id: "analyses-des-ventes",
+    date: "2026-12-13",
+    module: "commerce",
+    titre: "Analyses des ventes : palmarès, santé des articles, comparaison de périodes",
+    aQuoiCa: "Nouvel onglet Statistiques → « Analyses ». Palmarès par article, rayon, famille, client, vendeur ou boutique, trié par quantité, chiffre d'affaires ou marge ; un clic sur un rayon ouvre ses familles puis ses articles. « Santé des articles » repère les articles qui dorment en stock, qui tournent peu, vendus à perte ou à recommander. « Comparer deux périodes » montre les écarts et le % d'évolution. Graphiques, export Excel et impression / PDF.",
+    exemple: "Les articles les moins vendus des 3 derniers mois, sauf les rayons Silicone et Glass : Palmarès → Articles → « Les moins vendus » → Sauf : Silicone, Glass.",
+    ou: "Statistiques → onglet « Analyses ».",
+    lien: { nom: "Analyses", path: "/statistiques?onglet=analyses" },
+  },
+  {
+    id: "rayons-familles-articles",
+    date: "2026-12-13",
+    titre: "Rayons : regroupez plusieurs familles d'articles d'un coup",
+    aQuoiCa: "Le classement des articles s'appelle maintenant « Rayons & familles d'articles » (Rayon › Famille › Catégorie › Sous-catégorie). Créez un rayon, cochez plusieurs familles et cliquez « Rattacher la sélection » : aucune fiche article à modifier, rien n'est perdu, et les statistiques comptent aussi les anciennes ventes. Un rayon peut être archivé sans perdre ses ventes.",
+    exemple: "Créer le rayon SILICONE, cocher Silicone Samsung, Silicone iPhone, Silicone Huawei → « Rattacher la sélection » → les ventes de tout le silicone en une seule ligne.",
+    ou: "Catalogue → onglet « Rayons & familles d'articles ».",
+    lien: { nom: "Rayons", path: "/catalogue?onglet=articles" },
+  },
+  {
     id: "resultat-par-activite",
     date: "2026-12-13",
     module: "commerce",

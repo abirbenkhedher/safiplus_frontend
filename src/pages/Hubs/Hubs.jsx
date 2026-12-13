@@ -17,6 +17,7 @@ const Statistiques = lazy(() => import("../Statistiques/Statistiques"));
 const RapportCommercial = lazy(() => import("../Commercial/RapportCommercial"));
 const VueGlobale = lazy(() => import("../Commercial/VueGlobale"));
 const ResultatFinancier = lazy(() => import("../Commercial/ResultatFinancier"));
+const Analyses = lazy(() => import("../Commercial/Analyses"));
 const Caisse = lazy(() => import("../Commercial/Caisse"));
 const Clotures = lazy(() => import("../Atelier/Clotures"));
 const FacturationTickets = lazy(() => import("../Commercial/FacturationTickets"));
@@ -61,7 +62,9 @@ export const StatistiquesHub = () => {
       { key: "ventes", label: "Ventes", visible: hasModule("commercial") && hasAnyPermission(["rapport_commercial", "rapports"]), element: <RapportCommercial /> },
       // ✅ Bénéfice par activité : Atelier / Commerce / Global (charges communes, primes)
       { key: "resultat", label: "Résultat", visible: hasPermission("statistiques"), element: <ResultatFinancier /> },
-      { key: "catalogue", label: "Par catalogue", visible: hasAnyPermission(["rapport_commercial", "rapports", "statistiques", "stock"]), element: <StatsCatalogue /> },
+      // ✅ Palmarès, santé des articles, comparaison de périodes (cahier déc. 2026, Parties IV-V)
+      { key: "analyses", label: "Analyses", visible: hasAnyPermission(["rapport_commercial", "rapports", "statistiques", "stock"]), element: <Analyses /> },
+      { key: "catalogue", label: "Par rayon / famille", visible: hasAnyPermission(["rapport_commercial", "rapports", "statistiques", "stock"]), element: <StatsCatalogue /> },
       { key: "global", label: "Vue globale", visible: hasModule("commercial") && isAllBoutiques && hasAnyPermission(["statistiques", "rapports", "rapport_commercial"]), element: <VueGlobale /> },
     ]} />
   );
@@ -78,7 +81,7 @@ export const CatalogueHub = () => {
       { key: "marques", label: "4. Marques", visible: hasPermission("marques"), element: <MarquesCRUD /> },
       { key: "modeles", label: "5. Modèles", visible: hasPermission("modeles"), element: <ModelesCRUD /> },
       { key: "types", label: "Types d'article", visible: hasPermission("stock"), element: <TypesArticle /> },
-      { key: "articles", label: "Catalogue d'articles", visible: hasPermission("stock"), element: <CatalogueArticles /> },
+      { key: "articles", label: "Rayons & familles d'articles", visible: hasPermission("stock"), element: <CatalogueArticles /> },
     ]} />
   );
 };

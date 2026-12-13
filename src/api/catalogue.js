@@ -21,3 +21,6 @@ export const telechargerStatsCatalogue = async (params) => {
   a.click();
   URL.revokeObjectURL(a.href);
 };
+
+// ✅ Rattacher plusieurs niveaux (familles…) sous un rayon (parent null = premier niveau)
+export const rattacherNoeuds = (ids, parent) => apiClient.post("/catalogue/rattacher", { ids, parent: parent || null });
