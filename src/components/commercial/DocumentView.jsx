@@ -10,7 +10,8 @@ import { useAuth } from "../../context/AuthContext";
 import { FormModal, Alert, Table } from "../atelier/ui";
 import { tnd, dateFr, errMsg, askMotif, userName } from "../../utils/atelier";
 import { confirmer } from "../../utils/dialog";
-import { StatutDoc, PaiementBadge } from "./commun";
+import { StatutDoc, PaiementBadge, CommercialSelect } from "./commun";
+import { changerCommercial } from "../../api/ventes";
 import { calcLigne, montantEnLettres, remiseLabel } from "./calculs";
 import { imprimerDocument, imprimerTicket } from "./imprimer";
 import ReglementModal from "./ReglementModal";
@@ -325,7 +326,22 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
             )}
             {doc.observation && <div className="at-muted mt-3">Observation : {doc.observation}</div>}
             <div className="at-muted mt-2" style={{ fontSize: 12 }}>
-              Créé par {userName(doc.createdBy)}{doc.validePar ? ` · finalisé par ${userName(doc.validePar)} le ${dateFr(doc.valideLe)}` : ""}
+              {doc.type === "TICKET" ? "Caissier" : "Créé par"} {userName(doc.createdBy)}{doc.validePar ? ` · finalisé par ${userName(doc.validePar)} le ${dateFr(doc.valideLe)}` : ""}
+              {doc.regleLe && ["FACTURE", "TICKET"].includes(doc.type) ? ` · réglée entièrement le ${dateFr(doc.regleLe)}` : ""}
+            </div>
+            {/* ✅ Commercial qui a réalisé la vente (commissions) : modifiable même après validation */}
+            <div className="d-flex align-items-center gap-2 mt-2 flex-wrap" style={{ fontSize: 13 }}>
+              <span className="at-muted">Commercial :</span>
+              {canWrite && doc.type !== "AVOIR" && doc.statut !== "annule" ? (
+                <CommercialSelect className="form-control-modern form-control-sm" value={doc.commercial?._id || ""} videLabel="— Créateur du document —"
+                  disabled={busy}
+                  onChange={async (v) => {
+                    setBusy(true);
+                    try { const r = await changerCommercial(doc._id, v); setDoc((d) => ({ ...d, commercial: r.data.data.commercial })); setMsg({ type: "success", text: "Commercial enregistré" }); }
+                    catch (e) { setMsg({ text: errMsg(e) }); }
+                    finally { setBusy(false); }
+                  }} />
+              ) : <b>{userName(doc.commercial) || userName(doc.createdBy)}</b>}
             </div>
           </>
         )}

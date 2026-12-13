@@ -4,6 +4,7 @@ import { FaPen, FaPlus } from "react-icons/fa";
 import { getClient, getClients } from "../../api/clients";
 import { useAuth } from "../../context/AuthContext";
 import { clientLabel } from "./calculs";
+import { useCollaborateurs, nomCollaborateur } from "../../hooks/useCollaborateurs";
 
 // ============================================================
 // ✅ Gestion commerciale : petits composants partagés
@@ -137,5 +138,19 @@ export const ClientPicker = ({ value, label, onChange, disabled }) => {
         </div>
       )}
     </div>
+  );
+};
+
+// ============================================================
+// ✅ Commercial d'une vente (≠ caissier qui l'enregistre) : liste des collaborateurs actifs
+// ============================================================
+/** Sélecteur du commercial ; vide = « moi » (l'utilisateur qui enregistre). */
+export const CommercialSelect = ({ value, onChange, disabled, videLabel = "— Moi (par défaut) —", className = "form-control-modern" }) => {
+  const users = useCollaborateurs();
+  return (
+    <select className={className} value={value || ""} disabled={disabled} onChange={(e) => onChange(e.target.value || null)} aria-label="Commercial">
+      <option value="">{videLabel}</option>
+      {users.map((u) => <option key={u._id} value={u._id}>{nomCollaborateur(u)}</option>)}
+    </select>
   );
 };

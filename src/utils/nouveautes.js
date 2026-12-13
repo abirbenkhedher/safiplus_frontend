@@ -12,6 +12,25 @@
 export const NOUVEAUTES = [
   // (les anciennes nouveautés ont été retirées le 2026-12-11 ; l'assistant les connaît toujours)
   {
+    id: "commissions-atelier-commerce",
+    date: "2026-12-13",
+    titre: "Primes et commissions : un seul système pour l'Atelier et le Commerce",
+    aQuoiCa: "Une règle de commission choisit son activité (Atelier, Commerce ou les deux), son périmètre (familles, catégories, rayons, articles…), qui la touche (chacun sur ses ventes ou ses réparations, les caissiers, des personnes choisies ou une équipe qui partage) et son calcul : % du CA réalisé ou clôturé (HT / TTC), de la marge brute ou du bénéfice net, montant fixe par article, par vente ou par intervention, prime fixe par mois. « Cumulable » permet le cumul voulu ; sinon une double commission est refusée. Un retour après validation crée une régularisation. Les primes ont une nature et une activité ; le Résultat les compte une seule fois, à part des dépenses.",
+    exemple: "Commercial : 1 % du CA HT des Téléphones → 20 000 DT vendus = 200 DT. Équipe : 1 % du CA clôturé partagé 60 / 40.",
+    ou: "Rémunérations → « Règles » → « Nouvelle règle » ; « Commissions » → « Calculer » ; « Historique » (filtre Activité).",
+    lien: { nom: "Rémunérations", path: "/remuneration" },
+  },
+  {
+    id: "commercial-vente",
+    date: "2026-12-13",
+    module: "commerce",
+    titre: "Commercial d'une vente : qui a vendu, qui a encaissé",
+    aQuoiCa: "Chaque facture, ticket, devis ou BL indique maintenant son « Commercial » (celui qui a réalisé la vente), distinct du caissier qui l'a enregistrée. Par défaut c'est la personne qui saisit ; au comptoir, choisissez le vendeur dans « Commercial (vendeur) » : il reste choisi pour les ventes suivantes. Un responsable peut le corriger sur la fiche, même après validation. La date de règlement complet de chaque facture est aussi notée : elle servira aux commissions « clôturées ».",
+    exemple: "Ahmed conseille le client, Sonia encaisse au comptoir : choisissez « Ahmed » comme commercial ; le ticket affiche Commercial Ahmed, Caissier Sonia.",
+    ou: "Vente comptoir → « Commercial (vendeur) » ; fiche d'un document → « Commercial » ; listes des ventes → colonne « Commercial ».",
+    lien: { nom: "Vente comptoir", path: "/comptoir" },
+  },
+  {
     id: "analyses-des-ventes",
     date: "2026-12-13",
     module: "commerce",

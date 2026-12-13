@@ -15,7 +15,7 @@ import { useAuth } from "../../context/AuthContext";
 import { isGlobalView } from "../../utils/boutiqueStorage";
 import { Page, PageHeader, Alert, Card, Table, Kpi, IconBtn } from "../../components/atelier/ui";
 import { tnd, errMsg, nomArticle } from "../../utils/atelier";
-import { ClientPicker } from "../../components/commercial/commun";
+import { ClientPicker, CommercialSelect } from "../../components/commercial/commun";
 import { calcLigne, calcTotaux, baseCommerce, prixVersBase } from "../../components/commercial/calculs";
 import { imprimerTicket, imprimerDocument } from "../../components/commercial/imprimer";
 import { ScanButton } from "../../components/common/ScanCode";
@@ -57,6 +57,8 @@ const Comptoir = () => {
   const majResultats = (l) => { setResultats(l); setSurligne(-1); };
   const [panier, setPanier] = useState([]);
   const [client, setClient] = useState(null);
+  // ✅ Commercial qui a réalisé la vente (vide = le caissier) ; gardé d'une vente à l'autre
+  const [commercial, setCommercial] = useState(null);
   const [mixte, setMixte] = useState(false);
   const [mode, setMode] = useState("ESPECES");
   const [recu, setRecu] = useState("");
@@ -240,6 +242,7 @@ const Comptoir = () => {
     try {
       const body = {
         client: client?.id || undefined,
+        commercial: commercial || undefined,
         prixSaisis,
         lignes: panier.map((l) => ({
           type: l.type, stock: l.stock || null, designation: l.type === "libre" ? l.designation : "",
@@ -491,6 +494,10 @@ const Comptoir = () => {
                   <button type="button" className="at-link" onClick={() => { setMixte(false); setMode("AVOIR"); setRecu(String(Math.min(creditClient, tot.net))); }}>Utiliser</button>
                 </div>
               )}
+            </div>
+            <div className="mb-3">
+              <label className="form-label">Commercial (vendeur)</label>
+              <CommercialSelect value={commercial} onChange={setCommercial} videLabel="— Moi (caissier) —" />
             </div>
             <div className="d-flex justify-content-between align-items-baseline mb-3">
               <span className="at-stat-label">Total à payer</span>

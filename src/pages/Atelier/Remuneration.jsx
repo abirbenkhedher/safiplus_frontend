@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { FaPlus, FaCalculator, FaCheck, FaBan, FaEdit, FaMoneyBillWave, FaCheckCircle, FaHourglassHalf, FaWallet, FaCoins, FaStop, FaGift, FaTrash, FaCalendarAlt } from "react-icons/fa";
 import {
   getSoldes, getCommissions, calculerCommissions, validerCommissions,
-  getHistoriqueRemuneration, modifierCommission, changerMoisCommission, supprimerCommission, annulerCommission, supprimerEcriture, getRegles, createRegle, updateRegle, deleteRegle,
+  getHistoriqueRemuneration, modifierCommission, changerMoisCommission, supprimerCommission, annulerCommission, supprimerEcriture, getRegles, getChevauchementsRegles, createRegle, updateRegle, deleteRegle,
   getContrats, createContrat, terminerContrat, getEcritures, createEcriture, annulerEcriture,
   getPaiementsReparateurs, createPaiementReparateur, annulerPaiementReparateur,
 } from "../../api/atelier";
@@ -15,10 +15,12 @@ import { blockInGlobalView } from "../../utils/boutiqueStorage";
 import { ArticleSelect, ReparateurSelect } from "../../components/atelier/pickers";
 import { useArticles, useReparateurs } from "../../hooks/useAtelierRefs";
 import { Page, PageHeader, Alert, Table, FormModal, Field, StatutBadge, PeriodeFilter, Kpi, Tabs, IconBtn } from "../../components/atelier/ui";
-import { usePeriode, tnd, dateFr, userName, errMsg, askMotif, isoDay } from "../../utils/atelier";
+import { usePeriode, tnd, dateFr, userName, errMsg, askMotif, isoDay, articleLabel } from "../../utils/atelier";
 import { confirmer, demander } from "../../utils/dialog";
 import PrimeBeneficeModal from "../../components/atelier/PrimeBeneficeModal";
 import MultiSelect from "../../components/common/MultiSelect";
+import { getCatalogueArbre } from "../../api/catalogue";
+
 const TABS = [
   ["soldes", "Soldes"], ["commissions", "Commissions"], ["regles", "Règles"],
   ["contrats", "Contrats"], ["ecritures", "Primes / ajustements"], ["paiements", "Avances & paiements"],
@@ -37,13 +39,33 @@ const bornesMois = (m) => {
   const fin = new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10);
   return { from: `${m}-01`, to: fin };
 };
-const CALC = { pourcentage: "Pourcentage", fixe_unite: "Montant fixe / unité", forfait_intervention: "Forfait par intervention", palier: "Barème (paliers)" };
+const CALC = {
+  pourcentage: "Pourcentage", fixe_unite: "Montant fixe par article vendu / pièce posée", fixe_vente: "Montant fixe par vente",
+  forfait_intervention: "Montant fixe par intervention", palier: "Barème (paliers)", prime_fixe: "Prime fixe par mois",
+};
+// ✅ Commun Atelier & Commerce : activité, bénéficiaires, bases générales
+const ACTIVITES = { ATELIER: "Atelier uniquement", COMMERCE: "Commerce uniquement", MIXTE: "Atelier et Commerce" };
+const activitesDe = (v) => (v === "MIXTE" ? ["ATELIER", "COMMERCE"] : [v || "ATELIER"]);
+const choixActivite = (a) => (a?.length === 2 ? "MIXTE" : a?.[0] || "ATELIER");
+const ATTRIBUTIONS = {
+  auteur: "Chacun selon ses propres opérations (commercial : ses ventes ; technicien : ses interventions)",
+  caissier: "Chaque caissier selon les ventes enregistrées à son nom",
+  designes: "Les personnes choisies, chacune sur tout le périmètre",
+  equipe: "Une équipe : une seule commission partagée",
+};
+const BASES_GENERALES = ["ca", "ca_cloture", "marge_brute", "marge_brute_cloture"];
+const BASES_COMMERCE = ["ca", "ca_cloture", "marge_brute", "marge_brute_cloture", "benefice_net_periode", "benefice_net"];
+/** Règle calculée par le moteur historique de l'Atelier (par réparation) ? */
+const estClassique = (f) => choixActivite(f.activites) === "ATELIER" && (f.attribution || "auteur") === "auteur"
+  && !["fixe_vente", "prime_fixe"].includes(f.typeCalcul) && !BASES_GENERALES.includes(f.base) && (f.operations || "reglees") === "reglees";
 // ✅ Deux bases « bénéfice » : net (réparations réalisées = sorties réparées dans le mois) et net clôturé
 //    (réparations clôturées dans le mois : réalisées, livrées, entièrement payées).
 //    « benefice_net » garde son nom historique : il a toujours été calculé sur le clôturé.
 const BASES = {
   prix_vente: "Prix du dossier (TTC)", main_oeuvre: "Main-d'œuvre", marge: "Marge", cout_achat: "Coût d'achat",
-  benefice_net_periode: "Bénéfice net du mois (TTC)", benefice_net: "Bénéfice net clôturé du mois (TTC)",
+  benefice_net_periode: "Bénéfice net du mois", benefice_net: "Bénéfice net clôturé du mois",
+  ca: "Chiffre d'affaires réalisé", ca_cloture: "Chiffre d'affaires clôturé (intégralement réglé)",
+  marge_brute: "Marge brute (CA HT − coût des articles / pièces)", marge_brute_cloture: "Marge brute clôturée",
 };
 const BASES_BENEFICE = ["benefice_net", "benefice_net_periode"];
 const estBenef = (b) => BASES_BENEFICE.includes(b);
@@ -77,7 +99,7 @@ const lirePaliers = (txt) => (txt || "").split(";").map((s) => s.trim()).filter(
   return { de: Number(de), a: a ? Number(a) : null, taux: pc ? Number(val.slice(0, -1)) : null, montant: pc ? null : Number(val) };
 });
 const ExempleCalcul = ({ f }) => {
-  const [ex, setEx] = useState({ prix: 250, cout: 120, rang: 12, benef: 10000, nb: 3 });
+  const [ex, setEx] = useState({ prix: 250, cout: 120, rang: 12, benef: 10000, nb: 3, base: 20000, qte: 40 });
   const n = (k) => Number(ex[k]) || 0;
   const champ = (k, label, step = "0.001") => (
     <label className="d-inline-flex align-items-center gap-1 me-3 mb-1" style={{ fontSize: 13 }}>
@@ -91,8 +113,23 @@ const ExempleCalcul = ({ f }) => {
   const bases = { prix_vente: n("prix"), cout_achat: n("cout"), marge: n("prix") - n("cout"), main_oeuvre: Math.max(0, n("prix") - n("cout")) };
   const nomBase = { prix_vente: "du prix du dossier", cout_achat: "du coût des pièces", marge: "de la marge", main_oeuvre: "de la main-d'œuvre" };
   let entrees = null; let lignes = [];
+  const generale = !estClassique({ ...f, activites: activitesDe(f.activite || choixActivite(f.activites)) });
+  const nbBenef = Math.max(1, (f.beneficiaires || []).length);
+  const pour = f.attribution === "equipe" ? ` à partager entre les ${nbBenef} membres de l'équipe` : f.attribution === "designes" ? ` pour chacune des ${nbBenef} personnes choisies` : f.attribution === "caissier" ? " pour chaque caissier, sur ses ventes" : " pour chacun, sur ses propres opérations";
 
-  if (estBenef(f.base) && f.typeCalcul === "pourcentage") {
+  if (generale && f.typeCalcul === "pourcentage") {
+    // ✅ Exemples du cahier : 1 % de 20 000 DT = 200 DT ; 5 % de 4 000 DT de marge = 200 DT…
+    entrees = <>{champ("base", `${BASES[f.base] || "Base"} éligible du mois (DT)`)}</>;
+    const b = Math.max(0, n("base"));
+    lignes = [`${taux} % × ${tnd(b)} = ${tnd(r3((b * taux) / 100))}${pour}`];
+    if (estBenef(f.base)) lignes.push(`Bénéfice final = ${tnd(b)} − ${tnd(r3((b * taux) / 100))} = ${tnd(r3(b - (b * taux) / 100))}`);
+  } else if (generale && ["fixe_unite", "fixe_vente", "forfait_intervention"].includes(f.typeCalcul)) {
+    const quoi = { fixe_unite: "articles vendus", fixe_vente: "ventes", forfait_intervention: "interventions" }[f.typeCalcul];
+    entrees = <>{champ("qte", `Nombre d'${quoi} éligibles`, "1")}</>;
+    lignes = [`${Math.round(n("qte"))} × ${tnd(fixe)} = ${tnd(r3(Math.round(n("qte")) * fixe))}${pour}`];
+  } else if (f.typeCalcul === "prime_fixe") {
+    lignes = [`${tnd(fixe)} chaque mois${f.attribution === "equipe" ? `, partagés entre les ${nbBenef} membres` : ` pour chacun des ${nbBenef} bénéficiaire(s)`}`];
+  } else if (estBenef(f.base) && f.typeCalcul === "pourcentage") {
     const mode = f.repartitionBenefice || "propre";
     entrees = <>{champ("benef", mode === "propre" ? "Son bénéfice du mois (DT)" : "Bénéfice de la famille (DT)")}{mode !== "propre" && champ("nb", "Réparateurs", "1")}</>;
     const b = Math.max(0, n("benef"));
@@ -132,7 +169,7 @@ const ExempleCalcul = ({ f }) => {
           <div className="mb-1"><b>Exemple de calcul</b></div>
           {entrees && <div className="d-flex flex-wrap align-items-center">{entrees}</div>}
           {lignes.map((l) => <div key={l} style={{ fontWeight: 600 }}>➜ {l}</div>)}
-          {!estBenef(f.base) && <div className="at-muted" style={{ fontSize: 12 }}>Réparation partagée entre deux réparateurs : chacun touche ce montant × sa part (%).</div>}
+          {!estBenef(f.base) && !generale && <div className="at-muted" style={{ fontSize: 12 }}>Réparation partagée entre deux réparateurs : chacun touche ce montant × sa part (%).</div>}
         </div>
       </div>
     </div>
@@ -140,7 +177,10 @@ const ExempleCalcul = ({ f }) => {
 };
 
 const Remuneration = () => {
-  const { hasPermission, orgBoutiques, boutiques: mesBoutiques, currentBoutique } = useAuth();
+  const { hasPermission, hasModule, orgBoutiques, boutiques: mesBoutiques, currentBoutique } = useAuth();
+  // ✅ Activités proposées dans les règles : celles des modules actifs de la société
+  const modAtelier = hasModule("atelier");
+  const modCommerce = hasModule("commercial");
   // ✅ Boutiques de la société (rattachement du salaire, exception de règle)
   const societeBoutiques = (orgBoutiques && orgBoutiques.length ? orgBoutiques : mesBoutiques) || [];
   const nomBoutique = (b) => (b ? b.nom || societeBoutiques.find((x) => x._id === (b._id || b))?.nom || "—" : null);
@@ -159,7 +199,7 @@ const Remuneration = () => {
   // ✅ Mois de référence du calcul (indépendant de la date du calcul)
   const [moisRef, setMoisRef] = useState(moisCourant());
   // ✅ Historique : année, mois (vide = toute l'année), statut
-  const [histo, setHisto] = useState({ annee: String(new Date().getFullYear()), mois: "", statut: "" });
+  const [histo, setHisto] = useState({ annee: String(new Date().getFullYear()), mois: "", statut: "", activite: "" });
   // ✅ Lignes chargées + onglet d'origine : en changeant d'onglet, on n'affiche jamais
   //    les lignes de l'onglet précédent avec les colonnes / totaux du nouveau (plantage gainsBruts)
   const [loaded, setLoaded] = useState({ tab: null, rows: [] });
@@ -170,6 +210,13 @@ const Remuneration = () => {
   const setModal = (v) => { if (v && !modal && blockInGlobalView()) return; setModalRaw(v); };
   const [msg, setMsg] = useState(null);
   const [primeBenefice, setPrimeBenefice] = useState(false);
+  // ✅ Rayons / familles d'articles du Commerce (périmètre des règles) et chevauchements des règles
+  const [noeudsCommerce, setNoeudsCommerce] = useState([]);
+  const [chevauchements, setChevauchements] = useState([]);
+  useEffect(() => {
+    if (!modCommerce) return;
+    getCatalogueArbre().then((r) => setNoeudsCommerce((r.data.data || []).filter((n) => n.isActive !== false))).catch(() => {});
+  }, [modCommerce]);
 
   useEffect(() => {
     Promise.all([getCategories().catch(() => null), getTypeArticles().catch(() => null), getPannes().catch(() => null), getFamilles().catch(() => null)]).then(([c, t, p, fa]) => {
@@ -189,18 +236,27 @@ const Remuneration = () => {
         contrats: () => getContrats({ reparateur: rep || undefined }), ecritures: () => getEcritures(params), paiements: () => getPaiementsReparateurs(params),
         historique: () => getHistoriqueRemuneration({
           ...(histo.mois ? { mois: `${histo.annee}-${histo.mois}` } : { annee: histo.annee }),
-          reparateur: rep || undefined, statut: histo.statut || undefined,
+          reparateur: rep || undefined, statut: histo.statut || undefined, activite: histo.activite || undefined,
         }),
       };
       const r = await loaders[tab]();
       setLoaded({ tab, rows: Array.isArray(r.data.data) ? r.data.data : [] });
+      if (tab === "regles") getChevauchementsRegles().then((c) => setChevauchements(c.data.data || [])).catch(() => setChevauchements([]));
       setExtra(r.data.totaux || null);
     } catch (e) { setMsg({ text: errMsg(e) }); setLoaded({ tab, rows: [] }); }
   }, [tab, range, rep, histo]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, [load]);
 
   const run = async (fn) => {
-    try { const r = await fn(); setMsg({ type: "success", text: r.data.message || "Enregistré" }); setModal(null); load(); return r; }
+    try {
+      const r = await fn();
+      // ✅ Règles : chevauchements signalés (concurrence / cumul / complément) après l'enregistrement
+      const av = (r.data.avertissements || []).filter((a) => a.niveau !== "complement");
+      setMsg(av.length
+        ? { type: "warning", text: `${r.data.message || "Enregistré"}. Attention : ${av.map((a) => `« ${a.nom || "règle sans nom"} » — ${a.message}`).join(" ")}` }
+        : { type: "success", text: r.data.message || "Enregistré" });
+      setModal(null); load(); return r;
+    }
     catch (e) { setMsg({ text: errMsg(e) }); return null; }
   };
 
@@ -220,7 +276,10 @@ const Remuneration = () => {
     const quel = r.base === "benefice_net" ? "bénéfice net clôturé" : "bénéfice net";
     if (r.typeCalcul === "pourcentage" && estBenef(r.base) && r.repartitionBenefice === "chacun") return `${r.taux} % du ${quel} de la cible, pour chaque réparateur`;
     if (r.typeCalcul === "pourcentage" && estBenef(r.base) && r.repartitionBenefice === "partage") return `${r.taux} % du ${quel} de la cible, partagé (${(CLES[r.cleRepartition] || CLES.prorata_marge).toLowerCase()})`;
-    if (r.typeCalcul === "pourcentage") return `${r.taux} % ${BASES[r.base] || r.base}`;
+    if (r.typeCalcul === "pourcentage") return `${r.taux} % ${BASES[r.base] || r.base}${["ca", "ca_cloture"].includes(r.base) ? ` (${r.baseTaxe || "TTC"})` : ""}`;
+    const ops = r.operations === "realisees" ? " · opérations réalisées" : r.typeCalcul === "prime_fixe" ? "" : " · opérations réglées";
+    if (["fixe_unite", "fixe_vente", "forfait_intervention"].includes(r.typeCalcul)) return `${tnd(r.montantFixe)} ${{ fixe_unite: "par article / pièce", fixe_vente: "par vente", forfait_intervention: "par intervention" }[r.typeCalcul]}${ops}`;
+    if (r.typeCalcul === "prime_fixe") return `${tnd(r.montantFixe)} par mois`;
     if (r.typeCalcul === "palier") return (r.paliers || []).map((p) => `${p.de}–${p.a ?? "∞"} : ${p.montant != null ? tnd(p.montant) : `${p.taux} %`}`).join(" ; ");
     return tnd(r.montantFixe);
   };
@@ -228,6 +287,17 @@ const Remuneration = () => {
   // ---------------- Formulaires ----------------
   const saveRegle = () => {
     const f = { ...modal.data };
+    // ✅ Activité, bénéficiaires, périmètre Commerce
+    f.activites = activitesDe(f.activite || choixActivite(f.activites));
+    const atelier = f.activites.includes("ATELIER");
+    const commerce = f.activites.includes("COMMERCE");
+    if (!atelier) { f.cible = ""; }
+    if (!commerce) { f.noeuds = []; f.articles = []; }
+    f.attribution = f.attribution || "auteur";
+    if (["designes", "equipe"].includes(f.attribution) && !(f.beneficiaires || []).length) return setMsg({ text: "Choisissez au moins un bénéficiaire" });
+    f.partsEquipe = f.attribution === "equipe" && f.partsPerso
+      ? (f.beneficiaires || []).map((u) => ({ user: u, pct: Number(f.partsPct?.[u]) || 0 })) : [];
+    delete f.activite; delete f.partsPerso; delete f.partsPct;
     const cible = f.cible;
     for (const k of ["article", "typeArticle", "panne"]) if (k !== cible) f[k] = null;
     // ✅ Familles / catégories : listes (les anciens champs uniques sont repris dedans)
@@ -242,37 +312,100 @@ const Remuneration = () => {
       return { de: Number(de), a: a ? Number(a) : null, taux: pctg ? Number(val.slice(0, -1)) : null, montant: pctg ? null : Number(val) };
     });
     delete f.cible; delete f.paliersTxt;
-    f.reparateur = f.reparateur || null;
+    f.reparateur = null; // remplacé par la liste des bénéficiaires
     return run(() => (f._id ? updateRegle(f._id, f) : createRegle(f)));
   };
 
   const RegleForm = () => {
     const f = modal.data;
     const set = (k, v) => setModal({ ...modal, data: { ...f, [k]: v } });
+    const activite = f.activite || choixActivite(f.activites) || (modAtelier ? "ATELIER" : "COMMERCE");
+    const atelier = activite !== "COMMERCE";
+    const commerce = activite !== "ATELIER";
+    const classique = estClassique({ ...f, activites: activitesDe(activite) });
     return (
       <div className="row g-3">
         <Field label="Nom" col="col-12"><input className="form-control-modern" value={f.nom || ""} onChange={(e) => set("nom", e.target.value)} /></Field>
-        <Field label="Réparateur (vide = tous)" col="col-12 col-md-6"><ReparateurSelect reparateurs={reparateurs} value={f.reparateur} allLabel="Tous les réparateurs" onChange={(v) => set("reparateur", v)} /></Field>
+        {modAtelier && modCommerce && (
+          <Field label="Activité" col="col-12 col-md-6" hint="Une règle « Atelier et Commerce » additionne les deux activités (ex. réparation informatique + vente de PC d'occasion)">
+            <select className="form-control-modern" value={activite} disabled={!!f._id} onChange={(e) => {
+              const v = e.target.value;
+              const com = v !== "ATELIER";
+              const data = { ...f, activite: v };
+              if (com && !BASES_COMMERCE.includes(f.base) && f.typeCalcul === "pourcentage") data.base = "ca";
+              if (com && f.typeCalcul === "palier") data.typeCalcul = "pourcentage";
+              if (v === "COMMERCE" && f.typeCalcul === "forfait_intervention") data.typeCalcul = "fixe_vente";
+              if (v === "ATELIER" && f.typeCalcul === "fixe_vente") data.typeCalcul = "forfait_intervention";
+              if (v === "ATELIER" && f.attribution === "caissier") data.attribution = "auteur";
+              if (v === "COMMERCE") data.cible = "";
+              setModal({ ...modal, data });
+            }}>
+              {Object.entries(ACTIVITES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </Field>
+        )}
+        <Field label="Qui touche la commission ?" col="col-12 col-md-6">
+          <select className="form-control-modern" value={f.attribution || "auteur"} onChange={(e) => set("attribution", e.target.value)}>
+            {Object.entries(ATTRIBUTIONS).filter(([k]) => k !== "caissier" || commerce).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+        </Field>
+        <Field label={["designes", "equipe"].includes(f.attribution) ? "Bénéficiaires" : "Limiter à (vide = tout le monde)"} col="col-12 col-md-6"
+          hint={f.attribution === "designes" ? "Chaque personne choisie touche la commission calculée sur tout le périmètre" : f.attribution === "equipe" ? "Une seule commission, partagée entre ces personnes" : null}>
+          <MultiSelect options={reparateurs.map((u) => ({ value: u._id, label: userName(u) }))} value={f.beneficiaires || []}
+            onChange={(v) => set("beneficiaires", v)} placeholder={["designes", "equipe"].includes(f.attribution) ? "Choisir…" : "Tout le monde"} />
+        </Field>
+        {f.attribution === "equipe" && (f.beneficiaires || []).length > 1 && (
+          <Field label="Partage dans l'équipe" col="col-12 col-md-6">
+            <select className="form-control-modern" value={f.partsPerso ? "perso" : "egal"} onChange={(e) => set("partsPerso", e.target.value === "perso")}>
+              <option value="egal">À parts égales</option>
+              <option value="perso">Pourcentages choisis (total 100 %)</option>
+            </select>
+          </Field>
+        )}
+        {f.attribution === "equipe" && f.partsPerso && (
+          <div className="col-12 d-flex flex-wrap gap-3">
+            {(f.beneficiaires || []).map((u) => (
+              <label key={u} className="d-inline-flex align-items-center gap-1" style={{ fontSize: 13 }}>
+                {userName(reparateurs.find((x) => x._id === u))}
+                <input type="number" min="0" max="100" step="0.01" className="form-control-modern" style={{ width: 90 }}
+                  value={f.partsPct?.[u] ?? ""} onChange={(e) => set("partsPct", { ...(f.partsPct || {}), [u]: e.target.value })} /> %
+              </label>
+            ))}
+            <span className="at-muted" style={{ fontSize: 13 }}>Total : {r3((f.beneficiaires || []).reduce((t, u) => t + (Number(f.partsPct?.[u]) || 0), 0))} %</span>
+          </div>
+        )}
+        {commerce && (
+          <>
+            <Field label="Rayons / familles / catégories vendus (Commerce)" col="col-12 col-md-6" hint="Vide = toutes les ventes. Un rayon comprend ses familles, catégories et sous-catégories.">
+              <MultiSelect options={noeudsCommerce.map((n) => ({ value: n._id, label: n.chemin || n.nom }))} value={f.noeuds || []}
+                onChange={(v) => set("noeuds", v)} placeholder="Toutes les ventes" />
+            </Field>
+            <Field label="Articles précis vendus (Commerce)" col="col-12 col-md-6">
+              <MultiSelect options={articles.filter((a) => a.isActive !== false).map((a) => ({ value: a._id, label: articleLabel(a) }))} value={f.articles || []}
+                onChange={(v) => set("articles", v)} placeholder="Aucun" />
+            </Field>
+          </>
+        )}
         <Field label="Boutique" col="col-12 col-md-6" hint="Par défaut la règle vaut pour toutes les boutiques de la société">
           <select className="form-control-modern" value={f.boutiqueCible || ""} onChange={(e) => set("boutiqueCible", e.target.value || null)}>
             <option value="">Toutes les boutiques</option>
             {societeBoutiques.map((b) => <option key={b._id} value={b._id}>Seulement {b.nom}</option>)}
           </select>
         </Field>
-        <Field label="Cible" col="col-12 col-md-6" hint={CIBLE_AIDE[f.cible || ""]}>
+        {atelier && <Field label={commerce ? "Périmètre Atelier" : "Cible"} col="col-12 col-md-6" hint={CIBLE_AIDE[f.cible || ""]}>
           <select className="form-control-modern" value={f.cible} disabled={!!f._id} onChange={(e) => {
             const c = e.target.value;
             let base = ["", "panne", "liste"].includes(c) || f.base !== "main_oeuvre" ? f.base : "prix_vente";
             if (estBenef(base) && !CIBLES_BENEFICE.includes(c)) base = "prix_vente";
             setModal({ ...modal, data: { ...f, cible: c, base, typeCalcul: estBenef(base) ? "pourcentage" : f.typeCalcul } });
           }}>
-            <option value="">Règle générale (toutes les pièces)</option>
+            <option value="">{classique ? "Règle générale (toutes les pièces)" : "Toutes les réparations"}</option>
             <option value="liste">Familles / catégories (plusieurs possibles)</option>
-            <option value="typeArticle">Type d'article (ex. tous les afficheurs)</option>
-            <option value="article">Article précis du stock (ex. afficheur Samsung A12)</option>
+            {classique && <option value="typeArticle">Type d'article (ex. tous les afficheurs)</option>}
+            {classique && <option value="article">Article précis du stock (ex. afficheur Samsung A12)</option>}
             <option value="panne">Intervention / panne (ex. écran cassé)</option>
           </select>
-        </Field>
+        </Field>}
         {f.cible === "article" && <Field label="Article"><ArticleSelect articles={articles} value={f.article} onChange={(v) => set("article", v)} /></Field>}
         {f.cible === "liste" && (
           <>
@@ -303,13 +436,18 @@ const Remuneration = () => {
         )}
         <Field label="Calcul" col="col-12 col-md-6">
           <select className="form-control-modern" value={f.typeCalcul} disabled={estBenef(f.base)} onChange={(e) => set("typeCalcul", e.target.value)}>
-            {Object.entries(CALC).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            {Object.entries(CALC)
+              .filter(([k]) => (k !== "palier" || !commerce) && (k !== "forfait_intervention" || atelier) && (k !== "fixe_vente" || commerce))
+              .map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
         </Field>
         {["pourcentage", "palier"].includes(f.typeCalcul) && (
           <Field label="Base de calcul" col="col-12 col-md-6">
             <select className="form-control-modern" value={f.base} onChange={(e) => setModal({ ...modal, data: { ...f, base: e.target.value, typeCalcul: estBenef(e.target.value) ? "pourcentage" : f.typeCalcul } })}>
               {Object.entries(BASES)
+                // ✅ Commerce (ou mixte) : CA, marge brute, bénéfice net ; palier : bases historiques
+                .filter(([k]) => !commerce || BASES_COMMERCE.includes(k))
+                .filter(([k]) => f.typeCalcul !== "palier" || !BASES_GENERALES.includes(k))
                 // ✅ La main-d'œuvre se calcule sur la réparation : générale, intervention ou familles / catégories
                 .filter(([k]) => k !== "main_oeuvre" || ["", "panne", "liste"].includes(f.cible || ""))
                 // ✅ Bénéfice net (clôturé ou non) : générale ou familles / catégories
@@ -323,21 +461,58 @@ const Remuneration = () => {
             Main-d'œuvre = prix du dossier de réparation TTC − coût d'achat TTC des pièces consommées (le prix de réparation des articles est indicatif). Calculée une fois par réparation{f.cible === "panne" ? " ayant cette panne" : ""}.
           </div></div></div>
         )}
-        {estBenef(f.base) && (
+        {f.typeCalcul === "pourcentage" && ["ca", "ca_cloture"].includes(f.base) && (
+          <Field label="Chiffre d'affaires" col="col-12 col-md-6">
+            <select className="form-control-modern" value={f.baseTaxe || "TTC"} onChange={(e) => set("baseTaxe", e.target.value)}>
+              <option value="HT">Hors taxes (HT)</option><option value="TTC">Toutes taxes comprises (TTC)</option>
+            </select>
+          </Field>
+        )}
+        {["fixe_unite", "fixe_vente", "forfait_intervention"].includes(f.typeCalcul) && (
+          <Field label="Opérations comptées" col="col-12 col-md-6" hint="Réalisées : dès la vente / la sortie réparée. Réglées : seulement une fois entièrement payées (mois du règlement complet).">
+            <select className="form-control-modern" value={f.operations || "reglees"} onChange={(e) => set("operations", e.target.value)}>
+              <option value="reglees">Intégralement réglées</option><option value="realisees">Réalisées (payées ou non)</option>
+            </select>
+          </Field>
+        )}
+        {commerce && estBenef(f.base) && (
+          <Field label="Charges du Commerce" col="col-12 col-md-6" hint="Sans répartition, la base est la marge après charges directes : ce n'est pas un bénéfice net complet.">
+            <select className="form-control-modern" value={f.chargesCommerce || "aucune"} onChange={(e) => set("chargesCommerce", e.target.value)}>
+              <option value="aucune">Aucune répartition (marge après charges directes)</option>
+              <option value="prorata_ca">Au prorata du chiffre d'affaires du périmètre</option>
+              <option value="prorata_marge">Au prorata de la marge du périmètre</option>
+            </select>
+          </Field>
+        )}
+        {!classique && BASES_GENERALES.concat(BASES_BENEFICE).includes(f.base) && f.typeCalcul === "pourcentage" && (
+          <div className="col-12"><div className="at-alert at-alert-info mb-0"><div>
+            {{
+              ca: "Chiffre d'affaires des opérations réalisées dans le mois (ventes validées − avoirs ; réparations sorties réparées).",
+              ca_cloture: "Chiffre d'affaires des opérations entièrement réglées dans le mois (mois du règlement complet).",
+              marge_brute: "Marge brute = CA HT − coût des articles vendus (coût figé à la vente) ou des pièces, opérations réalisées dans le mois.",
+              marge_brute_cloture: "Marge brute des opérations entièrement réglées dans le mois.",
+              benefice_net_periode: "Bénéfice net avant commissions du périmètre (marge − charges imputées), opérations réalisées dans le mois.",
+              benefice_net: "Bénéfice net clôturé avant commissions : opérations entièrement réglées ; les opérations non soldées, leurs coûts et dépenses directes sont exclus.",
+            }[f.base]}
+            {commerce && atelier ? " Atelier et Commerce sont additionnés ; la commission garde la part de chaque activité." : ""}
+            {" "}Calculée chaque mois avec « Calculer ». Retours et avoirs diminuent la base.
+          </div></div></div>
+        )}
+        {classique && estBenef(f.base) && (
           <Field label="Sur quel bénéfice ?" col={f.repartitionBenefice === "partage" ? "col-12 col-md-6" : "col-12"}>
             <select className="form-control-modern" value={f.repartitionBenefice || "propre"} onChange={(e) => set("repartitionBenefice", e.target.value)}>
               {Object.entries(REPARTITIONS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </Field>
         )}
-        {estBenef(f.base) && f.repartitionBenefice === "partage" && (
+        {classique && estBenef(f.base) && f.repartitionBenefice === "partage" && (
           <Field label="Comment partager ?" col="col-12 col-md-6">
             <select className="form-control-modern" value={f.cleRepartition || "prorata_marge"} onChange={(e) => set("cleRepartition", e.target.value)}>
               {Object.entries(CLES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </Field>
         )}
-        {estBenef(f.base) && (
+        {classique && estBenef(f.base) && (
           <div className="col-12"><div className="at-alert at-alert-info mb-0"><div>
             {(f.repartitionBenefice || "propre") === "propre" ? (
               <>
@@ -361,7 +536,7 @@ const Remuneration = () => {
           </div></div></div>
         )}
         {f.typeCalcul === "pourcentage" && <Field label="Taux (%)" col="col-6"><input type="number" step="0.01" min="0" max="100" required className="form-control-modern" value={f.taux} onChange={(e) => set("taux", e.target.value)} /></Field>}
-        {["fixe_unite", "forfait_intervention"].includes(f.typeCalcul) && <Field label="Montant (TND)" col="col-6"><input type="number" step="0.001" min="0" required className="form-control-modern" value={f.montantFixe} onChange={(e) => set("montantFixe", e.target.value)} /></Field>}
+        {["fixe_unite", "forfait_intervention", "fixe_vente", "prime_fixe"].includes(f.typeCalcul) && <Field label={f.typeCalcul === "prime_fixe" ? "Montant par mois et par bénéficiaire (TND)" : "Montant (TND)"} col="col-6"><input type="number" step="0.001" min="0" required className="form-control-modern" value={f.montantFixe} onChange={(e) => set("montantFixe", e.target.value)} /></Field>}
         {f.typeCalcul === "palier" && (
           <Field label="Paliers (rang mensuel) — ex : « 1-10: 5 ; 11-: 8 » ou « 1-10: 20% »">
             <input required className="form-control-modern" value={f.paliersTxt || ""} onChange={(e) => set("paliersTxt", e.target.value)} />
@@ -371,6 +546,9 @@ const Remuneration = () => {
         <Field label={f._id ? "Prise d'effet de la modification" : "Valide à partir du"} col="col-6"><input type="date" required className="form-control-modern" value={f.validFrom} onChange={(e) => set("validFrom", e.target.value)} /></Field>
         <Field label="Jusqu'au (facultatif)" col="col-6"><input type="date" className="form-control-modern" value={f.validTo || ""} onChange={(e) => set("validTo", e.target.value || null)} /></Field>
         <Field label="Priorité (départage)" col="col-6"><input type="number" className="form-control-modern" value={f.priorite} onChange={(e) => set("priorite", e.target.value)} /></Field>
+        <Field label="Cumul" col="col-6" hint="Cumulable : s'ajoute aux autres règles qui visent les mêmes opérations. Sinon, seule la règle la plus précise s'applique, et une double commission est refusée.">
+          <label className="d-flex align-items-center gap-2"><input type="checkbox" checked={!!f.cumulable} onChange={(e) => set("cumulable", e.target.checked)} /> Cumulable avec les autres règles</label>
+        </Field>
         {f._id && <div className="col-12"><div className="at-alert at-alert-info mb-0">Si la règle a déjà servi, une nouvelle version est créée : les commissions validées restent inchangées.</div></div>}
       </div>
     );
@@ -418,7 +596,26 @@ const Remuneration = () => {
       title: "Prime / ajustement",
       body: () => (
         <>
-          {SimpleForm({ fields: [["type", "Type", null, { prime: "Prime", ajustement: "Ajustement (+/−)" }], ["montant", "Montant (TND)", "number"], ["libelle", "Libellé"], ["date", "Date de saisie", "date"]] })}
+          {SimpleForm({ fields: [["type", "Type", null, { prime: "Prime", ajustement: "Ajustement (+/−)" }], ["montant", "Montant (TND)", "number"], ["libelle", "Motif"], ["date", "Date de saisie", "date"]] })}
+          {/* ✅ Prime indépendante des commissions : nature et activité concernée */}
+          {modal.data.type === "prime" && (
+            <div className="row g-3 mt-0">
+              <Field label="Nature de la prime" col="col-12 col-md-6">
+                <select className="form-control-modern" value={modal.data.typePrime || ""} onChange={(e) => setModal({ ...modal, data: { ...modal.data, typePrime: e.target.value } })}>
+                  <option value="">— Choisir —</option>
+                  <option value="exceptionnelle">Prime exceptionnelle</option><option value="rendement">Prime de rendement</option>
+                  <option value="mensuelle">Prime mensuelle</option><option value="objectif">Prime sur objectif commercial</option><option value="autre">Autre prime</option>
+                </select>
+              </Field>
+              {modAtelier && modCommerce && (
+                <Field label="Activité concernée" col="col-12 col-md-6" hint="La prime est déduite du résultat de cette activité">
+                  <select className="form-control-modern" value={modal.data.activite || "ATELIER"} onChange={(e) => setModal({ ...modal, data: { ...modal.data, activite: e.target.value } })}>
+                    <option value="ATELIER">Atelier</option><option value="COMMERCE">Commerce</option>
+                  </select>
+                </Field>
+              )}
+            </div>
+          )}
           {/* ✅ Mois de référence : la prime compte dans ce mois (statistiques), même saisie plus tard */}
           <div className="row g-3 mt-0">
             <Field label="Mois de référence" col="col-12 col-md-6" hint="Mois dont le bénéfice est réduit par cette prime (ex. prime de novembre saisie en décembre)">
@@ -427,7 +624,7 @@ const Remuneration = () => {
           </div>
         </>
       ),
-      submit: () => run(() => createEcriture(modal.data)),
+      submit: () => run(() => createEcriture({ ...modal.data, activite: modal.data.type === "prime" ? modal.data.activite || (modAtelier ? "ATELIER" : "COMMERCE") : null })),
     },
     paiement: {
       title: "Avance / paiement",
@@ -441,11 +638,17 @@ const Remuneration = () => {
   const editRegle = (r) => setModal({
     type: "regle",
     data: {
-      ...r, reparateur: r.reparateur?._id || "", boutiqueCible: r.boutiqueCible?._id || r.boutiqueCible || "", article: r.article?._id, typeArticle: r.typeArticle?._id,
+      ...r, reparateur: null, boutiqueCible: r.boutiqueCible?._id || r.boutiqueCible || "", article: r.article?._id, typeArticle: r.typeArticle?._id,
       // ✅ Familles / catégories (anciens champs uniques repris dans les listes)
       familles: [r.famille, ...(r.familles || [])].filter(Boolean).map((x) => x._id || x),
       categories: [r.categorie, ...(r.categories || [])].filter(Boolean).map((x) => x._id || x),
       categorie: null, famille: null,
+      // ✅ Commun Atelier & Commerce
+      activite: choixActivite(r.activites),
+      beneficiaires: [r.reparateur, ...(r.beneficiaires || [])].filter(Boolean).map((x) => x._id || x).filter((x, i, a) => a.indexOf(x) === i),
+      noeuds: (r.noeuds || []).map((x) => x._id || x), articles: (r.articles || []).map((x) => x._id || x),
+      partsPerso: (r.partsEquipe || []).length > 0,
+      partsPct: Object.fromEntries((r.partsEquipe || []).map((x) => [x.user?._id || x.user, x.pct])),
       cible: r.article ? "article" : (r.categorie || r.famille || (r.categories || []).length || (r.familles || []).length) ? "liste" : r.typeArticle ? "typeArticle" : r.panne ? "panne" : "",
       validFrom: isoDay(), validTo: r.validTo ? isoDay(new Date(r.validTo)) : "",
       paliersTxt: (r.paliers || []).map((p) => `${p.de}-${p.a ?? ""}: ${p.montant != null ? p.montant : `${p.taux}%`}`).join(" ; "),
@@ -509,13 +712,31 @@ const Remuneration = () => {
     ],
     regles: [
       { label: "Règle", render: (r) => <b>{r.nom || "—"}</b> },
-      { label: "Réparateur", render: (r) => (r.reparateur ? userName(r.reparateur) : <span className="at-muted">Tous</span>) },
-      { label: "Cible", render: reglesCible },
+      { label: "Activité", render: (r) => {
+        const a = choixActivite(r.activites);
+        return <span className={`badge-modern badge-modern-${a === "MIXTE" ? "warning" : a === "COMMERCE" ? "info" : "primary"}`}>{a === "MIXTE" ? "Atelier + Commerce" : a === "COMMERCE" ? "Commerce" : "Atelier"}</span>;
+      } },
+      { label: "Bénéficiaires", render: (r) => {
+        const noms = [r.reparateur, ...(r.beneficiaires || [])].filter((x) => x && x._id).filter((x, i, a) => a.findIndex((y) => y._id === x._id) === i).map(userName);
+        const mode = { auteur: null, caissier: "caissiers", designes: "chacun sur tout le périmètre", equipe: "équipe (partagée)" }[r.attribution || "auteur"];
+        return <div>{noms.length ? noms.join(", ") : <span className="at-muted">Tous</span>}{mode && <div className="at-muted" style={{ fontSize: 12 }}>{mode}</div>}</div>;
+      } },
+      { label: "Cible", render: (r) => {
+        const com = [...(r.noeuds || []).map((n) => n.chemin || n.nom), ...(r.articles || []).map((a) => articleLabel(a))].filter(Boolean);
+        const acts = r.activites || ["ATELIER"];
+        return (
+          <div>
+            {acts.includes("ATELIER") && <div>{acts.length > 1 ? "Atelier : " : ""}{reglesCible(r)}</div>}
+            {acts.includes("COMMERCE") && <div>{acts.length > 1 ? "Commerce : " : ""}{com.length ? com.join(", ") : "toutes les ventes"}</div>}
+            {r.cumulable && <span className="badge-modern badge-modern-warning" style={{ fontSize: 11 }}>Cumulable</span>}
+          </div>
+        );
+      } },
       { label: "Boutique", render: (r) => (r.boutiqueCible ? <span className="badge-modern badge-modern-warning">{nomBoutique(r.boutiqueCible)}</span> : <span className="at-muted">Toutes</span>) },
       { label: "Calcul", render: (r) => (
         <div><div>{CALC[r.typeCalcul]}</div><div className="at-muted">{regleValeur(r)}</div></div>
       ) },
-      { label: "Niveau", render: (r) => <span className="at-chip">{r.niveau}{r.priorite ? ` · p${r.priorite}` : ""}</span> },
+      { label: "Niveau", render: (r) => <span className="at-chip">{r.portee === "mensuelle" ? "calcul mensuel" : r.niveau}{r.priorite ? ` · p${r.priorite}` : ""}</span> },
       { label: "Validité", render: (r) => (
         <div><div>{dateFr(r.validFrom)} → {r.validTo ? dateFr(r.validTo) : "…"}</div><div className="at-muted">version {r.version}</div></div>
       ) },
@@ -570,6 +791,12 @@ const Remuneration = () => {
     historique: [
       { label: "Collaborateur", render: (r) => <b>{r.collaborateur}</b> },
       { label: "Mois de référence", render: (r) => moisLisible(r.moisReference) },
+      { label: "Activité", render: (r) => (
+        <div>
+          <div>{r.activitesLibelle || "Atelier"}</div>
+          {r.parActivite && (r.activites || []).length > 1 && <div className="at-muted" style={{ fontSize: 12 }}>Atelier {tnd(r.parActivite.ATELIER)} · Commerce {tnd(r.parActivite.COMMERCE)}</div>}
+        </div>
+      ) },
       { label: "Calculé le", render: (r) => dateFr(r.dateCalcul) },
       { label: "Objet", render: (r) => (
         <div>
@@ -651,7 +878,7 @@ const Remuneration = () => {
         <button className="btn-modern btn-modern-success" onClick={async () => (await confirmer({ message: `Valider toutes les commissions calculées de ${moisLisible(moisRef)} ?` })) && run(() => validerCommissions({ mois: moisRef, reparateur: rep || undefined }))}><FaCheck /> Valider {moisLisible(moisRef)}</button>
       </>
     ),
-    regles: can.regles && <button className="btn-modern btn-modern-primary" onClick={() => setModal({ type: "regle", data: { cible: "", typeCalcul: "pourcentage", base: "prix_vente", taux: 0, montantFixe: 0, priorite: 0, validFrom: today, reparateur: rep } })}><FaPlus /> Nouvelle règle</button>,
+    regles: can.regles && <button className="btn-modern btn-modern-primary" onClick={() => setModal({ type: "regle", data: { cible: "", activite: modAtelier ? "ATELIER" : "COMMERCE", attribution: "auteur", typeCalcul: "pourcentage", base: modAtelier ? "prix_vente" : "ca", baseTaxe: "TTC", operations: "reglees", taux: 0, montantFixe: 0, priorite: 0, validFrom: today, beneficiaires: rep ? [rep] : [], cumulable: false } })}><FaPlus /> Nouvelle règle</button>,
     contrats: can.regles && <button className="btn-modern btn-modern-primary" onClick={() => setModal({ type: "contrat", data: { reparateur: rep, mode: "commission", salaire: 0, periodicite: "mensuelle", validFrom: today, boutiqueRattachement: currentBoutique?._id || societeBoutiques[0]?._id || "" } })}><FaPlus /> Nouveau contrat</button>,
     ecritures: can.valider && (
       <>
@@ -704,6 +931,14 @@ const Remuneration = () => {
                   {Object.entries(STATUTS_HISTO).map(([k, [, l]]) => <option key={k} value={k}>{l}</option>)}
                 </select>
               </div>
+              {modAtelier && modCommerce && (
+                <div>
+                  <label className="form-label">Activité</label>
+                  <select className="form-control-modern" value={histo.activite} onChange={(e) => setHisto({ ...histo, activite: e.target.value })}>
+                    <option value="">Toutes</option><option value="ATELIER">Atelier</option><option value="COMMERCE">Commerce</option>
+                  </select>
+                </div>
+              )}
             </>
           )}
           <div style={{ minWidth: 260 }}>
@@ -736,6 +971,14 @@ const Remuneration = () => {
         </div>
       )}
 
+      {tab === "regles" && chevauchements.some((c) => c.niveau !== "complement") && (
+        <div className="at-alert at-alert-warning mb-3"><div>
+          <b>Règles qui se chevauchent</b>
+          {chevauchements.filter((c) => c.niveau !== "complement").map((c) => (
+            <div key={`${c.regleA}-${c.regleB}`} style={{ fontSize: 13 }}>« {c.nomA || "sans nom"} » et « {c.nomB || "sans nom"} » ({c.activites.map((a) => (a === "ATELIER" ? "Atelier" : "Commerce")).join(" + ")}) : {c.message}</div>
+          ))}
+        </div></div>
+      )}
       <Table rows={data} cols={COLS[tab]} rowKey={(r, i) => r._id || r.reparateur || i} />
 
       <FormModal show={!!modal} size="lg" title={modal ? FORMS[modal.type].title : ""} onClose={() => setModal(null)} onSubmit={modal ? FORMS[modal.type].submit : null}>

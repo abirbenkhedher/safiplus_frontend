@@ -16,6 +16,7 @@ export const getDocument = (id) => apiClient.get(`/ventes/${id}`);
 export const createDocument = (data) => apiClient.post("/ventes", data);
 export const updateDocument = (id, data) => apiClient.put(`/ventes/${id}`, data);
 export const deleteDocument = (id) => apiClient.delete(`/ventes/${id}`);
+export const changerCommercial = (id, commercial) => apiClient.put(`/ventes/${id}/commercial`, { commercial });
 // body (avoir / bon de retour) : { remboursement: { mode } } → l'argent sort tout de suite
 export const validerDocument = (id, body = {}) => apiClient.post(`/ventes/${id}/valider`, body, idem());
 export const statutDevis = (id, statut) => apiClient.post(`/ventes/${id}/statut`, { statut });

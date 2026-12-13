@@ -7,7 +7,7 @@ import { imprimerDocument } from "../../components/commercial/imprimer";
 import { useAuth } from "../../context/AuthContext";
 import { blockInGlobalView } from "../../utils/boutiqueStorage";
 import { Page, PageHeader, Alert, Table, PeriodeFilter, IconBtn, Kpi, Tabs } from "../../components/atelier/ui";
-import { usePeriode, tnd, dateFr, errMsg } from "../../utils/atelier";
+import { usePeriode, tnd, dateFr, errMsg, userName } from "../../utils/atelier";
 import { StatutDoc, PaiementBadge } from "../../components/commercial/commun";
 
 import DocumentEditor from "../../components/commercial/DocumentEditor";
@@ -94,6 +94,12 @@ const Ventes = () => {
     ) },
     { label: "Date", render: (r) => dateFr(r.date) },
     { label: "Client", render: (r) => r.clientSnapshot?.nom || r.client?.nom || "—" },
+    // ✅ Commercial (commissions) ; le caissier / créateur s'affiche dessous s'il est différent
+    { label: "Commercial", render: (r) => {
+      const c = userName(r.commercial || r.createdBy);
+      const by = userName(r.createdBy);
+      return <span>{c || "—"}{by && by !== c && <div className="at-muted" style={{ fontSize: 11.5 }}>saisi par {by}</div>}</span>;
+    } },
   ];
   // ✅ Total TTC ; « Net à payer » seulement sur les factures (TTC + timbre fiscal), ailleurs il est égal au TTC
   const ttc = (r) => r.totalTTC ?? (Number(r.totalHT) || 0) + (Number(r.totalTVA) || 0);

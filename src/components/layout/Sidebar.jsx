@@ -101,7 +101,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
       items: [
         { path: '/fin-de-journee', icon: <FaCashRegister />, label: 'Caisse', anyModule: ['caisse', 'clotures', 'clotures_rouvrir'] },
         { path: '/depenses', icon: <FaReceipt />, label: 'Dépenses', module: 'depenses' },
-        { path: '/remuneration', icon: <FaMoneyBillWave />, label: 'Rémunérations', anyModule: ['remuneration', 'remuneration_autrui', 'remuneration_regles', 'commissions_valider', 'paiements_reparateurs'], espace: 'atelier' },
+        { path: '/remuneration', icon: <FaMoneyBillWave />, label: 'Rémunérations', anyModule: ['remuneration', 'remuneration_autrui', 'remuneration_regles', 'commissions_valider', 'paiements_reparateurs'] }, // ✅ commun Atelier & Commerce
         { path: '/ma-remuneration', icon: <FaWallet />, label: 'Ma rémunération', roles: ['REPARATEUR', 'COMMERCIAL'], espace: 'atelier' },
       ],
     },

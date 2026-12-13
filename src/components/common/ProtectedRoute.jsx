@@ -67,7 +67,8 @@ const ProtectedRoute = ({
   }
 
   // ✅ Module non souscrit par la société
-  if (module && !hasModule(module)) {
+  // (plusieurs modules possibles : l'un d'eux suffit)
+  if (module && !(Array.isArray(module) ? module : [module]).some((m) => hasModule(m))) {
     return (
       <div className="empty-state" style={{ minHeight: '400px' }}>
         <div className="empty-state-icon">🧩</div>

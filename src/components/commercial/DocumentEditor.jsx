@@ -9,7 +9,7 @@ import TvaInput from "../common/TvaInput";
 import RemiseInput from "../common/RemiseInput";
 import { useArticles } from "../../hooks/useAtelierRefs";
 import { tnd, errMsg, isoDay, articleLabel } from "../../utils/atelier";
-import { ClientPicker } from "./commun";
+import { ClientPicker, CommercialSelect } from "./commun";
 import { calcLigne, calcTotaux, clientLabel, baseCommerce, prixVersBase } from "./calculs";
 
 // ============================================================
@@ -40,6 +40,7 @@ const versFormulaire = (doc, params) => ({
   appliquerTimbre: doc.appliquerTimbre !== false,
   conditionsPaiement: doc.conditionsPaiement || "",
   modePaiement: doc.modePaiement || "",
+  commercial: doc.commercial?._id || doc.commercial || "",
   observation: doc.observation || "",
   factureOrigine: doc.factureOrigine || null,
   nature: doc.nature || null,
@@ -219,6 +220,7 @@ const EditeurDocument = ({ doc, params, onClose, onSaved }) => {
         dateEcheance: f.dateEcheance || null, dateValidite: f.dateValidite || null,
         appliquerTimbre: f.appliquerTimbre, conditionsPaiement: f.conditionsPaiement, observation: f.observation,
         modePaiement: f.modePaiement || null,
+        ...(f.type !== "AVOIR" ? { commercial: f.commercial || null } : {}),
         remiseGlobaleType: f.remiseGlobaleType, remiseGlobaleValeur: Number(f.remiseGlobaleValeur) || 0,
         lignes: lignes.map((l) => ({
           type: l.type, stock: l.type === "article" ? l.stock || null : null, reparation: l.reparation || null,
@@ -311,6 +313,11 @@ const EditeurDocument = ({ doc, params, onClose, onSaved }) => {
               <option value="">— Non précisé —</option>
               {MODES_REGLEMENT.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
+          </Field>
+        )}
+        {f.type !== "AVOIR" && (
+          <Field label="Commercial" col="col-6 col-md-2">
+            <CommercialSelect value={f.commercial} onChange={(v) => set("commercial", v || "")} />
           </Field>
         )}
         {(f.type === "FACTURE" || (f.type === "BL" && f.modePaiement === "TRAITE")) && (

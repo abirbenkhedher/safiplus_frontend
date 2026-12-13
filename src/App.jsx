@@ -258,7 +258,7 @@ function App() {
               <Route path="achats" element={<ProtectedRoute module="achats" anyPermission={["achats", "depenses", "fournisseurs"]}><AchatsHub /></ProtectedRoute>} />
               <Route path="fournisseurs" element={<Navigate to="/achats?onglet=fournisseurs" replace />} />
               <Route path="stock-operations" element={<Navigate to="/stock?onglet=operations" replace />} />
-              <Route path="remuneration" element={<ProtectedRoute module="atelier" anyPermission={["remuneration", "remuneration_autrui", "remuneration_regles", "commissions_valider", "paiements_reparateurs"]}><Remuneration /></ProtectedRoute>} />
+              <Route path="remuneration" element={<ProtectedRoute module={["atelier", "commercial"]} anyPermission={["remuneration", "remuneration_autrui", "remuneration_regles", "commissions_valider", "paiements_reparateurs"]}><Remuneration /></ProtectedRoute>} />
               <Route path="ma-remuneration" element={<ProtectedRoute><MaRemuneration /></ProtectedRoute>} />
               {/* ✅ Tableau de bord personnel (réparateur / commercial ; l'admin choisit l'employé) */}
               <Route path="mon-tableau-de-bord" element={<ProtectedRoute permission="mon_dashboard"><MonDashboard /></ProtectedRoute>} />

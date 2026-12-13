@@ -43,6 +43,7 @@ export const getMaRemuneration = (params) => apiClient.get("/remuneration/me", {
 export const getReparateurs = () => apiClient.get("/remuneration/reparateurs");
 export const getSoldes = (params) => apiClient.get("/remuneration/summary", { params });
 export const getRegles = (params) => apiClient.get("/remuneration/regles", { params });
+export const getChevauchementsRegles = () => apiClient.get("/remuneration/regles/chevauchements");
 export const createRegle = (data) => apiClient.post("/remuneration/regles", data);
 export const updateRegle = (id, data) => apiClient.put(`/remuneration/regles/${id}`, data);
 export const deleteRegle = (id) => apiClient.delete(`/remuneration/regles/${id}`);
