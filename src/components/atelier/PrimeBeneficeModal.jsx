@@ -6,6 +6,7 @@ import { Alert } from "./ui";
 import { tnd, userName, errMsg, isoDay } from "../../utils/atelier";
 import { calculerPrimes, toM } from "../../utils/primesBenefice";
 import MultiSelect from "../common/MultiSelect";
+import { useAuth } from "../../context/AuthContext";
 
 // ============================================================
 // ✅ Prime sur bénéfice : à n'importe quelle date, sur le bénéfice net RÉEL
@@ -27,6 +28,9 @@ const debutMois = () => `${isoDay().slice(0, 8)}01`;
 const newKey = () => window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
 const PrimeBeneficeModal = ({ reparateurs = [], familles = [], categories = [], onClose, onSaved }) => {
+  // ✅ Bénéfice du Commerce (ventes d'articles) : seulement si la société a le module
+  const { hasModule } = useAuth();
+  const commerceDispo = hasModule("commercial");
   // "total" | "occasion" | "occasion:<id catégorie>" | "selection" (plusieurs) | id de famille
   const [source, setSource] = useState("occasion");
   const [base, setBase] = useState("cloture"); // ✅ bénéfice net clôturé ou bénéfice net
@@ -50,7 +54,7 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], categories = [], 
 
   const catOccasion = source.startsWith("occasion:") ? source.slice(9) : null;
   const cible = source === "selection" ? "selection"
-    : source === "total" || source === "occasion" || catOccasion ? (catOccasion ? "occasion" : source) : "famille";
+    : source === "total" || source === "occasion" || source === "commerce" || catOccasion ? (catOccasion ? "occasion" : source) : "famille";
   const params = (extra = {}) => ({
     cible, base, famille: cible === "famille" ? source : undefined, categorie: catOccasion || undefined,
     ...(cible === "selection" ? { familles: selFamilles.join(","), categories: selCategories.join(",") } : {}),
@@ -104,14 +108,14 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], categories = [], 
   );
   const totalM = montants.reduce((t, m) => t + m, 0);
   const resteM = toM(benefice) - totalM;
-  const nomSource = apercu?.source?.nom || (catOccasion ? catsOccasion.find((c) => c._id === catOccasion)?.nom || "" : cible === "occasion" ? "Vente occasion" : cible === "total" ? "Bénéfice total" : familles.find((f) => f._id === source)?.nom || "");
+  const nomSource = apercu?.source?.nom || (catOccasion ? catsOccasion.find((c) => c._id === catOccasion)?.nom || "" : cible === "occasion" ? "Vente occasion" : cible === "commerce" ? "Commerce" : cible === "total" ? "Bénéfice total" : familles.find((f) => f._id === source)?.nom || "");
   const nomDe = (id) => userName(reparateurs.find((u) => u._id === id));
 
   const sansBenefice = apercu && benefice <= 0;
   const valeurOk = mode === "fixe" ? toM(montant) > 0
     : estUnite(mode) ? toM(montant) > 0 && unites > 0
       : Number(taux) > 0 && Number(taux) <= 100;
-  const nomUnite = cible === "occasion" ? "appareil(s) vendu(s)" : base === "net" ? "réparation(s) reçue(s)" : "réparation(s) clôturée(s)";
+  const nomUnite = cible === "commerce" ? "vente(s)" : cible === "occasion" ? "appareil(s) vendu(s)" : base === "net" ? "réparation(s) reçue(s)" : "réparation(s) clôturée(s)";
   const peutEnregistrer = apercu && !sansBenefice && choisis.length > 0 && valeurOk && !busy && !chargement;
   const depasse = apercu && !sansBenefice && resteM < 0;
 
@@ -164,6 +168,7 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], categories = [], 
             <label className="form-label">Bénéfice de</label>
             <select className="form-control-modern" value={source} onChange={(e) => setSource(e.target.value)}>
               <option value="total">Bénéfice total (atelier + occasion)</option>
+              {commerceDispo && <option value="commerce">Commerce (ventes d'articles)</option>}
               <option value="selection">Plusieurs familles / catégories…</option>
               <option value="occasion">Vente occasion (toute)</option>
               {catsOccasion.map((c) => <option key={c._id} value={`occasion:${c._id}`}>{c.nom}</option>)}
@@ -230,7 +235,7 @@ const PrimeBeneficeModal = ({ reparateurs = [], familles = [], categories = [], 
                 <strong style={{ color: sansBenefice ? "var(--danger)" : "var(--success)", fontSize: 18 }}>{tnd(benefice)}</strong>
                 {chargement && <span className="at-muted ms-2" style={{ fontSize: 12 }}>mise à jour…</span>}
               </div>
-              {ligne(cible === "occasion" ? "Appareils vendus" : `${base === "net" ? "Réparations réalisées" : "Réparations clôturées"}${["total", "selection"].includes(cible) ? " + appareils vendus" : ""}`, apercu.nb)}
+              {ligne(cible === "commerce" ? "Factures et tickets" : cible === "occasion" ? "Appareils vendus" : `${base === "net" ? "Réparations réalisées" : "Réparations clôturées"}${["total", "selection"].includes(cible) ? " + appareils vendus" : ""}`, apercu.nb)}
               {ligne("Chiffre d'affaires", tnd(apercu.ca))}
               {ligne("Marge directe", tnd(apercu.marge_directe))}
               {ligne("Dépenses", `− ${tnd(apercu.depenses)}`)}

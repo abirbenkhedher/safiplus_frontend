@@ -16,6 +16,7 @@ const Fournisseurs = lazy(() => import("../Atelier/Fournisseurs"));
 const Statistiques = lazy(() => import("../Statistiques/Statistiques"));
 const RapportCommercial = lazy(() => import("../Commercial/RapportCommercial"));
 const VueGlobale = lazy(() => import("../Commercial/VueGlobale"));
+const ResultatFinancier = lazy(() => import("../Commercial/ResultatFinancier"));
 const Caisse = lazy(() => import("../Commercial/Caisse"));
 const Clotures = lazy(() => import("../Atelier/Clotures"));
 const FacturationTickets = lazy(() => import("../Commercial/FacturationTickets"));
@@ -53,11 +54,13 @@ export const AchatsHub = () => {
 
 /** Statistiques : atelier, ventes, vue globale (toutes boutiques) */
 export const StatistiquesHub = () => {
-  const { hasAnyPermission, hasModule, isAllBoutiques, espaceActif } = useAuth();
+  const { hasAnyPermission, hasPermission, hasModule, isAllBoutiques, espaceActif } = useAuth();
   return (
     <PageOnglets defaut={espaceActif === "commerce" ? "ventes" : "atelier"} onglets={[
       { key: "atelier", label: "Atelier", visible: hasModule("atelier") && hasAnyPermission(["statistiques", "rapports"]), element: <Statistiques /> },
       { key: "ventes", label: "Ventes", visible: hasModule("commercial") && hasAnyPermission(["rapport_commercial", "rapports"]), element: <RapportCommercial /> },
+      // ✅ Bénéfice par activité : Atelier / Commerce / Global (charges communes, primes)
+      { key: "resultat", label: "Résultat", visible: hasPermission("statistiques"), element: <ResultatFinancier /> },
       { key: "catalogue", label: "Par catalogue", visible: hasAnyPermission(["rapport_commercial", "rapports", "statistiques", "stock"]), element: <StatsCatalogue /> },
       { key: "global", label: "Vue globale", visible: hasModule("commercial") && isAllBoutiques && hasAnyPermission(["statistiques", "rapports", "rapport_commercial"]), element: <VueGlobale /> },
     ]} />

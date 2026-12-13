@@ -24,3 +24,6 @@ export const constaterPerteDossier = (reparationId, motif) =>
   apiClient.post(`/depenses/reparation/${reparationId}/perte`, { motif }, cle());
 export const annulerPerteDossier = (reparationId, motif) =>
   apiClient.post(`/depenses/reparation/${reparationId}/perte/annuler`, { motif }, cle());
+
+// ✅ Activité de la dépense (Atelier / Commerce / Charges communes), même après validation
+export const changerAffectationDepense = (id, data) => apiClient.put(`/depenses/${id}/affectation`, data);

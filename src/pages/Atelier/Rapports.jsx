@@ -9,7 +9,7 @@ import { usePeriode, tnd, errMsg } from "../../utils/atelier";
 
 const RAPPORTS = {
   "rentabilite-reparations": { label: "Rentabilité par réparation" },
-  depenses: { label: "Dépenses", groupBy: { type: "Type", categorie: "Catégorie", fournisseur: "Fournisseur", mois: "Mois" } },
+  depenses: { label: "Dépenses", groupBy: { type: "Type", affectation: "Activité", categorie: "Catégorie", fournisseur: "Fournisseur", mois: "Mois" } },
   achats: { label: "Achats et coûts moyens par article" },
   consommations: { label: "Consommations", groupBy: { article: "Article", reparateur: "Réparateur", jour: "Jour" } },
   reparateurs: { label: "Réparations terminées et CA par réparateur" },

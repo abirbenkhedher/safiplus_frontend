@@ -18,7 +18,9 @@ import {
   FaBuilding,
   FaEdit,
 } from "react-icons/fa";
-import { getDepenses, getDepensesStats, deleteDepense, getCategoriesOccasion } from "../../api/depenses";
+import { getDepenses, getDepensesStats, deleteDepense, getCategoriesOccasion, changerAffectationDepense } from "../../api/depenses";
+import { getEntityHistory } from "../../api/history";
+import { AFFECTATIONS, infoAffectation, affectationDe, choixAffectationUtile } from "../../utils/affectationDepense";
 import DataTable from "../../components/common/DataTable";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import DepenseForm from "./DepenseForm";
@@ -26,7 +28,10 @@ import StatCard from "../../components/common/StatCard";
 
 const DepensesList = () => {
   // ✅ Récupérer l'utilisateur connecté
-  const { user, isAllBoutiques, boutiqueOf } = useAuth();
+  const { user, isAllBoutiques, boutiqueOf, hasModule, hasAnyPermission } = useAuth();
+  // ✅ Activité (Atelier / Commerce / Charges communes) : utile seulement avec les deux modules
+  const choixActivite = choixAffectationUtile(hasModule);
+  const peutChangerActivite = choixActivite && hasAnyPermission(["depenses", "achats"]);
 
   // ✅ Seul ADMIN peut supprimer
   const canDelete = ['ADMIN', 'SUPER_ADMIN'].includes(user?.role);
@@ -42,6 +47,8 @@ const DepensesList = () => {
     search: "",
     categorieVente: "",
     nature: "",
+    affectation: "",
+    categorieDiverse: "",
   });
   // ✅ Vente occasion : catégories (vente GSM occasion / vente PC occasion)
   const [catsOccasion, setCatsOccasion] = useState([]);
@@ -117,7 +124,7 @@ const DepensesList = () => {
   const hasActiveFilters = Object.values(filters).some((v) => v && v !== "");
 
   const resetFilters = () =>
-    setFilters({ type: "", dateDebut: "", dateFin: "", search: "", portee: "", categorieVente: "", nature: "" });
+    setFilters({ type: "", dateDebut: "", dateFin: "", search: "", portee: "", categorieVente: "", nature: "", affectation: "", categorieDiverse: "" });
 
   // ============================================================
   // ✅ Colonnes DataTable
@@ -196,9 +203,17 @@ const DepensesList = () => {
               </div>
             ) : (
             <div style={{ marginBottom: "2px" }}>
+              {/* ✅ Activité qui supporte la dépense */}
+              {choixActivite && (
+                <span className="badge-modern" style={{ fontSize: "10.5px", marginRight: 4, ...styleActivite(affectationDe(row)) }}>
+                  {infoAffectation(affectationDe(row))?.icone} {infoAffectation(affectationDe(row))?.label}
+                </span>
+              )}
+              {affectationDe(row) === "ATELIER" && (
               <span className={`badge-modern ${row.famille?.nom ? "badge-modern-primary" : "badge-modern-gray"}`} style={{ fontSize: "10.5px" }}>
                 {row.famille?.nom || "Générale"}
               </span>
+              )}
               {/* ✅ Dépense directe : dossier concerné */}
               {row.reparation?.numero && (
                 <span className="badge-modern badge-modern-warning" style={{ fontSize: "10.5px", marginLeft: 4 }}
@@ -252,7 +267,7 @@ const DepensesList = () => {
         ),
       },
     ],
-    []
+    [choixActivite]
   );
 
   return (
@@ -328,6 +343,29 @@ const DepensesList = () => {
               bg="rgba(245, 158, 11, 0.1)"
             />
           </div>
+          {choixActivite && stats.parAffectation && (
+            <div className="col-12 col-lg-8">
+              <div className="card-modern" style={{ padding: "12px 16px", height: "100%" }}>
+                <div style={{ fontSize: 11, fontWeight: 600, color: "var(--gray-500)", textTransform: "uppercase", letterSpacing: ".5px", marginBottom: 8 }}>
+                  Dépenses d'exploitation par activité
+                </div>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  {AFFECTATIONS.map((a) => (
+                    <button key={a.value} type="button" title={`Afficher les dépenses : ${a.label}`}
+                      onClick={() => setFilters({ ...filters, affectation: filters.affectation === a.value ? "" : a.value })}
+                      style={{ flex: "1 1 140px", textAlign: "left", border: filters.affectation === a.value ? "2px solid var(--primary)" : "1px solid var(--gray-200)", borderRadius: 10, padding: "8px 12px", background: "var(--surface)", cursor: "pointer" }}>
+                      <div style={{ fontSize: 12.5, color: "var(--gray-600)" }}>{a.icone} {a.label}</div>
+                      <div style={{ fontSize: 16, fontWeight: 700, color: "var(--gray-900)" }}>{fmt(stats.parAffectation[a.value]?.total)} DT</div>
+                      <div style={{ fontSize: 11, color: "var(--gray-500)" }}>{stats.parAffectation[a.value]?.count || 0} dépense(s)</div>
+                    </button>
+                  ))}
+                </div>
+                <div style={{ fontSize: 11, color: "var(--gray-500)", marginTop: 6 }}>
+                  Achats de marchandises pour le stock exclus (comptés au coût des articles vendus) ; vente occasion à part.
+                </div>
+              </div>
+            </div>
+          )}
           {stats.occasion?.count > 0 && (
             <div className="col-6 col-lg-4">
               <KpiCard
@@ -397,6 +435,32 @@ const DepensesList = () => {
             >
               <option value="">Toutes les catégories occasion</option>
               {catsOccasion.map((c) => <option key={c._id} value={c._id}>{c.nom}</option>)}
+            </select>
+          )}
+
+          {/* ✅ Activité : Atelier / Commerce / Charges communes */}
+          {choixActivite && filters.type !== "OCCASION" && (
+            <select
+              className="form-control-modern"
+              style={{ height: "42px" }}
+              value={filters.affectation || ""}
+              onChange={(e) => setFilters({ ...filters, affectation: e.target.value })}
+            >
+              <option value="">Toutes les activités</option>
+              {AFFECTATIONS.map((a) => <option key={a.value} value={a.value}>{a.icone} {a.label}</option>)}
+            </select>
+          )}
+
+          {/* ✅ Catégorie d'une dépense diverse (loyer, transport…) */}
+          {(!filters.type || filters.type === "DIVERSE") && (
+            <select
+              className="form-control-modern"
+              style={{ height: "42px" }}
+              value={filters.categorieDiverse || ""}
+              onChange={(e) => setFilters({ ...filters, categorieDiverse: e.target.value })}
+            >
+              <option value="">Toutes les catégories</option>
+              {["Transport", "Nettoyage", "Fourniture", "Loyer", "Salaire", "Autre"].map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           )}
 
@@ -547,6 +611,9 @@ const DepensesList = () => {
         <DepenseDetailsModal
           depense={viewing}
           onClose={() => setViewing(null)}
+          choixActivite={choixActivite}
+          peutChangerActivite={peutChangerActivite && viewing.statut !== "annulee" && !["OCCASION", "REPARATION"].includes(viewing.type) && !(viewing.boutique && isAllBoutiques)}
+          onActiviteChangee={(d) => { setViewing({ ...viewing, affectation: d.affectation, famille: d.affectation === "ATELIER" ? viewing.famille : null }); load(); }}
           onEdit={
             canDelete && viewing.type !== "ACHAT" && !(viewing.type === "OCCASION" && viewing.occasion?.categorie !== "GENERALE")
               ? () => {
@@ -622,7 +689,7 @@ const KpiCard = ({ subtitle, ...rest }) => (
 // ============================================================
 // ✅ Sous-composant : Modal détails dépense (plus clair)
 // ============================================================
-const DepenseDetailsModal = ({ depense, onClose, onEdit }) => {
+const DepenseDetailsModal = ({ depense, onClose, onEdit, choixActivite, peutChangerActivite, onActiviteChangee }) => {
   const fmt = (n) =>
     new Intl.NumberFormat("fr-FR", {
       minimumFractionDigits: 2,
@@ -799,6 +866,10 @@ const DepenseDetailsModal = ({ depense, onClose, onEdit }) => {
             }
           />
 
+          {choixActivite && depense.type !== "OCCASION" && (
+            <ActiviteDepense depense={depense} modifiable={peutChangerActivite} onChange={onActiviteChangee} />
+          )}
+
           {depense.categorieDiverse && (
             <DetailRow
               icon={<FaTruck />}
@@ -858,6 +929,9 @@ const DepenseDetailsModal = ({ depense, onClose, onEdit }) => {
           )}
         </div>
 
+        {/* ✅ Historique des modifications (montant, activité, famille…) */}
+        <HistoriqueDepense id={depense._id} cle={`${depense.affectation}-${depense.montant}`} />
+
         {/* FOOTER avec boutons */}
         <div
           style={{
@@ -887,6 +961,115 @@ const DepenseDetailsModal = ({ depense, onClose, onEdit }) => {
           )}
         </div>
       </div>
+    </div>
+  );
+};
+
+// ✅ Couleur d'une activité
+const styleActivite = (a) => ({
+  ATELIER: { background: "rgba(var(--primary-rgb), 0.12)", color: "var(--primary)" },
+  COMMERCE: { background: "rgba(16, 185, 129, 0.14)", color: "#047857" },
+  COMMUNE: { background: "rgba(245, 158, 11, 0.16)", color: "#b45309" },
+}[a] || {});
+
+// ============================================================
+// ✅ Activité de la dépense : affichage et changement (utilisateur autorisé, tracé)
+// ============================================================
+const ActiviteDepense = ({ depense, modifiable, onChange }) => {
+  const actuelle = affectationDe(depense);
+  const [edition, setEdition] = useState(false);
+  const [choix, setChoix] = useState(actuelle);
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const enregistrer = async () => {
+    setEnCours(true); setErreur("");
+    try {
+      const r = await changerAffectationDepense(depense._id, { affectation: choix });
+      setEdition(false);
+      onChange?.(r.data.data);
+    } catch (e) {
+      setErreur(e?.response?.data?.message || "Modification impossible");
+    } finally { setEnCours(false); }
+  };
+  const info = infoAffectation(actuelle);
+  return (
+    <DetailRow
+      icon={<FaBuilding />}
+      label="Activité"
+      value={edition ? (
+        <div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {AFFECTATIONS.map((a) => (
+              <button key={a.value} type="button" onClick={() => setChoix(a.value)}
+                className={`btn-modern btn-sm ${choix === a.value ? "btn-modern-primary" : "btn-modern-outline"}`}>
+                {a.icone} {a.label}
+              </button>
+            ))}
+          </div>
+          {choix !== "ATELIER" && depense.famille && (
+            <div style={{ fontSize: 11.5, color: "var(--gray-500)", marginTop: 4 }}>La famille de l'atelier sera retirée.</div>
+          )}
+          {erreur && <div style={{ fontSize: 12, color: "var(--danger)", marginTop: 4 }}>{erreur}</div>}
+          <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+            <button type="button" className="btn-modern btn-sm btn-modern-primary" disabled={enCours || choix === actuelle} onClick={enregistrer}>
+              {enCours ? "…" : "Enregistrer"}
+            </button>
+            <button type="button" className="btn-modern btn-sm btn-modern-outline" onClick={() => { setEdition(false); setChoix(actuelle); }}>Annuler</button>
+          </div>
+        </div>
+      ) : (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <span className="badge-modern" style={{ fontSize: 11.5, ...styleActivite(actuelle) }}>{info?.icone} {info?.label}</span>
+          {modifiable && (
+            <button type="button" className="btn-modern btn-sm btn-modern-outline" onClick={() => setEdition(true)}>Changer</button>
+          )}
+        </span>
+      )}
+    />
+  );
+};
+
+// ============================================================
+// ✅ Historique d'une dépense : qui a changé quoi (ancien → nouveau)
+// ============================================================
+const LIB_CHAMPS = {
+  montant: "Montant", affectation: "Activité", famille: "Famille", reparation: "Dossier",
+  dateDepense: "Date", categorieDiverse: "Catégorie", designation: "Désignation", modePaiement: "Paiement",
+};
+const valeurLisible = (k, v) => {
+  if (v === null || v === undefined || v === "") return "—";
+  if (k === "affectation") return infoAffectation(v)?.label || v;
+  if (k === "dateDepense") return new Date(v).toLocaleDateString("fr-FR");
+  if (k === "famille" || k === "reparation") return "modifié";
+  return String(v);
+};
+const HistoriqueDepense = ({ id, cle }) => {
+  const [lignes, setLignes] = useState(null);
+  useEffect(() => {
+    let actif = true;
+    getEntityHistory("Depense", id).then((r) => { if (actif) setLignes(r.data || []); }).catch(() => { if (actif) setLignes([]); });
+    return () => { actif = false; };
+  }, [id, cle]);
+  if (!lignes || lignes.length === 0) return null;
+  const qui = (u) => (u ? `${u.firstName || ""} ${u.lastName || ""}`.trim() || u.username : "—");
+  const ACTIONS = { CREATE: "Création", UPDATE: "Modification", VALIDATE: "Validation", CANCEL: "Annulation", DELETE: "Suppression" };
+  return (
+    <div style={{ padding: "0 24px 16px" }}>
+      <div style={{ fontSize: 10.5, fontWeight: 600, color: "var(--gray-500)", textTransform: "uppercase", letterSpacing: ".5px", margin: "4px 0 6px" }}>
+        Historique
+      </div>
+      {lignes.slice(0, 20).map((h) => (
+        <div key={h._id} style={{ fontSize: 12, padding: "6px 0", borderBottom: "1px solid var(--gray-100)" }}>
+          <span style={{ color: "var(--gray-500)" }}>{new Date(h.createdAt).toLocaleString("fr-FR")}</span>
+          {" · "}<strong>{ACTIONS[h.action] || h.action}</strong>{" · "}{qui(h.user)}
+          {h.changes && Object.entries(h.changes).map(([k, c]) => (
+            <div key={k} style={{ color: "var(--gray-700)" }}>
+              {LIB_CHAMPS[k] || k} : {valeurLisible(k, c?.old)} → {valeurLisible(k, c?.new)}
+            </div>
+          ))}
+          {!h.changes && h.comment && <div style={{ color: "var(--gray-600)" }}>{h.comment}</div>}
+        </div>
+      ))}
     </div>
   );
 };

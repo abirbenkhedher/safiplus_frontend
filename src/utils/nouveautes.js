@@ -12,6 +12,25 @@
 export const NOUVEAUTES = [
   // (les anciennes nouveautés ont été retirées le 2026-12-11 ; l'assistant les connaît toujours)
   {
+    id: "resultat-par-activite",
+    date: "2026-12-13",
+    module: "commerce",
+    titre: "Résultat par activité : le vrai bénéfice de l'Atelier, du Commerce et de l'entreprise",
+    aQuoiCa: "Nouvel onglet Statistiques → « Résultat » : pour chaque activité, chiffre d'affaires HT, coût des ventes, marge brute, dépenses, charges communes, bénéfice net, primes, bénéfice final et taux de rentabilité. Le Commerce compte ses ventes au coût moyen (CMUP) figé à la vente, moins les retours ; ses achats de marchandises ne sont pas des dépenses. Cliquez sur un montant du Commerce pour voir les opérations. Les charges communes (loyer, électricité…) se règlent : sans répartition (déduites seulement du résultat global), pourcentage fixe, au prorata du CA ou de la marge ; chaque règle garde son mois de départ.",
+    exemple: "Loyer 1 000 DT en charge commune, règle « 60 % Atelier » : 600 DT pèsent sur l'Atelier, 400 DT sur le Commerce, et le bénéfice global ne change pas.",
+    ou: "Statistiques → onglet « Résultat » ; bouton « Charges communes » (réglage par l'administrateur). Prime sur bénéfice → « Commerce ».",
+    lien: { nom: "Résultat", path: "/statistiques?onglet=resultat" },
+  },
+  {
+    id: "affectation-depenses-activite",
+    date: "2026-12-13",
+    titre: "Dépenses : indiquez l'activité concernée (Atelier, Commerce ou Charges communes)",
+    aQuoiCa: "Chaque dépense diverse dit maintenant quelle activité la supporte : l'Atelier (réparation), le Commerce (vente d'articles) ou les deux (charges communes : loyer, électricité…). Elle n'est saisie qu'une fois. Les dépenses du Commerce ne sont plus déduites du bénéfice de l'atelier. Vos anciennes dépenses restent « Atelier » : vos statistiques ne changent pas, vous pouvez les reclasser. Chaque changement est gardé dans l'historique de la dépense.",
+    exemple: "Publicité Facebook pour les accessoires, 120 DT : Nouvelle dépense → Diverse → « Commerce ». Loyer 1 000 DT : « Charges communes ».",
+    ou: "Dépenses → Nouvelle dépense (type Diverse) ; liste : filtre « Activité » et cadre « Dépenses par activité » ; fiche d'une dépense → Activité → « Changer ».",
+    lien: { nom: "Dépenses", path: "/depenses" },
+  },
+  {
     id: "repartition-depenses-generales",
     date: "2026-12-13",
     module: "atelier",

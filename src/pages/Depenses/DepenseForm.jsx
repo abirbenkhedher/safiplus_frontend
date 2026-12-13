@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useFamilles } from "../../hooks/useFamilles";
 import { getReparations } from "../../api/reparations";
 import { ScanButton } from "../../components/common/ScanCode";
+import { AFFECTATIONS, affectationDe, affectationParDefaut, choixAffectationUtile } from "../../utils/affectationDepense";
 
 const CATEGORIES_DIVERSE = ["Transport", "Nettoyage", "Fourniture", "Loyer", "Salaire", "Autre"];
 const MODES_PAIEMENT = [
@@ -19,11 +20,18 @@ const DepenseForm = ({ depense, onClose, onSaved, reparationInitiale = null }) =
   const isEdit = !!depense;
   // ✅ Vue globale = consultation : on n'y saisit que des dépenses ADMINISTRATIVES
   // (les dépenses d'une boutique se saisissent dans la boutique)
-  const { isAllBoutiques } = useAuth();
+  const { isAllBoutiques, hasModule, espaceActif } = useAuth();
   const familles = useFamilles();
+  // ✅ Activité qui supporte la dépense ; choix masqué si la société n'a qu'un module
+  const atelierDispo = hasModule("atelier");
+  const choixActivite = choixAffectationUtile(hasModule);
+  const affectationInitiale = depense
+    ? affectationDe(depense)
+    : !choixActivite ? affectationParDefaut(hasModule) : espaceActif === "commerce" ? "COMMERCE" : "ATELIER";
 
   const [form, setForm] = useState({
-    type: depense?.type || "REPARATION",
+    type: depense?.type || (atelierDispo && affectationInitiale === "ATELIER" ? "REPARATION" : "DIVERSE"),
+    affectation: affectationInitiale || "ATELIER",
     montant: depense?.montant ?? "",
     categorieDiverse: depense?.categorieDiverse || "",
     motifDiverse: depense?.motifDiverse || "",
@@ -86,6 +94,10 @@ const DepenseForm = ({ depense, onClose, onSaved, reparationInitiale = null }) =
       setSaving(true);
       const payload = { ...form, montant: Number(form.montant) };
       if (form.type !== "OCCASION") delete payload.categorieVente;
+      // ✅ Réparation = Atelier ; vente occasion = sans affectation ; hors Atelier : pas de famille
+      if (form.type === "OCCASION") delete payload.affectation;
+      else if (form.type === "REPARATION") payload.affectation = "ATELIER";
+      if (payload.affectation && payload.affectation !== "ATELIER") payload.famille = "";
       // ✅ Directe : rattachée au dossier ("" = retirer le rattachement)
       if (form.type === "REPARATION") payload.reparation = nature === "directe" && dossier ? dossier._id : "";
       else if (isEdit && depense?.reparation) payload.reparation = "";
@@ -142,11 +154,11 @@ const DepenseForm = ({ depense, onClose, onSaved, reparationInitiale = null }) =
 
           {/* Type toggle */}
           <div style={{ display: "flex", gap: "10px", marginBottom: "16px" }}>
-            {["REPARATION", "DIVERSE", "OCCASION"].map((t) => (
+            {["REPARATION", "DIVERSE", "OCCASION"].filter((t) => t !== "REPARATION" || atelierDispo).map((t) => (
               <button
                 type="button"
                 key={t}
-                onClick={() => set("type", t)}
+                onClick={() => setForm((f) => ({ ...f, type: t, ...(t === "REPARATION" ? { affectation: "ATELIER" } : {}) }))}
                 style={{
                   flex: 1,
                   padding: "10px",
@@ -163,6 +175,23 @@ const DepenseForm = ({ depense, onClose, onSaved, reparationInitiale = null }) =
               </button>
             ))}
           </div>
+
+          {form.type === "DIVERSE" && choixActivite && (
+            <Field label="Activité concernée *">
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {AFFECTATIONS.map((a) => (
+                  <button key={a.value} type="button" onClick={() => set("affectation", a.value)}
+                    className={`btn-modern btn-sm ${form.affectation === a.value ? "btn-modern-primary" : "btn-modern-outline"}`}>
+                    {a.icone} {a.label}
+                  </button>
+                ))}
+              </div>
+              <div style={{ fontSize: 11.5, color: "var(--gray-500)", marginTop: 4 }}>
+                {AFFECTATIONS.find((a) => a.value === form.affectation)?.aide}
+                {" "}La dépense est saisie une seule fois : elle compte dans les statistiques de cette activité et dans le global.
+              </div>
+            </Field>
+          )}
 
           <Field label="Montant (DT) *">
             <input
@@ -226,7 +255,7 @@ const DepenseForm = ({ depense, onClose, onSaved, reparationInitiale = null }) =
             <ChoixDossier dossier={dossier} onChange={setDossier} familles={familles} verrouille={!!reparationInitiale && !isEdit} />
           )}
 
-          {form.type !== "OCCASION" && !(form.type === "REPARATION" && nature === "directe" && !isAllBoutiques) && (
+          {form.type !== "OCCASION" && atelierDispo && (form.type === "REPARATION" || form.affectation === "ATELIER") && !(form.type === "REPARATION" && nature === "directe" && !isAllBoutiques) && (
           <Field label="Famille (statistiques Bénéfice)">
             <select
               value={form.famille}
