@@ -38,8 +38,8 @@ export const getDocumentsReparation = (id) => apiClient.get(`/ventes/reparation/
 export const getArticlesComptoir = (search) => apiClient.get("/ventes/comptoir/articles", { params: { search } });
 // ✅ Grille de la caisse : articles les plus vendus (complétée par les autres articles en stock)
 export const getFavorisComptoir = () => apiClient.get("/ventes/comptoir/favoris");
-// ✅ Grille choisie par la boutique (ordre conservé) ; [] = automatique
-export const setGrilleComptoir = (articles) => apiClient.put("/ventes/comptoir/grille", { articles });
+// ✅ Grille choisie par la boutique (ordre conservé, vide permis) ; automatique = plus vendus
+export const setGrilleComptoir = (articles, automatique = false) => apiClient.put("/ventes/comptoir/grille", { articles, automatique });
 export const venteComptoir = (data, key) => apiClient.post("/ventes/comptoir", data, idem(key));
 export const getComptoirJour = (params) => apiClient.get("/ventes/comptoir/jour", { params });
 export const nouvelleCleVente = () => newKey();

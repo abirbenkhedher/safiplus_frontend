@@ -468,7 +468,7 @@ const Comptoir = () => {
                 ))}
               </div>
             )}
-            {!terme && !lectureSeule && favoris && favoris.length === 0 && (
+            {!terme && !lectureSeule && favoris && favoris.length === 0 && !grillePerso && (
               <div className="at-muted mb-2">
                 Aucun produit à vendre pour l'instant.{" "}
                 {peutCreer ? <button type="button" className="at-link" onClick={() => creerProduit("")}>Ajouter un produit</button> : <Link to="/stock">Voir les produits</Link>}

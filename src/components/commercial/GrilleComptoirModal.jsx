@@ -7,7 +7,8 @@ import { ScanButton } from "../common/ScanCode";
 
 // ============================================================
 // ✅ Grille de la vente comptoir : choisir les produits affichés et leur ordre
-// (glisser-déposer ou flèches). Liste vide = grille automatique (plus vendus).
+// (glisser-déposer ou flèches). Liste vide = aucun produit affiché ;
+// « Revenir à l'automatique » = produits les plus vendus.
 // ============================================================
 const MAX = 60;
 
@@ -55,10 +56,10 @@ const GrilleComptoirModal = ({ actuels = [], perso, onClose, onSaved }) => {
   });
   const retirer = (i) => setListe((l) => l.filter((_, j) => j !== i));
 
-  const enregistrer = async (articles) => {
+  const enregistrer = async (articles, automatique = false) => {
     setBusy(true); setErreur("");
     try {
-      await setGrilleComptoir(articles);
+      await setGrilleComptoir(articles, automatique);
       onSaved();
     } catch (e) { setErreur(errMsg(e)); setBusy(false); }
   };
@@ -68,7 +69,7 @@ const GrilleComptoirModal = ({ actuels = [], perso, onClose, onSaved }) => {
       submitLabel="Enregistrer la grille" onSubmit={() => enregistrer(liste.map((a) => a._id))}
       extraButtons={perso ? (
         <button type="button" className="btn-modern btn-modern-outline" disabled={busy}
-          onClick={() => enregistrer([])} title="Afficher automatiquement les produits les plus vendus">
+          onClick={() => enregistrer([], true)} title="Afficher automatiquement les produits les plus vendus">
           Revenir à l'automatique
         </button>
       ) : null}>
