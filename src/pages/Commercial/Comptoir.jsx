@@ -47,7 +47,6 @@ const lireTactile = () => {
 
 const Comptoir = () => {
   const { hasPermission } = useAuth();
-  const voirMarge = hasPermission("ventes") || hasPermission("rapports");
   const lectureSeule = isGlobalView();
   const [params, setParams] = useState(null);
   const [search, setSearch] = useState("");
@@ -324,7 +323,8 @@ const Comptoir = () => {
           {tactile ? <><FaCompress /> Quitter le mode caisse</> : <><FaExpand /> Mode caisse tactile</>}
         </button>
       </PageHeader>
-      <Alert msg={msg?.text} type={msg?.type || "danger"} onClose={() => setMsg(null)} />
+      {/* Succès en haut ; les erreurs s'affichent juste au-dessus du bouton « Encaisser » */}
+      {msg?.type === "success" && <Alert msg={msg.text} type="success" onClose={() => setMsg(null)} />}
       {!tactile && !lectureSeule && aideClavier.length > 0 && (
         <div className="doc-raccourcis" aria-label="Raccourcis clavier">
           <FaKeyboard />
@@ -547,6 +547,9 @@ const Comptoir = () => {
             {manque > 0 && <div className="d-flex justify-content-between" style={{ color: "#ef4444" }}><span>{client ? "Reste à crédit" : "Manque"}</span><b>{tnd(manque)}</b></div>}
 
             <div className="comptoir-encaisser-zone">
+            {msg && msg.type !== "success" && (
+              <div className="mt-3 mb-n3"><Alert msg={msg.text} type={msg.type || "danger"} onClose={() => setMsg(null)} /></div>
+            )}
             <button type="button" className="btn-modern btn-modern-primary w-100 mt-3 comptoir-btn-encaisser justify-content-center"
               style={tactile ? { minHeight: 64, fontSize: 20 } : { padding: "14px 0", fontSize: 17 }}
               disabled={busy || lectureSeule || !panier.length} onClick={encaisser}>
@@ -569,7 +572,6 @@ const Comptoir = () => {
           <div className="row g-3 mt-1 mb-3">
             <div className="col-6 col-lg-3"><Kpi tone="primary" label="Tickets du jour" value={jour.totaux.nombre} /></div>
             <div className="col-6 col-lg-3"><Kpi tone="success" label="Ventes du jour TTC" value={tnd(jour.totaux.ttc)} hint={`HT ${tnd(jour.totaux.ht)}`} /></div>
-            {voirMarge && <div className="col-6 col-lg-3"><Kpi tone="info" label="Marge sur articles" value={tnd(jour.totaux.margeArticles)} hint={`Coût ${tnd(jour.totaux.coutArticles)}`} /></div>}
             <div className="col-6 col-lg-3"><Kpi tone="gray" label="Encaissé par mode" value={tnd(Object.values(jour.totaux.parMode).reduce((s, v) => s + v, 0))}
               hint={Object.entries(jour.totaux.parMode).map(([m, v]) => `${modeLabel(m)} ${tnd(v)}`).join(" · ") || "—"} /></div>
           </div>

@@ -12,6 +12,14 @@
 export const NOUVEAUTES = [
   // (les anciennes nouveautés ont été retirées le 2026-12-11 ; l'assistant les connaît toujours)
   {
+    id: "messages-visibles",
+    date: "2026-12-14",
+    titre: "Les messages d'erreur s'affichent là où vous travaillez",
+    aQuoiCa: "Quand un message (erreur ou confirmation) apparaît en haut de la page alors que vous êtes plus bas, une copie s'affiche maintenant en bas de l'écran : plus besoin de remonter pour le lire. À la vente comptoir, les erreurs s'affichent directement au-dessus du bouton « Encaisser ». La carte « Marge sur articles » a aussi été retirée de la vente comptoir (elle reste dans le Rapport commercial).",
+    exemple: "Vente à crédit au « Client comptoir » : le message « Il manque … Choisissez un client » apparaît juste au-dessus du bouton « Encaisser ».",
+    ou: "Toutes les pages ; Vente comptoir → au-dessus du bouton « Encaisser ».",
+  },
+  {
     id: "commissions-atelier-commerce",
     date: "2026-12-13",
     titre: "Primes et commissions : un seul système pour l'Atelier et le Commerce",

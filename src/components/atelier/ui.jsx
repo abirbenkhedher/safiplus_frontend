@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Modal } from "react-bootstrap";
 import { FaInbox } from "react-icons/fa";
 import "../../styles/atelier.css";
@@ -81,14 +83,50 @@ export const StatutBadge = ({ statut }) => {
 /** Carte indicateur : même carte KPI que toute l'application. */
 export const Kpi = (props) => <StatCard {...props} />;
 
-export const Alert = ({ msg, type = "danger", onClose }) =>
-  msg ? (
-    <div className={`at-alert at-alert-${type}`} role="alert">
+/**
+ * Message d'erreur / de succès. S'il apparaît hors de l'écran (page défilée),
+ * une copie flottante s'affiche en bas de l'écran pour qu'on le voie là où l'on travaille.
+ * Elle disparaît quand le message d'origine redevient visible ou quand on le ferme
+ * (succès / info : au bout de 6 s). Seuls les messages refermables (onClose) flottent :
+ * les bandeaux fixes de la page restent à leur place.
+ */
+export const Alert = ({ msg, type = "danger", onClose }) => {
+  const ref = useRef(null);
+  const [flotte, setFlotte] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!msg || !onClose || !el || typeof IntersectionObserver === "undefined") return undefined;
+    let timer = null;
+    const obs = new IntersectionObserver(([e]) => {
+      clearTimeout(timer);
+      if (e.isIntersecting) { setFlotte(false); return; }
+      setFlotte(true);
+      if (type === "success" || type === "info") timer = setTimeout(() => setFlotte(false), 6000);
+    });
+    obs.observe(el);
+    return () => { obs.disconnect(); clearTimeout(timer); setFlotte(false); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [msg, type]);
+
+  if (!msg) return null;
+  const contenu = (
+    <>
       <span>{msg}</span>
       {(type === "danger" || type === "warning") && <Pourquoi message={msg} />}
       {onClose && <button type="button" className="at-alert-close" onClick={onClose} aria-label="Fermer">×</button>}
-    </div>
-  ) : null;
+    </>
+  );
+  return (
+    <>
+      <div ref={ref} className={`at-alert at-alert-${type}`} role="alert">{contenu}</div>
+      {flotte && createPortal(
+        <div className={`at-alert at-alert-${type} at-alert-flottante`} role="alert">{contenu}</div>,
+        document.body,
+      )}
+    </>
+  );
+};
 
 /** Onglets segmentés. tabs = [[clé, libellé], ...] */
 export const Tabs = ({ tabs, value, onChange }) => (
