@@ -6,11 +6,11 @@ import { getReparateurs } from "../api/atelier";
  * Articles (lignes de stock) de la boutique active.
  * usage = "reparation" | "vente" (inclut « les deux ») ; absent = tous.
  */
-export const useArticles = (usage) => {
+export const useArticles = (usage, version = 0) => {
   const [articles, setArticles] = useState([]);
   useEffect(() => {
     getStock(usage ? { usage } : undefined).then((r) => setArticles(r.data.data || [])).catch(() => setArticles([]));
-  }, [usage]);
+  }, [usage, version]); // version : changer la valeur recharge la liste
   return articles;
 };
 

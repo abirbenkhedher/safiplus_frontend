@@ -11,7 +11,11 @@ import { ScanButton } from "../../components/common/ScanCode";
 /** Stock détaillé : transferts entre boutiques et inventaire. */
 const StockOperations = () => {
   const { boutiques, activeBoutique } = useAuth();
-  const articles = useArticles();
+  const [version, setVersion] = useState(0);
+  const articles = useArticles(undefined, version);
+  // ✅ Appareils d'occasion : non transférables (leur fiche ne suit pas)
+  const transferables = articles.filter((a) => a.usage !== "occasion");
+  const [envoi, setEnvoi] = useState(false);
   const [params, setParams] = useState(null);
   const [tr, setTr] = useState({ stockId: "", boutiqueDestination: "", quantite: 1, motif: "" });
   const [counts, setCounts] = useState({});
@@ -24,8 +28,14 @@ const StockOperations = () => {
   const transfert = async (e) => {
     e.preventDefault();
     if (!tr.stockId) { setMsg({ text: "Choisissez l'article (nom, ou code écrit / scanné)" }); return; }
-    try { const r = await transfertStock(tr); setMsg({ type: "success", text: `${r.data.message} (coût unitaire ${tnd(r.data.data.coutUnitaire)})` }); }
-    catch (err) { setMsg({ text: errMsg(err) }); }
+    if (envoi) return; // ✅ pas de double transfert sur double clic
+    setEnvoi(true);
+    try {
+      const r = await transfertStock(tr);
+      setMsg({ type: "success", text: `${r.data.message} (coût unitaire ${tnd(r.data.data.coutUnitaire)})` });
+      setVersion((v) => v + 1); // quantités à jour
+    } catch (err) { setMsg({ text: errMsg(err) }); }
+    finally { setEnvoi(false); }
   };
 
   // ✅ Inventaire au scan : chaque code lu (douchette, caméra ou écrit + Entrée) compte +1
@@ -64,7 +74,7 @@ const StockOperations = () => {
           <p className="at-muted mb-0">Aucune autre boutique accessible.</p>
         ) : (
           <form className="row g-3 align-items-end" onSubmit={transfert}>
-            <Field label="Article" col="col-12 col-lg-5"><ArticleSelect articles={articles} value={tr.stockId} onChange={(v) => setTr({ ...tr, stockId: v })} /></Field>
+            <Field label="Article" col="col-12 col-lg-5"><ArticleSelect articles={transferables} value={tr.stockId} onChange={(v) => setTr({ ...tr, stockId: v })} /></Field>
             <Field label="Boutique de destination" col="col-12 col-md-6 col-lg-3">
               <select required className="form-control-modern" value={tr.boutiqueDestination} onChange={(e) => setTr({ ...tr, boutiqueDestination: e.target.value })}>
                 <option value="">— Choisir —</option>
@@ -72,7 +82,7 @@ const StockOperations = () => {
               </select>
             </Field>
             <Field label="Quantité" col="col-6 col-md-3 col-lg-2"><input type="number" min="1" step="1" className="form-control-modern" value={tr.quantite} onChange={(e) => setTr({ ...tr, quantite: e.target.value })} /></Field>
-            <div className="col-6 col-md-3 col-lg-2"><button className="btn-modern btn-modern-primary w-100 justify-content-center" disabled={!detaille}><FaExchangeAlt /> Transférer</button></div>
+            <div className="col-6 col-md-3 col-lg-2"><button className="btn-modern btn-modern-primary w-100 justify-content-center" disabled={!detaille || envoi}><FaExchangeAlt /> {envoi ? "Transfert…" : "Transférer"}</button></div>
           </form>
         )}
       </Card>
