@@ -32,7 +32,7 @@ const FacturationCard = ({ reparation, onChanged }) => {
   if (!canRead) return null;
 
   const factureActive = docs.find((d) => d.type === "FACTURE" && ["brouillon", "valide"].includes(d.statut));
-  const ouvrir = (d) => navigate(`/ventes?${d.type !== "FACTURE" ? `type=${d.type}&` : ""}doc=${d._id}`);
+  const ouvrir = (d) => navigate(`/ventes?type=${d.type}&doc=${d._id}`);
   const lancer = (type) => { if (!blockInGlobalView()) setFacturer(type); };
 
   return (

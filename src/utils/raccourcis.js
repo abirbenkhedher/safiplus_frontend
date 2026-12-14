@@ -20,13 +20,14 @@ export const SCOPES = {
     ],
   },
   achat: {
-    titre: "Factures d'achat (entrée en stock)",
+    titre: "Documents d'achat (factures, bons de commande, bons de livraison)",
     actif: true,
     actions: [
-      ["enregistrer", "F1", "Enregistrer en brouillon"],
-      ["valider", "F2", "Enregistrer et valider (entrée en stock)"],
+      ["enregistrer", "F1", "Enregistrer (brouillon)"],
+      ["valider", "F2", "Valider / créer le document"],
       ["article", "F3", "Aller à la saisie d'article"],
       ["fournisseur", "F4", "Choisir le fournisseur"],
+      ["ligneLibre", "F6", "Ajouter une ligne libre (service…)"],
       ["supprimerLigne", "Ctrl+Delete", "Supprimer la ligne en cours"],
     ],
   },

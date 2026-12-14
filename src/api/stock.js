@@ -51,3 +51,7 @@ export const entreeStock = (id, data) => apiClient.post(`/stock/${id}/entree`, d
 // ============================================================
 export const genererCodeBarre = () => apiClient.post("/stock/code-barres/generer");
 export const completerCodesBarres = (ids) => apiClient.post("/stock/code-barres/completer", { ids });
+
+// ✅ Stock des autres boutiques (consultation : quantités et prix de vente, jamais de coût)
+export const getDisponibiliteBoutiques = (search) => apiClient.get("/stock/boutiques/disponibilite", { params: { search } });
+export const getAutresBoutiques = (id) => apiClient.get(`/stock/${id}/autres-boutiques`);

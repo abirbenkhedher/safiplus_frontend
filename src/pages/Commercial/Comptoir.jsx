@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import {
   getArticlesComptoir, getFavorisComptoir, venteComptoir, getComptoirJour, getParametresVente, nouvelleCleVente, MODES_REGLEMENT, MODE_CREDIT, modeLabel, getSolde,
 } from "../../api/ventes";
-import { getStockReferentiels } from "../../api/stock";
+import { getStockReferentiels, getAutresBoutiques } from "../../api/stock";
 import ProduitForm from "../Stock/ProduitForm";
 import RetourClientModal from "../../components/commercial/RetourClientModal";
 import GrilleComptoirModal from "../../components/commercial/GrilleComptoirModal";
@@ -126,6 +126,7 @@ const Comptoir = () => {
     .then((r) => { setFavoris(r.data.data || []); setGrillePerso(!!r.data.perso); })
     .catch(() => { if (videSiErreur) setFavoris([]); });
   const peutCaisse = hasPermission("caisse");
+  const voirAutresBoutiques = hasPermission("voir_stock_boutiques");
   const loadJour = () => {
     getComptoirJour().then((r) => setJour(r.data.data)).catch(() => {});
     chargerFavoris(true);
@@ -171,11 +172,18 @@ const Comptoir = () => {
     setPanier((p) => {
       const i = p.findIndex((l) => l.stock === a._id);
       if (i >= 0) return p.map((l, j) => (j === i ? { ...l, quantite: Number(l.quantite) + 1 } : l));
-      return [...p, { type: "article", stock: a._id, designation: a.designation, code: a.code, dispo: a.quantite, quantite: 1, prixUnitaire: prixDe(a), remisePct: 0, tauxTVA: a.tauxTVA ?? tva }];
+      // cmp : coût moyen HT (seulement si autorisé) — affiché à l'écran, jamais envoyé ni imprimé
+      return [...p, { type: "article", stock: a._id, designation: a.designation, code: a.code, dispo: a.quantite, quantite: 1, prixUnitaire: prixDe(a), remisePct: 0, tauxTVA: a.tauxTVA ?? tva, cmp: a.cmp ?? null }];
     });
     setSearch("");
     majResultats([]);
     focusRecherche();
+    // ✅ Stock des autres boutiques (même référence) : affiché si l'article manque ici
+    if (voirAutresBoutiques && !panier.some((l) => l.stock === a._id)) {
+      getAutresBoutiques(a._id)
+        .then((r) => setPanier((p) => p.map((l) => (l.stock === a._id ? { ...l, ailleurs: r.data.data?.autres || [] } : l))))
+        .catch(() => {});
+    }
   };
   const ajouterLibre = () => setPanier((p) => [...p, { type: "libre", designation: "", quantite: 1, prixUnitaire: 0, remisePct: 0, tauxTVA: tva }]);
   const setLigne = (i, patch) => setPanier((p) => p.map((l, j) => (j === i ? { ...l, ...patch } : l)));
@@ -303,7 +311,7 @@ const Comptoir = () => {
       return false;
     },
   });
-  const aideClavier = [["encaisser", "Encaisser"], ["article", "Article"], ["client", "Client"], ["modePaiement", "Mode de paiement"], ["retour", "Retour"], ["supprimerLigne", "Suppr. ligne"], ["reimprimer", "Réimprimer"], ["quantitePlus", "Qté +"], ["quantiteMoins", "Qté −"]]
+  const aideClavier = [["encaisser", "Encaisser"], ["article", "Article"], ["client", "Client"], ["modePaiement", "Mode de paiement"], ["retour", "Retour client"], ["supprimerLigne", "Suppr. ligne"], ["reimprimer", "Réimprimer"], ["quantitePlus", "Qté +"], ["quantiteMoins", "Qté −"]]
     .filter(([a]) => touches[a]);
 
   const contenu = (
@@ -416,13 +424,32 @@ const Comptoir = () => {
             {panier.map((l, i) => {
               const total = calcLigne(l, prixSaisis).ttc;
               const depasse = l.type === "article" && Number(l.quantite) > Number(l.dispo);
+              // ✅ CMUP (coût moyen HT) : rouge si le prix net HT unitaire passe en dessous
+              const avecCmp = l.type === "article" && l.cmp !== null && l.cmp !== undefined;
+              const sousCmp = avecCmp && Number(l.quantite) > 0 && calcLigne(l, prixSaisis).ht / Number(l.quantite) < Number(l.cmp) - 0.0005;
               return (
                 <div key={i} className={tactile ? "comptoir-ligne" : "at-line"}
                   style={tactile ? undefined : { gridTemplateColumns: "minmax(120px, 1fr) auto 86px 64px 96px 32px", alignItems: "center" }}>
                   <div className="cl-nom">
                     {l.type === "libre"
                       ? <input className="form-control-modern" placeholder="Désignation (service…)" value={l.designation} onChange={(e) => setLigne(i, { designation: e.target.value })} />
-                      : <><b>{l.designation}</b>{l.code ? <span className="at-muted"> · {l.code}</span> : null}{depasse && <div style={{ color: "#ef4444", fontSize: 12 }}>Stock disponible : {l.dispo}</div>}</>}
+                      : <><b>{l.designation}</b>{l.code ? <span className="at-muted"> · {l.code}</span> : null}{depasse && <div style={{ color: "#ef4444", fontSize: 12 }}>Stock disponible : {l.dispo}</div>}
+                        {l.ailleurs && (depasse || Number(l.dispo) <= 0) && (() => {
+                          const dispo = l.ailleurs.filter((x) => Number(x.quantite) > 0);
+                          return (
+                            <div style={{ fontSize: 12, color: dispo.length ? "#2563eb" : "var(--gray-500, #6b7280)" }}>
+                              {dispo.length
+                                ? <>Disponible ailleurs : {dispo.map((x) => `${x.boutique?.nom || "?"} (${x.quantite})`).join(", ")}</>
+                                : "Pas disponible dans les autres boutiques"}
+                            </div>
+                          );
+                        })()}
+                        {avecCmp && (
+                          <div style={{ fontSize: 12, color: sousCmp ? "#ef4444" : "var(--gray-500, #6b7280)", fontWeight: sousCmp ? 600 : 400 }}
+                            title="Coût moyen d'achat HT (CMUP) — visible seulement ici, jamais sur le ticket">
+                            CMUP {tnd(l.cmp)} HT{sousCmp ? " — prix en dessous du coût" : ""}
+                          </div>
+                        )}</>}
                   </div>
                   <div className="cl-qte d-flex align-items-center gap-1">
                     <IconBtn title="Moins" onClick={() => setLigne(i, { quantite: Math.max(1, Number(l.quantite) - 1) })}><FaMinus /></IconBtn>

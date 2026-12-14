@@ -167,7 +167,7 @@ function App() {
               <Route
                 path="stock"
                 element={
-                  <ProtectedRoute anyPermission={["stock", "stock:read"]}>
+                  <ProtectedRoute anyPermission={["stock", "stock:read", "voir_stock_boutiques"]}>
                     <StockHub />
                   </ProtectedRoute>
                 }

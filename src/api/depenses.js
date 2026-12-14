@@ -27,3 +27,6 @@ export const annulerPerteDossier = (reparationId, motif) =>
 
 // ✅ Activité de la dépense (Atelier / Commerce / Charges communes), même après validation
 export const changerAffectationDepense = (id, data) => apiClient.put(`/depenses/${id}/affectation`, data);
+
+// ✅ Fiche d'une facture d'achat (comme la fiche d'un document de vente)
+export const getDepense = (id) => apiClient.get(`/depenses/${id}`);

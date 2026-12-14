@@ -18,7 +18,9 @@ import FacturerModal from "../../components/commercial/FacturerModal";
 // ✅ Gestion commerciale : devis, bons de livraison, factures, avoirs
 // ============================================================
 // ✅ Mode simple (défaut) : Factures, Devis, Tickets, Retours. Mode complet (Paramètres) : + BC et BL.
-const ONGLETS = [["FACTURE", "Factures"], ["DEVIS", "Devis"], ["BC", "Bons de commande"], ["BL", "Bons de livraison"], ["TICKET", "Tickets de caisse"], ["AVOIR", "Retours & remboursements"]];
+// ✅ Ordre voulu : Tickets de caisse (onglet par défaut), Factures, Devis, (BC, BL), Retours & remboursements
+const ONGLETS = [["TICKET", "Tickets de caisse"], ["FACTURE", "Factures"], ["DEVIS", "Devis"], ["BC", "Bons de commande"], ["BL", "Bons de livraison"], ["AVOIR", "Retours & remboursements"]];
+const DEFAUT = "TICKET";
 const MODE_COMPLET_SEULEMENT = ["BC", "BL"];
 const STATUTS = {
   FACTURE: [["brouillon", "Brouillon"], ["valide", "Finalisée"]],
@@ -34,8 +36,9 @@ const Ventes = () => {
   const canWrite = hasPermission("ventes");
   const [sp, setSp] = useSearchParams();
   const navigate = useNavigate();
-  const [type, setTypeRaw] = useState(ONGLETS.some(([k]) => k === sp.get("type")) ? sp.get("type") : "FACTURE");
-  const setType = (t) => { setTypeRaw(t); setStatut(""); setPaiement(""); setSp(t === "FACTURE" ? {} : { type: t }, { replace: true }); };
+  // Lien direct vers un document sans type (anciens liens) = facture ; sinon onglet par défaut
+  const [type, setTypeRaw] = useState(ONGLETS.some(([k]) => k === sp.get("type")) ? sp.get("type") : (sp.get("doc") ? "FACTURE" : DEFAUT));
+  const setType = (t) => { setTypeRaw(t); setStatut(""); setPaiement(""); setSp(t === DEFAUT ? {} : { type: t }, { replace: true }); };
   const [range, setRange] = usePeriode("ventes");
   const [statut, setStatut] = useFiltreMemoire("ventes:statut", "");
   const [paiement, setPaiement] = useFiltreMemoire("ventes:paiement", "");
@@ -50,7 +53,7 @@ const Ventes = () => {
   useEffect(() => {
     const n = sp.get("nouveau");
     if (!n || !canWrite || !["FACTURE", "DEVIS"].includes(n)) return;
-    setSp(n === "FACTURE" ? {} : { type: n }, { replace: true });
+    setSp({ type: n }, { replace: true });
     setTypeRaw(n);
     if (!blockInGlobalView()) setEditRaw({ type: n, lignes: [] });
   }, [sp]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -101,6 +104,20 @@ const Ventes = () => {
       return <span>{c || "—"}{by && by !== c && <div className="at-muted" style={{ fontSize: 11.5 }}>saisi par {by}</div>}</span>;
     } },
   ];
+  // ✅ Tickets de caisse : articles vendus avec leur référence (désignation si pas de référence)
+  if (type === "TICKET") {
+    cols.splice(3, 0, {
+      label: "Articles (réf.)", render: (r) => (
+        <div className="d-flex flex-wrap gap-1" style={{ maxWidth: 320 }}>
+          {(r.articles || []).map((a, i) => (
+            <span key={i} className="at-chip" title={a.designation} style={{ fontSize: 11.5 }}>
+              {a.reference || a.designation}{Number(a.quantite) !== 1 ? ` ×${a.quantite}` : ""}
+            </span>
+          ))}
+        </div>
+      ),
+    });
+  }
   // ✅ Total TTC ; « Net à payer » seulement sur les factures (TTC + timbre fiscal), ailleurs il est égal au TTC
   const ttc = (r) => r.totalTTC ?? (Number(r.totalHT) || 0) + (Number(r.totalTVA) || 0);
   if (type === "FACTURE") {
@@ -172,7 +189,7 @@ const Ventes = () => {
         )}
         <div style={{ flex: 1, minWidth: 180 }}>
           <label className="form-label">Recherche</label>
-          <input className="form-control-modern" placeholder="N°, client, désignation…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input className="form-control-modern" placeholder="N°, client, désignation, référence…" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
       </PeriodeFilter>
       {type === "AVOIR" && <div className="at-hint mb-2" style={{ fontStyle: "normal" }}>Un client rapporte un article : ouvrez sa facture ou son ticket, puis « Retour / remboursement ». Au comptoir : bouton « Retour client ».</div>}

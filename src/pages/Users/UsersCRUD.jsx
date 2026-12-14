@@ -196,6 +196,7 @@ const UsersCRUD = () => {
     caisse: { label: "Caisse : ouverture, entrées/sorties, fermeture", icon: "💵", category: "commercial" },
     rapport_commercial: { label: "Statistiques commerciales (CA, TVA) + export Excel", icon: "📊", category: "commercial" },
     voir_marges: { label: "Voir les coûts d'achat, marges et valeur du stock (analyses)", icon: "🔒", category: "commercial" },
+    voir_stock_boutiques: { label: "Voir le stock des autres boutiques (quantités et prix de vente)", icon: "🏬", category: "commercial" },
   };
 
   // ✅ Permissions rangées PAR MODULE (celles d'un module non souscrit sont masquées)

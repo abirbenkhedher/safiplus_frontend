@@ -12,6 +12,33 @@
 export const NOUVEAUTES = [
   // (les anciennes nouveautés ont été retirées le 2026-12-11 ; l'assistant les connaît toujours)
   {
+    id: "stock-des-boutiques",
+    date: "2026-12-15",
+    titre: "Vos employés voient le stock des autres boutiques",
+    aQuoiCa: "Avec le nouveau droit « Voir le stock des autres boutiques », un employé reste dans sa boutique et voit, pour un article, la quantité et le prix de vente dans chacune de vos boutiques — sans coût d'achat, ni ventes, ni caisse des autres boutiques. Au comptoir, si un article manque, « Disponible ailleurs : Boutique B (3) » s'affiche. Le même article est reconnu par sa référence.",
+    exemple: "Un client demande un chargeur absent ici : le vendeur voit qu'il en reste 3 à la boutique B et l'y envoie.",
+    ou: "Utilisateurs → droits → « Voir le stock des autres boutiques » ; Produits → onglet « Stock des boutiques » ; Vente comptoir.",
+    lien: { nom: "Stock des boutiques", path: "/stock?onglet=boutiques" },
+  },
+  {
+    id: "achats-comme-ventes",
+    date: "2026-12-14",
+    titre: "Les documents d'achat fonctionnent comme les documents de vente",
+    aQuoiCa: "Factures d'achat, bons de commande et bons de livraison fournisseur ont maintenant la même page, la même saisie et les mêmes boutons que les ventes : onglets avec pastilles, filtres Statut / Paiement / Recherche, bouton « Ouvrir », fiche avec Imprimer / PDF · Modifier · Finaliser · Supprimer · Marquer payée · Retour / remboursement · Annuler. Saisie en tableau : Fournisseur (+) à la place du Client, Prix saisis TTC / HT, Article du stock / Ligne libre, remise, timbre fiscal, Net à payer, mêmes touches (F1, F2, F3, F4, F6). Le mode de paiement « À crédit » remplace la case « À payer plus tard ». Nouvel onglet « Retours & avoirs ». Impression identique aux factures de vente.",
+    exemple: "Une personne formée à la facture de vente fait une facture d'achat sans nouvelle formation : mêmes colonnes, mêmes boutons, « Créer la facture ».",
+    ou: "Achats (onglets Factures d'achat, Bons de commande, Bons de livraison, Retours & avoirs).",
+    lien: { nom: "Achats", path: "/achats" },
+  },
+  {
+    id: "livraisons-facture-du-mois",
+    date: "2026-12-14",
+    titre: "Achats : bons de livraison fournisseur, une seule facture à la fin du mois",
+    aQuoiCa: "Quand un fournisseur livre plusieurs fois dans le mois à crédit, enregistrez chaque livraison dans Achats → « Bons de livraison » → « Nouveau bon de livraison » (sans bon de commande) : les articles entrent en stock tout de suite. À la fin du mois, cochez ses bons de livraison et cliquez sur « Créer la facture » : une seule facture regroupe tout, sans refaire l'entrée en stock. En attendant, « Ce que je dois » affiche ce qui est « reçu, pas encore facturé ».",
+    exemple: "Le 3 : 3 téléphones reçus (en stock). Le 10 : 1 téléphone reçu (en stock). Le 30 : facture du mois avec les 4 téléphones, cochée « À payer plus tard », puis validée.",
+    ou: "Achats → onglet « Bons de livraison » ; Achats → « Ce que je dois » → détail du fournisseur → « Créer la facture ».",
+    lien: { nom: "Achats", path: "/achats" },
+  },
+  {
     id: "messages-visibles",
     date: "2026-12-14",
     titre: "Les messages d'erreur s'affichent là où vous travaillez",

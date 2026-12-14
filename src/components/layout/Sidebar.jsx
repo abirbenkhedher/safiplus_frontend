@@ -90,7 +90,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
       title: 'Stock & achats',
       collapsible: true,
       items: [
-        { path: '/stock', icon: <FaWarehouse />, label: espaceActif === 'commerce' ? 'Produits' : 'Pièces & stock', anyModule: ['stock', 'stock:read'] },
+        { path: '/stock', icon: <FaWarehouse />, label: espaceActif === 'commerce' ? 'Produits' : 'Pièces & stock', anyModule: ['stock', 'stock:read', 'voir_stock_boutiques'] },
         { path: '/achats', icon: <FaTruck />, label: 'Achats', anyModule: ['achats', 'depenses', 'fournisseurs'], requiresModule: 'achats' },
       ],
     },

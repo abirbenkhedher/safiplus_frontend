@@ -14,6 +14,34 @@ const telsVendeur = (v) => [v?.telephone, v?.telephone2].map((x) => String(x || 
 /** Ticket de caisse (58 / 80 mm, PC ou RawBT) : selon le réglage du poste — voir imprimanteTicket.js */
 export { imprimerTicketPoste as imprimerTicket } from "./imprimanteTicket";
 
+/** Style A4 commun : documents de vente ET documents d'achat (même présentation). */
+const STYLE_A4 = `<style>
+  @page { size: A4; margin: 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 11.5px; color: #111; margin: 0; }
+  .head { display: flex; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
+  .vendeur b { font-size: 15px; }
+  .titre { text-align: right; }
+  .titre h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: 1px; }
+  .box { border: 1px solid #999; border-radius: 4px; padding: 8px 10px; }
+  .client { width: 48%; margin-left: auto; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 1px solid #bbb; padding: 5px 6px; vertical-align: top; }
+  th { background: #f1f1f1; font-weight: bold; text-align: left; }
+  .r { text-align: right; white-space: nowrap; }
+  .bas { display: flex; justify-content: space-between; gap: 16px; margin-top: 14px; align-items: flex-start; }
+  .tva { width: 45%; }
+  .tot { width: 42%; }
+  .tot td:first-child { font-weight: bold; }
+  .net td { font-size: 14px; font-weight: bold; background: #f1f1f1; }
+  .lettres { margin-top: 14px; font-style: italic; }
+  .pay { margin-top: 10px; }
+  .sign { display: flex; justify-content: space-between; margin-top: 36px; }
+  .sign div { width: 40%; text-align: center; border-top: 1px dashed #999; padding-top: 6px; }
+  .pied { margin-top: 28px; border-top: 1px solid #ccc; padding-top: 6px; font-size: 10px; color: #444; text-align: center; }
+  .wm { position: fixed; top: 40%; left: 0; right: 0; text-align: center; font-size: 90px; color: rgba(200,0,0,.12); transform: rotate(-25deg); z-index: -1; }
+</style>`;
+
 export const imprimerDocument = (doc, params = {}) => {
   const v = doc.statut === "brouillon" || !doc.vendeurSnapshot?.raisonSociale
     ? { ...(params.commerce || {}), raisonSociale: params.commerce?.raisonSociale || "" }
@@ -46,32 +74,7 @@ export const imprimerDocument = (doc, params = {}) => {
 
   const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"/>
 <title>${esc(t.titre)} ${esc(doc.numero || "BROUILLON")}</title>
-<style>
-  @page { size: A4; margin: 14mm; }
-  * { box-sizing: border-box; }
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 11.5px; color: #111; margin: 0; }
-  .head { display: flex; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
-  .vendeur b { font-size: 15px; }
-  .titre { text-align: right; }
-  .titre h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: 1px; }
-  .box { border: 1px solid #999; border-radius: 4px; padding: 8px 10px; }
-  .client { width: 48%; margin-left: auto; margin-bottom: 16px; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { border: 1px solid #bbb; padding: 5px 6px; vertical-align: top; }
-  th { background: #f1f1f1; font-weight: bold; text-align: left; }
-  .r { text-align: right; white-space: nowrap; }
-  .bas { display: flex; justify-content: space-between; gap: 16px; margin-top: 14px; align-items: flex-start; }
-  .tva { width: 45%; }
-  .tot { width: 42%; }
-  .tot td:first-child { font-weight: bold; }
-  .net td { font-size: 14px; font-weight: bold; background: #f1f1f1; }
-  .lettres { margin-top: 14px; font-style: italic; }
-  .pay { margin-top: 10px; }
-  .sign { display: flex; justify-content: space-between; margin-top: 36px; }
-  .sign div { width: 40%; text-align: center; border-top: 1px dashed #999; padding-top: 6px; }
-  .pied { margin-top: 28px; border-top: 1px solid #ccc; padding-top: 6px; font-size: 10px; color: #444; text-align: center; }
-  .wm { position: fixed; top: 40%; left: 0; right: 0; text-align: center; font-size: 90px; color: rgba(200,0,0,.12); transform: rotate(-25deg); z-index: -1; }
-</style></head><body>
+${STYLE_A4}</head><body>
 ${doc.statut === "brouillon" ? '<div class="wm">BROUILLON</div>' : ""}
 ${doc.statut === "annule" ? '<div class="wm">ANNULÉ</div>' : ""}
 <div class="head">
@@ -135,88 +138,149 @@ ${v.piedPage ? `<div class="pied">${esc(v.piedPage)}</div>` : ""}
 };
 
 // ============================================================
-// ✅ Facture d'achat (fournisseur) en A4 → imprimante ou « Enregistrer au format PDF ».
-//    dep : dépense de type ACHAT (lignes, totaux HT / TVA / TTC calculés par le serveur)
+// ✅ Documents d'achat (facture d'achat, bon de commande, bon de livraison fournisseur)
+//    imprimés avec EXACTEMENT la même mise en page que les documents de vente :
+//    en-tête de la boutique, cadre « Fournisseur » (à la place du client), lignes,
+//    récapitulatif TVA, totaux, montant en lettres, mode de paiement, signatures.
 // ============================================================
 const MODES_ACHAT = { ESPECES: "Espèces", CHEQUE: "Chèque", TRAITE: "Traite", VIREMENT: "Virement", CARTE: "Carte" };
-export const imprimerFactureAchat = (dep, params = {}) => {
+const r3 = (v) => Math.round((Number(v) || 0) * 1000) / 1000;
+
+/** doc = { titre, numero, statut (brouillon|annule…), date, infos: [[libellé, valeur]], fournisseur,
+ *  lignes: [{ code, designation, quantite, pu, remise, tauxTVA, ht, tva, ttc }], baseTTC,
+ *  remiseGlobale, ht, tva, timbre, net, lettres, mode, conditions, observation, signature } */
+const imprimerAchatA4 = (doc, params = {}) => {
   const v = params.commerce || {};
-  const f = dep.fournisseurRef || { nom: dep.fournisseur || "" };
-  const puHT = (l) => (l.prixSaisis === "TTC" ? Number(l.prixUnitaire || 0) / (1 + (Number(l.tauxTVA) || 0) / 100) : Number(l.prixUnitaire || 0));
-  const lignes = (dep.lignes || []).map((l) => `<tr>
+  const f = doc.fournisseur || {};
+  const lignes = doc.lignes.map((l) => `<tr>
+      <td>${esc(l.code || "")}</td>
       <td>${esc(l.designation)}</td>
       <td class="r">${esc(l.quantite)}</td>
-      <td class="r">${m3(puHT(l))}</td>
+      <td class="r">${m3(l.pu)}</td>
       <td class="r">${Number(l.remise) ? m3(l.remise) : ""}</td>
       <td class="r">${esc(l.tauxTVA ?? 0)} %</td>
-      <td class="r">${m3(l.montantHT)}</td>
-      <td class="r">${m3(l.montant)}</td>
+      <td class="r">${m3(l.ht)}</td>
+      <td class="r">${m3(l.ttc)}</td>
     </tr>`).join("");
   const parTaux = new Map();
-  (dep.lignes || []).forEach((l) => {
+  doc.lignes.forEach((l) => {
     const t = Number(l.tauxTVA) || 0;
     const p = parTaux.get(t) || { base: 0, montant: 0 };
-    p.base += Number(l.montantHT || 0); p.montant += Number(l.montantTVA || 0);
+    p.base += Number(l.ht || 0); p.montant += Number(l.tva || 0);
     parTaux.set(t, p);
   });
   const tva = [...parTaux.entries()].sort((a, b) => a[0] - b[0])
     .map(([t, p]) => `<tr><td>${esc(t)} %</td><td class="r">${m3(p.base)}</td><td class="r">${m3(p.montant)}</td></tr>`).join("");
   const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"/>
-<title>Facture d'achat ${esc(dep.numero || "")}</title>
-<style>
-  @page { size: A4; margin: 14mm; }
-  * { box-sizing: border-box; }
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 11.5px; color: #111; margin: 0; }
-  .head { display: flex; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
-  .titre { text-align: right; } .titre h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: 1px; }
-  .box { border: 1px solid #999; border-radius: 4px; padding: 8px 10px; width: 48%; margin-left: auto; margin-bottom: 16px; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { border: 1px solid #bbb; padding: 5px 6px; vertical-align: top; }
-  th { background: #f1f1f1; text-align: left; } .r { text-align: right; white-space: nowrap; }
-  .bas { display: flex; justify-content: space-between; gap: 16px; margin-top: 14px; align-items: flex-start; }
-  .tva { width: 45%; } .tot { width: 42%; } .tot td:first-child { font-weight: bold; }
-  .net td { font-size: 14px; font-weight: bold; background: #f1f1f1; }
-  .info { margin-top: 12px; }
-  .wm { position: fixed; top: 40%; left: 0; right: 0; text-align: center; font-size: 90px; color: rgba(200,0,0,.12); transform: rotate(-25deg); z-index: -1; }
-</style></head><body>
-${dep.statut === "brouillon" ? '<div class="wm">BROUILLON</div>' : ""}
-${dep.statut === "annulee" ? '<div class="wm">ANNULÉE</div>' : ""}
+<title>${esc(doc.titre)} ${esc(doc.numero || "BROUILLON")}</title>
+${STYLE_A4}</head><body>
+${doc.statut === "brouillon" ? '<div class="wm">BROUILLON</div>' : ""}
+${["annule", "annulee"].includes(doc.statut) ? '<div class="wm">ANNULÉ</div>' : ""}
 <div class="head">
-  <div><b style="font-size:15px">${esc(v.raisonSociale || "")}</b><br/>
-    ${v.adresse ? `${esc(v.adresse)}<br/>` : ""}${telsVendeur(v) ? `${telsVendeur(v)}<br/>` : ""}${v.matriculeFiscal ? `MF : ${esc(v.matriculeFiscal)}` : ""}</div>
+  <div class="vendeur">
+    <b>${esc(v.raisonSociale || "")}</b><br/>
+    ${v.adresse ? `${esc(v.adresse)}<br/>` : ""}
+    ${telsVendeur(v) ? `${telsVendeur(v)}<br/>` : ""}
+    ${v.email ? `${esc(v.email)}<br/>` : ""}
+    ${v.matriculeFiscal ? `MF : ${esc(v.matriculeFiscal)}<br/>` : ""}
+    ${v.registreCommerce ? `RC : ${esc(v.registreCommerce)}` : ""}
+  </div>
   <div class="titre">
-    <h1>FACTURE D'ACHAT</h1>
-    <div>N° interne <b>${esc(dep.numero || "—")}</b></div>
-    ${dep.factureNumero ? `<div>N° facture fournisseur : <b>${esc(dep.factureNumero)}</b></div>` : ""}
-    <div>Date : ${d(dep.dateDepense)}</div>
+    <h1>${esc(doc.titre)}</h1>
+    <div>N° <b>${esc(doc.numero || "—")}</b></div>
+    <div>Date : ${d(doc.date)}</div>
+    ${(doc.infos || []).filter(([, x]) => x).map(([k, x]) => `<div>${esc(k)} : ${esc(x)}</div>`).join("")}
   </div>
 </div>
-<div class="box">
+<div class="box client">
   <b>Fournisseur :</b> ${esc(f.nom || "—")}<br/>
-  ${f.adresse ? `${esc(f.adresse)}<br/>` : ""}${f.telephone ? `Tél : ${esc(f.telephone)}<br/>` : ""}${f.matriculeFiscal ? `MF : ${esc(f.matriculeFiscal)}` : ""}
+  ${f.adresse ? `${esc(f.adresse)}<br/>` : ""}
+  ${f.telephone ? `Tél : ${esc(f.telephone)}<br/>` : ""}
+  ${f.matriculeFiscal ? `MF : ${esc(f.matriculeFiscal)}` : ""}
 </div>
 <table>
-  <thead><tr><th>Désignation</th><th class="r">Qté</th><th class="r">PU HT</th><th class="r">Remise HT</th><th class="r">TVA</th><th class="r">Total HT</th><th class="r">Total TTC</th></tr></thead>
+  <thead><tr><th>Réf.</th><th>Désignation</th><th class="r">Qté</th><th class="r">PU ${doc.baseTTC ? "TTC" : "HT"}</th><th class="r">Remise</th><th class="r">TVA</th><th class="r">Total HT</th><th class="r">Total TTC</th></tr></thead>
   <tbody>${lignes}</tbody>
 </table>
 <div class="bas">
   <table class="tva"><thead><tr><th>Taux TVA</th><th class="r">Base HT</th><th class="r">Montant TVA</th></tr></thead><tbody>${tva}</tbody></table>
   <table class="tot">
-    ${Number(dep.remiseGlobaleMontant) > 0 ? `<tr><td>Remise globale</td><td class="r">− ${m3(dep.remiseGlobaleMontant)}</td></tr>` : ""}
-    <tr><td>Total HT</td><td class="r">${m3(dep.montantHT)}</td></tr>
-    <tr><td>Total TVA</td><td class="r">${m3(dep.montantTVA)}</td></tr>
-    <tr class="net"><td>Total TTC</td><td class="r">${m3(dep.montant)} TND</td></tr>
+    ${Number(doc.remiseGlobale) > 0 ? `<tr><td>Remise globale</td><td class="r">− ${m3(doc.remiseGlobale)}</td></tr>` : ""}
+    <tr><td>Total HT</td><td class="r">${m3(doc.ht)}</td></tr>
+    <tr><td>Total TVA</td><td class="r">${m3(doc.tva)}</td></tr>
+    ${Number(doc.timbre) ? `<tr><td>Timbre fiscal</td><td class="r">${m3(doc.timbre)}</td></tr>` : ""}
+    <tr class="net"><td>${esc(doc.libelleNet || "Net à payer TTC")}</td><td class="r">${m3(doc.net)} TND</td></tr>
   </table>
 </div>
-<div class="info">Arrêtée la présente facture d'achat à la somme de : <b>${esc(montantEnLettres(dep.montant))}</b>.</div>
-${dep.modePaiement ? `<div class="info">Mode de paiement : <b>${esc(MODES_ACHAT[dep.modePaiement] || dep.modePaiement)}</b></div>` : ""}
-${dep.observation ? `<div class="info">${esc(dep.observation)}</div>` : ""}
+<div class="lettres">${esc(doc.lettres)} à la somme de : <b>${esc(montantEnLettres(doc.net))}</b>.</div>
+${doc.mode ? `<div class="pay">Mode de paiement : <b>${esc(doc.mode)}</b></div>` : ""}
+${doc.conditions ? `<div class="pay">Conditions : ${esc(doc.conditions)}</div>` : ""}
+${doc.observation ? `<div class="pay">${esc(doc.observation)}</div>` : ""}
+<div class="sign"><div>Cachet et signature</div><div>${esc(doc.signature || "Fournisseur")}</div></div>
+${v.piedPage ? `<div class="pied">${esc(v.piedPage)}</div>` : ""}
 <script>window.onload = function () { window.print(); };</script>
 </body></html>`;
-  const w = window.open("", "_blank", "width=900,height=1000");
+  const w = window.open("", "_blank");
   if (!w) return false;
   w.document.open();
   w.document.write(html);
   w.document.close();
   return true;
+};
+
+/** Lignes simples (prix HT, sans remise) : bon de commande, bon de livraison. */
+const lignesHT = (lignes) => (lignes || []).map((l) => {
+  const ht = r3(Number(l.prixUnitaire) * Number(l.quantite));
+  const tv = r3((ht * (Number(l.tauxTVA) || 0)) / 100);
+  return { designation: l.designation, quantite: l.quantite, pu: l.prixUnitaire, remise: 0, tauxTVA: l.tauxTVA, ht, tva: tv, ttc: r3(ht + tv) };
+});
+const totauxHT = (lignes) => {
+  const ht = r3(lignes.reduce((s, l) => s + l.ht, 0));
+  const tv = r3(lignes.reduce((s, l) => s + l.tva, 0));
+  return { ht, tva: tv, net: r3(ht + tv) };
+};
+
+/** Facture d'achat (dépense ACHAT : lignes et totaux calculés par le serveur). */
+export const imprimerFactureAchat = (dep, params = {}) => {
+  const baseTTC = dep.prixSaisis === "TTC";
+  const lignes = (dep.lignes || []).map((l) => {
+    const t = Number(l.tauxTVA) || 0;
+    const saisi = l.prixSaisis || dep.prixSaisis;
+    const pu = saisi === (baseTTC ? "TTC" : "HT") ? Number(l.prixUnitaire)
+      : baseTTC ? r3(Number(l.prixUnitaire) * (1 + t / 100)) : r3(Number(l.prixUnitaire) / (1 + t / 100));
+    return { designation: l.designation, quantite: l.quantite, pu, remise: l.remise, tauxTVA: t, ht: l.montantHT, tva: l.montantTVA, ttc: l.montant };
+  });
+  return imprimerAchatA4({
+    titre: "FACTURE D'ACHAT", numero: dep.numero, statut: dep.statut === "validee" ? "valide" : dep.statut, date: dep.dateDepense,
+    infos: [["N° facture fournisseur", dep.factureNumero], ["Échéance", dep.dateEcheance ? d(dep.dateEcheance) : ""]],
+    fournisseur: dep.fournisseurRef?.nom ? dep.fournisseurRef : { nom: dep.fournisseur },
+    lignes, baseTTC, remiseGlobale: dep.remiseGlobaleMontant, ht: dep.montantHT, tva: dep.montantTVA, timbre: dep.timbreFiscal, net: dep.montant,
+    lettres: "Arrêtée la présente facture d'achat",
+    mode: dep.paiementDiffere ? "À crédit (à payer au fournisseur)" : MODES_ACHAT[dep.modePaiement] || dep.modePaiement,
+    conditions: dep.conditionsPaiement, observation: dep.observation, signature: "Fournisseur",
+  }, params);
+};
+
+/** Bon de commande fournisseur. */
+export const imprimerBonCommandeFournisseur = (cmd, params = {}) => {
+  const lignes = lignesHT(cmd.lignes);
+  return imprimerAchatA4({
+    titre: "BON DE COMMANDE", numero: cmd.numero, statut: cmd.statut === "annulee" ? "annule" : cmd.statut, date: cmd.date,
+    infos: [["Livraison souhaitée", cmd.dateLivraisonPrevue ? d(cmd.dateLivraisonPrevue) : ""]],
+    fournisseur: cmd.fournisseurRef?.nom ? cmd.fournisseurRef : { nom: cmd.fournisseur },
+    lignes, ...totauxHT(lignes), libelleNet: "Total TTC",
+    lettres: "Arrêté le présent bon de commande", observation: cmd.observation, signature: "Fournisseur",
+  }, params);
+};
+
+/** Bon de livraison fournisseur (réception). */
+export const imprimerBonLivraisonFournisseur = (rec, params = {}) => {
+  const lignes = lignesHT(rec.lignes);
+  return imprimerAchatA4({
+    titre: "BON DE LIVRAISON FOURNISSEUR", numero: rec.numero, statut: rec.statut === "annule" ? "annule" : "valide", date: rec.date,
+    infos: [["N° bon de livraison fournisseur", rec.referenceFournisseur], ["Bon de commande", rec.commande?.numero || ""], ["Facture", rec.facture?.numero || ""]],
+    fournisseur: rec.fournisseurRef?.nom ? rec.fournisseurRef : { nom: rec.fournisseur },
+    lignes, ...totauxHT(lignes), libelleNet: "Total TTC",
+    lettres: "Arrêté le présent bon de livraison", observation: rec.observation, signature: "Livré par (fournisseur)",
+  }, params);
 };
