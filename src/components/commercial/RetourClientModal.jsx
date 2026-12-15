@@ -24,7 +24,7 @@ const RetourClientModal = ({ params, onClose, onDone }) => {
   const [mode, setMode] = useState("ESPECES");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
-  const [cle] = useState(() => nouvelleCleVente());
+  const [cle, setCle] = useState(() => nouvelleCleVente());
   const searchRef = useRef(null);
 
   const terme = search.trim();
@@ -74,7 +74,12 @@ const RetourClientModal = ({ params, onClose, onDone }) => {
       }, cle);
       (r.data.data || []).forEach((a) => imprimerDocument(a, params));
       onDone?.(r.data);
-    } catch (e) { setErr(errMsg(e)); }
+    } catch (e) {
+      setErr(errMsg(e));
+      // ✅ Refus du serveur : nouvelle clé, sinon la même erreur revient après correction.
+      //    (Pas de réponse = coupure réseau : on garde la clé contre le double retour.)
+      if (e?.response) setCle(nouvelleCleVente());
+    }
     setBusy(false);
   };
 
