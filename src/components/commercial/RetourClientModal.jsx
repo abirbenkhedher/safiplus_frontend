@@ -87,7 +87,7 @@ const RetourClientModal = ({ params, onClose, onDone }) => {
     <FormModal show size="lg" title="Retour client" onClose={onClose} onSubmit={valider} busy={busy} submitLabel="Valider le retour">
       <Alert msg={err} onClose={() => setErr(null)} />
       <div className="row g-3 mb-3">
-        <Field label="Client (facultatif)" col="col-12 col-md-7" hint="Sinon : ventes au « Client comptoir »">
+        <Field label="Client (facultatif)" col="col-12 col-md-7" hint="Sinon : dernière vente de l'article, quel que soit le client">
           <ClientPicker value={client?.id} label={client?.label} onChange={(id, label) => {
             setClient(id ? { id, label } : null);
             if (!id) setMode((m) => m || "ESPECES"); // pas de crédit sans client
@@ -144,7 +144,7 @@ const RetourClientModal = ({ params, onClose, onDone }) => {
         </Field>
       </div>
       <div className="at-hint mt-2" style={{ fontStyle: "normal" }}>
-        <FaUndo /> Le retour est rattaché à la dernière vente de cet article (au client choisi, ou au comptoir), jamais au-delà de la quantité vendue.
+        <FaUndo /> Le retour est rattaché à la dernière vente de cet article (au client choisi, sinon à n'importe quel client de la boutique), jamais au-delà de la quantité vendue.
         Prix : laissé vide, c'est le prix réellement payé (ex. vendu 20 au lieu de 22 → 20 remboursés) ; vous pouvez le baisser, pas le dépasser.
         Il est validé tout de suite et le bon est imprimé.
       </div>
