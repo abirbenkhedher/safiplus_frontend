@@ -65,6 +65,7 @@ const DEFAULT_FILTERS = {
   dateModifFin: "",
   dateClotureDebut: "",
   dateClotureFin: "",
+  prixADefinir: "",
 };
 
 const normalizeLabel = (label) =>
@@ -1102,7 +1103,17 @@ const ReparationsList = () => {
       sortable: true,
       width: "85px",
       right: true,
-      cell: (row) => (
+      cell: (row) => row.prixADefinir ? (
+        <span
+          title="Prix à définir après diagnostic : appeler le client"
+          style={{
+            fontSize: "10px", fontWeight: 700, padding: "2px 6px", borderRadius: "6px", whiteSpace: "nowrap",
+            background: "var(--warning-light)", color: "var(--warning)", border: "1px solid var(--warning)",
+          }}
+        >
+          À définir
+        </span>
+      ) : (
         <div style={{ textAlign: "right" }}>
           <div style={{ fontWeight: "700", fontSize: "12.5px", color: "var(--gray-800)" }}>
             {(row.prixTotal || row.prix || 0).toFixed(2)}
@@ -1118,6 +1129,13 @@ const ReparationsList = () => {
       width: "85px",
       right: true,
       cell: (row) => {
+        if (row.prixADefinir) {
+          return (
+            <div style={{ textAlign: "right", fontSize: "10.5px", color: "var(--gray-500)" }} title="Acompte versé">
+              Ac. {(row.acompte || 0).toFixed(2)}
+            </div>
+          );
+        }
         const reste = (row.prixTotal || row.prix || 0) - (row.acompte || 0);
         return (
           <div style={{ textAlign: "right" }}>
@@ -1662,6 +1680,19 @@ const ReparationsList = () => {
                 onChange={(v) => handleMultiChange("zone", v)}
                 placeholder="Toutes les zones"
               />
+            </div>
+
+            <div className="filter-field">
+              <label className="form-label-modern" htmlFor="filtre-prix">Prix</label>
+              <select
+                id="filtre-prix"
+                className="form-control-modern"
+                value={filters.prixADefinir || ""}
+                onChange={(e) => { setFilters((prev) => ({ ...prev, prixADefinir: e.target.value })); setPage(1); }}
+              >
+                <option value="">Tous</option>
+                <option value="1">Prix à définir</option>
+              </select>
             </div>
           </div>
 

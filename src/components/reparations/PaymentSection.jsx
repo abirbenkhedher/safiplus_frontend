@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { FaMoneyBillWave, FaPlusCircle } from 'react-icons/fa';
+import { useAuth } from '../../context/AuthContext';
 
 // Champ montant : affiche vide au lieu de "0" et garde le texte saisi tel quel
 // (permet d'effacer le champ ou de taper "0.5" sans que le 0 revienne).
@@ -39,7 +40,9 @@ const computePaymentType = (prixTotal, acompte) => {
   return 'partial';
 };
 
-const PaymentSection = ({ formData, onChange }) => {
+const PaymentSection = ({ formData, onChange, edition = false }) => {
+  const { hasModule } = useAuth();
+  const prixADefinir = formData.prixADefinir === true;
   // ✅ Imprévus acceptés (prix supplémentaires)
   const imprevusAcceptes = (formData.diagnosticImprevus?.imprevus || [])
     .filter((i) => i.accepte === true)
@@ -49,6 +52,11 @@ const PaymentSection = ({ formData, onChange }) => {
   const prixTotal = prixBase + imprevusAcceptes; // ✅ PRIX TOTAL
   const acompte = Number(formData.acompte) || 0;
   const reste = Math.max(0, prixTotal - acompte);
+  // ✅ Trop-perçu (prix fixé sous l'acompte) : à rendre ou à garder en avoir
+  const tropPercu = !prixADefinir && Math.round(acompte * 1000) > Math.round(prixTotal * 1000)
+    ? Math.round((acompte - prixTotal) * 1000) / 1000 : 0;
+  const avoirPossible = typeof hasModule === 'function' ? hasModule('commercial') : true;
+  const setChamp = (k, v) => onChange((prev) => ({ ...prev, [k]: v }));
 
   // ------------------------------------------------------------
   // ✅ Changement de PRIX
@@ -95,21 +103,54 @@ const PaymentSection = ({ formData, onChange }) => {
 
   return (
     <div className="row g-3">
+      {/* ✅ PRIX INCONNU À LA RÉCEPTION */}
+      <div className="col-12">
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '13px', fontWeight: 600, cursor: 'pointer', margin: 0 }}>
+          <input
+            type="checkbox"
+            checked={prixADefinir}
+            onChange={(e) => onChange((prev) => ({
+              ...prev,
+              prixADefinir: e.target.checked,
+              ...(e.target.checked ? { prix: 0, traitementTropPercu: '' } : {}),
+            }))}
+          />
+          Prix à définir (après diagnostic)
+        </label>
+        {prixADefinir && (
+          <div style={{ fontSize: '11.5px', color: 'var(--gray-500)', marginTop: 4 }}>
+            L'acompte est accepté sans prix. La sortie sera possible une fois le prix saisi.
+          </div>
+        )}
+      </div>
+
       {/* PRIX DE BASE */}
       <div className="col-12 col-sm-6">
         <label className="form-label-modern">
           <FaMoneyBillWave size={10} style={{ marginRight: 4, color: 'var(--gray-400)' }} />
-          Prix de base (DT)
+          {prixADefinir ? 'Estimation (facultatif, DT)' : 'Prix de base (DT)'}
         </label>
-        <MontantInput
-          value={formData.prix}
-          onValueChange={handlePrixChange}
-          min="0"
-          step="0.01"
-          placeholder="0.00"
-          className="form-control-modern"
-          style={{ width: '100%', fontSize: '15px', fontWeight: '600' }}
-        />
+        {prixADefinir ? (
+          <MontantInput
+            value={formData.prixEstime}
+            onValueChange={(v) => setChamp('prixEstime', parseFloat(v) || '')}
+            min="0"
+            step="0.01"
+            placeholder="ex. 80 — imprimé « environ » sur le ticket"
+            className="form-control-modern"
+            style={{ width: '100%', fontSize: '15px', fontWeight: '600' }}
+          />
+        ) : (
+          <MontantInput
+            value={formData.prix}
+            onValueChange={handlePrixChange}
+            min="0"
+            step="0.01"
+            placeholder="0.00"
+            className="form-control-modern"
+            style={{ width: '100%', fontSize: '15px', fontWeight: '600' }}
+          />
+        )}
       </div>
 
       {/* ACOMPTE — max = PRIX TOTAL (imprévus inclus) */}
@@ -132,7 +173,7 @@ const PaymentSection = ({ formData, onChange }) => {
           onValueChange={handleAcompteChange}
           min="0"
           // ✅ MAX = PRIX TOTAL (inclut les imprévus acceptés)
-          max={prixTotal > 0 ? prixTotal : undefined}
+          max={!prixADefinir && !edition && prixTotal > 0 ? prixTotal : undefined}
           step="0.01"
           placeholder="0.00"
           className="form-control-modern"
@@ -150,7 +191,7 @@ const PaymentSection = ({ formData, onChange }) => {
           }}
         />
         {/* ✅ Message d'aide si l'acompte dépasse le prix total */}
-        {acompte > prixTotal && prixTotal > 0 && (
+        {!edition && tropPercu > 0 && (
           <div style={{
             fontSize: '10.5px',
             color: 'var(--warning)',
@@ -209,7 +250,62 @@ const PaymentSection = ({ formData, onChange }) => {
         </div>
       )}
 
+      {/* ✅ TROP-PERÇU : rembourser ou garder en avoir (obligatoire) */}
+      {edition && tropPercu > 0 && (
+        <div className="col-12">
+          <div style={{ padding: '12px 16px', borderRadius: '10px', background: 'var(--warning-light)', border: '1px solid var(--warning)' }}>
+            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--warning)', marginBottom: 8 }}>
+              À rendre au client : {tropPercu.toFixed(3)} DT
+              <span style={{ fontWeight: 500, color: 'var(--gray-600)' }}> (l'acompte dépasse le prix)</span>
+            </div>
+            <div className="d-flex flex-wrap align-items-center gap-3" style={{ fontSize: '13px' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, cursor: 'pointer' }}>
+                <input type="radio" name="trop-percu" checked={formData.traitementTropPercu === 'rembourser'}
+                  onChange={() => setChamp('traitementTropPercu', 'rembourser')} />
+                Rembourser
+              </label>
+              {formData.traitementTropPercu === 'rembourser' && (
+                <select
+                  aria-label="Mode du remboursement"
+                  className="form-control-modern"
+                  style={{ padding: '4px 8px', fontSize: '12.5px', width: 'auto' }}
+                  value={formData.modeRemboursement || 'ESPECES'}
+                  onChange={(e) => setChamp('modeRemboursement', e.target.value)}
+                >
+                  {MODES_ACOMPTE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+              )}
+              {avoirPossible && (
+                <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, cursor: 'pointer' }}>
+                  <input type="radio" name="trop-percu" checked={formData.traitementTropPercu === 'avoir'}
+                    onChange={() => setChamp('traitementTropPercu', 'avoir')} />
+                  Garder en avoir client
+                </label>
+              )}
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--gray-500)', marginTop: 6 }}>
+              Rembourser = sortie de caisse. Avoir = crédit du client, utilisable sur une prochaine facture.
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* RESTE À PAYER */}
+      {prixADefinir ? (
+        <div className="col-12">
+          <div style={{
+            padding: '12px 16px', borderRadius: '10px', background: 'var(--warning-light)',
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          }}>
+            <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--warning)', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+              Prix à définir
+            </span>
+            <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--gray-700)' }}>
+              Acompte versé : {acompte.toFixed(2)} DT
+            </span>
+          </div>
+        </div>
+      ) : (
       <div className="col-12">
         <div style={{
           padding: '12px 16px', borderRadius: '10px',
@@ -231,6 +327,7 @@ const PaymentSection = ({ formData, onChange }) => {
           </span>
         </div>
       </div>
+      )}
     </div>
   );
 };

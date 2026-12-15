@@ -41,6 +41,7 @@ import { normalizeStatusLabel, isStatutCloture } from "../../utils/statutReparat
 const INITIAL_FORM = {
   client: "", categorie: "", objet: "", marque: "", modele: "",
   problemeDeclare: "", panneType: [], note: "", prix: 0, acompte: 0, modePaiementAcompte: "ESPECES",
+  prixADefinir: false, prixEstime: "", traitementTropPercu: "", modeRemboursement: "ESPECES",
   status: "", reparateur: "", reparateurSAV: "", paymentType: "unpaid",
   observations: [{ text: "", date: new Date().toISOString() }],
   diagnosticImprevus: {
@@ -94,6 +95,15 @@ const sortByOrdre = (arr = []) =>
       (a.ordre ?? 0) - (b.ordre ?? 0) ||
       (a.nom || "").localeCompare(b.nom || "")
   );
+
+// ✅ Trop-perçu : part de l'acompte au-delà du prix total (imprévus acceptés inclus)
+const tropPercuDe = (fd) => {
+  const imprevus = (fd.diagnosticImprevus?.imprevus || [])
+    .filter((i) => i.accepte === true)
+    .reduce((s, i) => s + (Number(i.prixSupplementaire) || 0), 0);
+  const ex = Math.round((Number(fd.acompte) || 0) * 1000) - Math.round(((Number(fd.prix) || 0) + imprevus) * 1000);
+  return ex > 0 ? ex / 1000 : 0;
+};
 
 const computePaymentType = (prixTotal, acompte) => {
   const p = Number(prixTotal) || 0;
@@ -477,6 +487,9 @@ const ReparationModal = ({
         prix: reparation.prix || 0,
         acompte: reparation.acompte || 0,
         modePaiementAcompte: "ESPECES", // mode du prochain versement (modification de l'acompte)
+        prixADefinir: reparation.prixADefinir === true,
+        prixEstime: reparation.prixEstime || "",
+        traitementTropPercu: "", modeRemboursement: "ESPECES",
         status: reparation.status?._id || "",
         reparateur: reparation.reparateur?._id || "",
         reparateurSAV: reparation.reparateurSAV?._id || "",
@@ -697,6 +710,15 @@ const ReparationModal = ({
       return setError(`Réparation en retard : écrivez une nouvelle observation (au moins ${OBSERVATION_RETARD_MIN} caractères) expliquant la cause du retard et le problème.`);
     }
 
+    // ✅ Prix à définir : pas de sortie tant que le prix n'est pas saisi
+    if (fd.prixADefinir && /SORTIE|LIVRE/.test(normalizeStatusLabel(statusLabel))) {
+      return setError("Prix à définir : saisissez le prix de la réparation avant la sortie (0 si rien n'est facturé).");
+    }
+    // ✅ Trop-perçu : rembourser ou garder en avoir (obligatoire)
+    if (!fd.prixADefinir && tropPercuDe(fd) > 0 && !fd.traitementTropPercu) {
+      return setError(`L'acompte dépasse le prix de ${tropPercuDe(fd).toFixed(3)} DT : choisissez « Rembourser » ou « Garder en avoir » dans le paiement.`);
+    }
+
     const needsSAV = STATUTS_SAV_TERMINES.includes(statusLabel);
     if (needsSAV && !fd.reparateurSAV) {
       return setError(`Le réparateur SAV est obligatoire pour le statut "${statusLabel}"`);
@@ -720,6 +742,9 @@ const ReparationModal = ({
         status: fd.status || null,
         reparateur: fd.reparateur || null,
         reparateurSAV: fd.reparateurSAV || null,
+        prix: fd.prixADefinir ? 0 : fd.prix,
+        prixEstime: fd.prixEstime === "" ? null : Number(fd.prixEstime) || null,
+        traitementTropPercu: fd.traitementTropPercu || undefined,
         // ✅ NOUVEAU : envoie dateCloture (admin, édition uniquement)
         ...(isAdmin && isEdit && dateCloture !== dateClotureInitial
           ? {
@@ -798,6 +823,11 @@ const ReparationModal = ({
       if (piecesErreurs.length > 0) {
         setError(`⚠️ Réparation ${isEdit ? "modifiée" : "créée"}, mais ${piecesErreurs.length} pièce(s) en erreur : ${piecesErreurs.map((e) => e.label).join(", ")}`);
       }
+
+      const tp = saved?.tropPercu || response?.tropPercu;
+      if (tp?.choix === "rembourser") setSuccess(`Réparation modifiée • 💸 ${Number(tp.montant).toFixed(3)} DT à rendre au client`);
+      else if (tp?.avoir?.erreur) setError(`⚠️ ${tp.avoir.erreur}`);
+      else if (tp?.avoir) setSuccess(`Réparation modifiée • 🧾 ${Number(tp.montant).toFixed(3)} DT gardés en avoir client (${tp.avoir.numero})`);
 
       if (saved?.stockRestauration?.restaurees > 0) {
         setSuccess(`Réparation ${isEdit ? "modifiée" : "créée"} • ♻️ ${saved.stockRestauration.restaurees} pièce(s) restaurée(s)`);
@@ -958,14 +988,14 @@ const ReparationModal = ({
   // ✅ Indication visuelle : réparation clôturée ?
   // Même règle que le serveur : statut « sortie réparé » (pas « réparé » seul) + reste à payer = 0
   const isCloture = useMemo(() => {
-    if (!isStatutCloture(statusLabelCurrent)) return false;
+    if (formData.prixADefinir || !isStatutCloture(statusLabelCurrent)) return false;
     const imprevusAcceptes = (formData.diagnosticImprevus?.imprevus || [])
       .filter((i) => i.accepte === true)
       .reduce((sum, i) => sum + (Number(i.prixSupplementaire) || 0), 0);
     const prixTotal = (Number(formData.prix) || 0) + imprevusAcceptes;
     const acompte = Number(formData.acompte) || 0;
     return Math.round((prixTotal - acompte) * 1000) <= 0;
-  }, [statusLabelCurrent, formData.diagnosticImprevus, formData.prix, formData.acompte]);
+  }, [statusLabelCurrent, formData.diagnosticImprevus, formData.prix, formData.acompte, formData.prixADefinir]);
 
   if (!show) return null;
 
@@ -1566,7 +1596,7 @@ const ReparationModal = ({
               </CollapsibleSection>
 
               <SectionBlock icon={<FaMoneyBillWave size={12} />} title="Paiement" color="var(--success)">
-                <PaymentSection formData={formData} onChange={setFormData} />
+                <PaymentSection formData={formData} onChange={setFormData} edition={isEdit} />
               </SectionBlock>
 
               {isEdit && isRepareSansPieces && (

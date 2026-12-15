@@ -12,6 +12,16 @@
 export const NOUVEAUTES = [
   // (les anciennes nouveautés ont été retirées le 2026-12-11 ; l'assistant les connaît toujours)
   {
+    id: "prix-a-definir-acompte",
+    date: "2026-12-15",
+    titre: "Atelier : « Prix à définir » et acompte sans prix",
+    aQuoiCa: "À la réception, si le prix n'est pas encore connu, cochez « Prix à définir (après diagnostic) » : le client peut quand même verser un acompte, une estimation facultative est imprimée sur le ticket (« environ 80 DT »), et le dossier affiche un badge « À définir » dans la liste (filtre « Prix »). La sortie est bloquée tant que le prix n'est pas saisi. Si le prix final est inférieur à l'acompte (ou si le client refuse la réparation), choisissez « Rembourser » (sortie de caisse) ou « Garder en avoir client ».",
+    exemple: "Acompte de 30 DT, prix à définir. Après diagnostic : prix 120 DT → reste 90 DT. Ou prix 20 DT → 10 DT à rendre au client ou à garder en avoir.",
+    ou: "Atelier → fiche réparation → section Paiement ; liste des réparations → filtre « Prix ».",
+    lien: { nom: "Réparations", path: "/reparations" },
+    module: "atelier",
+  },
+  {
     id: "stock-des-boutiques",
     date: "2026-12-15",
     titre: "Vos employés voient le stock des autres boutiques",
