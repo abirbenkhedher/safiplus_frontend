@@ -178,7 +178,7 @@ export const Field = ({ label, children, col = "col-12", hint }) => (
  * clé d'une colonne = `id`, sinon son titre texte ; 1re colonne, colonnes sans titre et `fixe` toujours affichées.
  * `choixColonnes={false}` pour un tableau de document (lignes de facture…).
  */
-export const Table = ({ cols: colsBrutes, rows, empty = "Aucune donnée pour cette période", emptyGuide = null, rowKey = (r, i) => r._id || i, tableId, choixColonnes = true }) => {
+export const Table = ({ cols: colsBrutes, rows, empty = "Aucune donnée pour cette période", emptyGuide = null, rowKey = (r, i) => r._id || i, tableId, choixColonnes = true, rowClassName }) => {
   const { user } = useAuth();
   const toutes = colsBrutes.filter(Boolean);
   const cleDe = (c) => c.id || (typeof c.label === "string" && c.label.trim() ? c.label.trim() : null);
@@ -214,7 +214,7 @@ export const Table = ({ cols: colsBrutes, rows, empty = "Aucune donnée pour cet
           </tr>
         )}
         {rows.map((r, i) => (
-          <tr key={rowKey(r, i)}>
+          <tr key={rowKey(r, i)} className={rowClassName?.(r) || undefined}>
             {cols.map((c, j) => (
               <td key={j} className={c.right ? "text-end at-num" : ""}>
                 {c.render ? c.render(r) : r[c.key]}

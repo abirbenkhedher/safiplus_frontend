@@ -88,6 +88,9 @@ const Ventes = () => {
   // L'onglet affiché reste visible (lien direct vers un BC / BL en mode simple)
   const onglets = ONGLETS.filter(([k]) => modeComplet || !MODE_COMPLET_SEULEMENT.includes(k) || k === type);
 
+  // ✅ Ticket / facture remboursé en totalité (« Annuler le ticket ») : barré ; en partie : badge
+  const annule = (r) => ["TICKET", "FACTURE"].includes(r.type) && r.statut === "valide" && Number(r.netAPayer) > 0 && Number(r.montantAvoirs || 0) >= Number(r.netAPayer) - 0.0005;
+  const retourPartiel = (r) => ["TICKET", "FACTURE"].includes(r.type) && !annule(r) && Number(r.montantAvoirs || 0) > 0;
   const cols = [
     { label: "N°", render: (r) => (
       <div>
@@ -132,7 +135,14 @@ const Ventes = () => {
     cols.push({ label: "Reste", right: true, render: (r) => (r.paiement ? <span style={{ color: r.paiement.reste > 0 ? "#ef4444" : undefined }}>{tnd(r.paiement.reste)}</span> : "—") });
   }
   cols.push(
-    { label: "Statut", render: (r) => <div className="d-flex gap-1 flex-wrap"><StatutDoc statut={r.statut} type={r.type} partiel={r.transformePartiel} solde={!!r.soldeLe} /><PaiementBadge paiement={r.paiement} /></div> },
+    { label: "Statut", render: (r) => (
+      <div className="d-flex gap-1 flex-wrap">
+        {annule(r)
+          ? <span className="badge-modern badge-modern-danger" title="Toutes les lignes ont été remboursées (voir Retours & remboursements)">Annulé (remboursé)</span>
+          : <><StatutDoc statut={r.statut} type={r.type} partiel={r.transformePartiel} solde={!!r.soldeLe} /><PaiementBadge paiement={r.paiement} /></>}
+        {retourPartiel(r) && <span className="badge-modern badge-modern-warning" title={`Remboursé : ${tnd(r.montantAvoirs)}`}>Retour partiel</span>}
+      </div>
+    ) },
     { label: "", render: (r) => <div className="at-actions"><IconBtn title="Ouvrir" onClick={() => setViewId(r._id)}><FaEye /></IconBtn></div> },
   );
 
@@ -195,7 +205,7 @@ const Ventes = () => {
       {type === "AVOIR" && <div className="at-hint mb-2" style={{ fontStyle: "normal" }}>Un client rapporte un article : ouvrez sa facture ou son ticket, puis « Retour / remboursement ». Au comptoir : bouton « Retour client ».</div>}
       {type === "BC" && <div className="at-hint mb-2" style={{ fontStyle: "normal" }}>Bon de commande client : ni stock ni argent. Une fois finalisé, transformez-le en bon de livraison ou en facture.</div>}
 
-      <Table rows={rows} cols={cols} empty={`Aucun(e) ${label.label.toLowerCase()} sur cette période`}
+      <Table rows={rows} cols={cols} rowClassName={(r) => (annule(r) ? "at-tr-annule" : "")} empty={`Aucun(e) ${label.label.toLowerCase()} sur cette période`}
         emptyGuide={type === "TICKET"
           ? { texte: "Les tickets sont créés par la vente au comptoir.", action: canWrite ? { label: "Vente comptoir", onClick: () => navigate("/comptoir") } : null, video: "vente-comptant" }
           : ["FACTURE", "DEVIS"].includes(type)

@@ -602,13 +602,17 @@ const Comptoir = () => {
             <div className="col-6 col-lg-3"><Kpi tone="gray" label="Encaissé par mode" value={tnd(Object.values(jour.totaux.parMode).reduce((s, v) => s + v, 0))}
               hint={Object.entries(jour.totaux.parMode).map(([m, v]) => `${modeLabel(m)} ${tnd(v)}`).join(" · ") || "—"} /></div>
           </div>
-          <Table rows={jour.tickets} empty="Aucune vente aujourd'hui" cols={[
+          {/* Ticket entièrement remboursé (« Annuler le ticket ») : ligne barrée */}
+          <Table rows={jour.tickets} empty="Aucune vente aujourd'hui"
+            rowClassName={(t) => (Number(t.netAPayer) > 0 && Number(t.montantAvoirs || 0) >= Number(t.netAPayer) - 0.0005 ? "at-tr-annule" : "")} cols={[
             { label: "N°", render: (t) => <b>{t.numero}</b> },
             { label: "Heure", render: (t) => new Date(t.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) },
             { label: "Client", render: (t) => t.clientSnapshot?.nom || "—" },
             { label: "Articles", right: true, render: (t) => t.nbArticles },
             { label: "Total TTC", right: true, render: (t) => <b>{tnd(t.netAPayer)}</b> },
-            { label: "Avoirs", right: true, render: (t) => (t.montantAvoirs ? tnd(t.montantAvoirs) : "—") },
+            { label: "Avoirs", right: true, render: (t) => (!t.montantAvoirs ? "—"
+              : Number(t.montantAvoirs) >= Number(t.netAPayer) - 0.0005 ? <span className="badge-modern badge-modern-danger">Annulé (remboursé)</span>
+                : <span className="badge-modern badge-modern-warning" title="Retour partiel">{tnd(t.montantAvoirs)}</span>) },
           ]} />
         </>
       )}

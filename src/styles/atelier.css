@@ -384,6 +384,9 @@
 }
 .grille-config-glisse { opacity: .5; border-style: dashed; }
 .at-alert > span:first-child { flex: 1; min-width: 0; }
+/* Document entièrement annulé / remboursé : ligne barrée et grisée (les badges restent lisibles) */
+.at-tr-annule td { text-decoration: line-through; color: var(--gray-400, #9ca3af); }
+.at-tr-annule td .badge-modern, .at-tr-annule td .at-actions { text-decoration: none; }
 /* Copie flottante d'un message parti hors de l'écran : en bas, au-dessus de tout */
 .at-alert-flottante {
   position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
