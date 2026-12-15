@@ -330,6 +330,11 @@ const ParametresAtelier = () => {
                     checked={form.commerce?.caisseObligatoire} disabled={!canEdit}
                     onChange={(v) => set("commerce", { ...(form.commerce || {}), caisseObligatoire: v })} />
                 </div>
+                <div className="col-12">
+                  <Toggle id="fournisseurs-hors-caisse" label="Les paiements aux fournisseurs ne passent pas par la caisse (factures d'achat, paiements et avances fournisseur payés avec un autre argent que le tiroir)"
+                    checked={!!form.commerce?.fournisseursHorsCaisse} disabled={!canEdit}
+                    onChange={(v) => set("commerce", { ...(form.commerce || {}), fournisseursHorsCaisse: v })} />
+                </div>
                 {/* ✅ §2.5 Règles de facturation des tickets (à faire valider par le comptable) */}
                 <div className="col-12">
                   <Toggle id="ft-passager" label="Facturation des tickets : regroupement sous « Client passager » autorisé (jamais à la place d'un client identifié par son matricule fiscal)"
