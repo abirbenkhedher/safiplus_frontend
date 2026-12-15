@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useFiltreMemoire } from "../../utils/filtresMemoire";
+import { usePeriode } from "../../utils/atelier";
 import { useAuth } from "../../context/AuthContext";
 import { useSearchParams } from "react-router-dom";
 import { withBoutiqueColumn } from "../../components/common/boutiqueColumn";
@@ -75,6 +76,8 @@ const StockList = () => {
   const [loading, setLoading] = useState(true);
 
   const [filters, setFilters] = useFiltreMemoire("stock:filters", DEFAULT_FILTERS);
+  // ✅ Période des quantités vendues (colonne « Vendu ») — ce mois par défaut
+  const [periodeVendus, setPeriodeVendus] = usePeriode("stock-vendus");
 
   const [showForm, setShowForm] = useState(false);
   const [achatOccasion, setAchatOccasion] = useState(false);
@@ -118,6 +121,8 @@ const StockList = () => {
       });
 
       if (usage) params.usage = usage;
+      if (periodeVendus.from) params.vendusDu = periodeVendus.from;
+      if (periodeVendus.to) params.vendusAu = periodeVendus.to;
       const [res, statsRes] = await Promise.all([
         getStock(params),
         getStockStats(),
@@ -153,7 +158,7 @@ const StockList = () => {
   useEffect(() => {
     load();
     // eslint-disable-next-line
-  }, [filters, usage]);
+  }, [filters, usage, periodeVendus.from, periodeVendus.to]);
 
   // ✅ Bouton « + Nouveau → Produit » de l'en-tête : /stock?nouveau=1
   const [sp, setSp] = useSearchParams();
@@ -591,6 +596,25 @@ const StockList = () => {
         cell: (row) => etatBadge(row.etat, row.quantite, row.seuilAlerte),
       },
       {
+        // ✅ Quantité vendue sur la période choisie (retours déduits) ; pièces : montées en réparation
+        name: "Vendu (période)",
+        selector: (row) => (row.vendus?.vendu || 0) + (row.vendus?.reparation || 0),
+        sortable: true,
+        center: true,
+        width: "130px",
+        cell: (row) => {
+          const v = row.vendus?.vendu || 0;
+          const r = row.vendus?.reparation || 0;
+          if (!v && !r) return <span style={{ color: "var(--gray-400)" }}>0</span>;
+          return (
+            <div style={{ textAlign: "center", lineHeight: 1.3 }}>
+              {(v !== 0 || !r) && <div style={{ fontWeight: 800, fontSize: 14, color: "var(--gray-900)" }} title="Vendu (comptoir, factures), retours déduits">{v}</div>}
+              {r !== 0 && <div style={{ fontSize: 11, color: "var(--gray-600)" }} title="Pièces montées en réparation">{r} en réparation</div>}
+            </div>
+          );
+        },
+      },
+      {
         name: "Ajuster",
         center: true,
         minWidth: "200px",
@@ -845,6 +869,18 @@ const StockList = () => {
               </div>
               <ScanButton onScan={(code) => setFilters((prev) => ({ ...prev, search: code }))} />
             </div>
+          </div>
+
+          {/* ✅ Période de la colonne « Vendu » */}
+          <div className="filter-item filter-item-periode">
+            <label className="form-label" style={{ fontSize: 12, marginBottom: 2 }}>Vendu du</label>
+            <input type="date" className="form-control-modern" value={periodeVendus.from}
+              onChange={(e) => setPeriodeVendus({ ...periodeVendus, from: e.target.value })} />
+          </div>
+          <div className="filter-item filter-item-periode">
+            <label className="form-label" style={{ fontSize: 12, marginBottom: 2 }}>au</label>
+            <input type="date" className="form-control-modern" value={periodeVendus.to}
+              onChange={(e) => setPeriodeVendus({ ...periodeVendus, to: e.target.value })} />
           </div>
 
           {hasActiveFilters && (
@@ -1153,6 +1189,10 @@ const StockList = () => {
         .filter-item-clear {
           flex: 0 0 auto;
         }
+        .filter-item-periode {
+          flex: 0 1 160px;
+        }
+        .filter-item-periode .form-control-modern { height: 44px; }
         .filters-line-2 > .filter-item {
           flex: 1 1 180px;
           min-width: 150px;
@@ -1212,6 +1252,7 @@ const StockList = () => {
           .filters-line {
             gap: 10px;
           }
+          .filter-item-periode { flex: 1 1 calc(50% - 5px); }
           .filter-item-search,
           .filter-item-clear,
           .filters-line-2 > .filter-item {
