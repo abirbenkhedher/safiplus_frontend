@@ -93,6 +93,9 @@ const StockForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, o
   }, []);
   const tvaFigee = !!stock?.tvaVerrouillee && !peutTout;
   const tvaNum = form.tauxTVA === "" ? Number(paramsAt?.tauxTVA ?? 19) : Number(form.tauxTVA);
+  // ✅ CMP saisi en TTC (le HT, enregistré, se calcule)
+  const [cmpTTC, setCmpTTC] = useState(() => (stock?.cmp !== null && stock?.cmp !== undefined ? String(versTTC(stock.cmp, tvaNum)) : ""));
+  const changerCmpTTC = (v) => { setCmpTTC(v); set("cmp", v === "" ? "" : versHT(v, tvaNum)); };
   const setTva = (v) => setForm((f) => ({ ...f, tauxTVA: v, coutUnitaireTTC: versTTC(f.coutUnitaire, v === "" ? tvaNum : v) }));
   const setCoutHT = (v) => setForm((f) => ({ ...f, coutUnitaire: v, coutUnitaireTTC: versTTC(v, tvaNum) }));
   const setCoutTTC = (v) => setForm((f) => ({ ...f, coutUnitaireTTC: v, coutUnitaire: versHT(v, tvaNum) }));
@@ -948,9 +951,9 @@ const StockForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, o
                 )}
                 {isEdit && !verrou && (
                   <div>
-                    <FieldLabel>Prix d'achat moyen (CMP) HT</FieldLabel>
-                    <input type="number" min="0" step="0.001" value={form.cmp} placeholder="non valorisé" onChange={(e) => set("cmp", e.target.value)} style={inputStyle} />
-                    <div style={hintStyle}><b style={{ fontSize: 14, color: "var(--gray-800)" }}>TTC : {form.cmp === "" ? "—" : `${Number(versTTC(form.cmp, tvaNum)).toFixed(3)} DT`}</b> · correction historisée</div>
+                    <FieldLabel>Prix d'achat moyen (CMP) TTC</FieldLabel>
+                    <input type="number" min="0" step="0.001" value={cmpTTC} placeholder="non valorisé" onChange={(e) => changerCmpTTC(e.target.value)} style={{ ...inputStyle, fontWeight: 700 }} />
+                    <div style={hintStyle}>HT : {form.cmp === "" ? "—" : `${Number(form.cmp).toFixed(3)} DT`} · correction historisée</div>
                   </div>
                 )}
                 <div>

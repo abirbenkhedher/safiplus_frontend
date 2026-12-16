@@ -104,6 +104,9 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
   const setAchatTTC = (v) => setF((x) => ({ ...x, prixAchatTTC: v, prixAchat: versHT(v, tva) }));
   const tvaFigee = !!stock?.tvaVerrouillee && !peutTout;
   const ttcDe = (ht) => (ht === null || ht === undefined ? null : r3(Number(ht) * (1 + tva / 100)));
+  // ✅ CMP saisi en TTC (le HT, enregistré, se calcule)
+  const [cmpTTC, setCmpTTC] = useState(() => (stock?.cmp !== null && stock?.cmp !== undefined ? String(ttcDe(stock.cmp)) : ""));
+  const changerCmpTTC = (v) => { setCmpTTC(v); set("cmp", v === "" ? "" : versHT(v, tva)); };
 
   // Cascade famille → catégories ; objet → marques ; marque → modèles
   const categories = useMemo(() => (f.famille
@@ -290,9 +293,9 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
           </Field>
         )}
         {isEdit && !verrou && (
-          <Field label="Prix d'achat moyen (CMP) HT" col="col-12 col-md-6"
-            hint={<><b style={{ fontSize: 14, color: "var(--gray-800)" }}>TTC : {f.cmp === "" ? "—" : tnd(ttcDe(f.cmp))}</b> · Correction historisée ; s'applique aux prochaines ventes</>}>
-            <input type="number" min="0" step="0.001" className="form-control-modern" placeholder="non valorisé" value={f.cmp} onChange={(e) => set("cmp", e.target.value)} />
+          <Field label="Prix d'achat moyen (CMP) TTC" col="col-12 col-md-6"
+            hint={<>HT : {f.cmp === "" ? "—" : tnd(f.cmp)} · Correction historisée ; s'applique aux prochaines ventes</>}>
+            <input type="number" min="0" step="0.001" className="form-control-modern" style={{ fontWeight: 700 }} placeholder="non valorisé" value={cmpTTC} onChange={(e) => changerCmpTTC(e.target.value)} />
           </Field>
         )}
         {!isEdit && (

@@ -8,6 +8,7 @@ import { Page, PageHeader, Card, Alert, Table, Field } from "../../components/at
 import { tnd, errMsg, articleLabel } from "../../utils/atelier";
 import { confirmer } from "../../utils/dialog";
 import { ScanButton } from "../../components/common/ScanCode";
+import HistoriqueStock from "../../components/atelier/HistoriqueStock";
 /** Stock détaillé : transferts entre boutiques et inventaire. */
 const StockOperations = () => {
   const { boutiques, activeBoutique } = useAuth();
@@ -58,6 +59,7 @@ const StockOperations = () => {
     try {
       const r = await inventaireStock({ lignes, motif: "Inventaire" });
       setCounts({});
+      setVersion((v) => v + 1); // quantités et historique à jour
       const n = r.data.data.ecarts.filter((x) => x.ecart).length;
       setMsg({ type: "success", text: `Inventaire enregistré — ${n} écart(s), valeur ${tnd(r.data.data.valeurEcarts)}` });
     } catch (err) { setMsg({ text: errMsg(err) }); }
@@ -120,6 +122,9 @@ const StockOperations = () => {
           ]}
         />
       </Card>
+
+      {/* ✅ Historique des inventaires et des transferts */}
+      <HistoriqueStock version={version} />
     </Page>
   );
 };
