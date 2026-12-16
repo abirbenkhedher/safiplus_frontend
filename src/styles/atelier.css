@@ -413,7 +413,7 @@
 .doc-table .form-control-modern { padding: 7px 8px; font-size: 13px; min-width: 0; width: 100%; }
 .doc-table .doc-remise { display: flex; }
 .doc-col-num { width: 34px; text-align: center !important; color: var(--gray-500); font-weight: 700; font-size: 12px; padding-top: 14px !important; }
-.doc-col-article { width: 27%; }
+.doc-col-article { width: 20%; } /* colonne « Référence » (recherche de l article) */
 .doc-col-designation { width: 17%; }
 .doc-col-qte { width: 70px; }
 .doc-col-prix { width: 96px; }

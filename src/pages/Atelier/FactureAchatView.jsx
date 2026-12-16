@@ -111,6 +111,7 @@ const FactureAchatView = ({ id, params, canValidate, canCancel, onClose, onChang
             {suivi?.receptions?.length > 0 && <div className="at-muted mb-2">Bons de livraison repris : {suivi.receptions.map((x) => x.numero).join(", ")}</div>}
 
             <Table rows={doc.lignes} cols={[
+              { label: "Référence", render: (l) => (l.stock?.reference || l.stock?.code ? <b>{l.stock.reference || l.stock.code}</b> : <span className="at-muted">—</span>) },
               { label: "Désignation", render: (l) => <>{l.designation}{l.stockEntre ? <span className="at-muted"> · reçu (bon de livraison)</span> : null}</> },
               { label: "Qté", right: true, render: (l) => l.quantite },
               { label: `PU ${doc.prixSaisis || "HT"}`, right: true, render: (l) => tnd(l.prixUnitaire) },

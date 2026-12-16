@@ -9,6 +9,7 @@ import { useAuth } from "../../context/AuthContext";
 import { isGlobalView } from "../../utils/boutiqueStorage";
 import { Page, PageHeader, Alert, Card, Table, Kpi, IconBtn, FormModal, Field, PeriodeFilter } from "../../components/atelier/ui";
 import { tnd, dateFr, errMsg, askMotif, userName, usePeriode } from "../../utils/atelier";
+import ArticlesDocument from "../../components/commercial/ArticlesDocument";
 
 // ============================================================
 // ✅ Caisse journalière (espèces)
@@ -267,7 +268,7 @@ const Caisse = () => {
 
       {/* ---------- Détail d'une session ---------- */}
       {vue && (
-        <FormModal show size="lg" title={`Caisse ${vue.numero}`} onClose={() => setVue(null)}>
+        <FormModal show size="xl" title={`Caisse ${vue.numero}`} onClose={() => setVue(null)}>
           <div className="mb-2 at-muted">Ouverte le {heure(vue.ouvertureLe)}{vue.fermeLe ? ` · fermée le ${heure(vue.fermeLe)}` : " · en cours"}</div>
           {lignesCalcul(vue, vue.calcul || {}).map(([l, v]) => (
             <div key={l} className="d-flex justify-content-between"><span>{l}</span><b>{tnd(v)}</b></div>
@@ -286,6 +287,13 @@ const Caisse = () => {
           <Table rows={vue.reglements} empty="Aucun" cols={[
             { label: "N°", render: (r) => r.numero }, { label: "Date", render: (r) => heure(r.date) },
             { label: "Client", render: (r) => r.client?.nom || "—" },
+            { label: "Commercial", render: (r) => {
+              const c = userName(r.commercial || r.createdBy);
+              const caissier = userName(r.createdBy);
+              return <>{c}{r.commercial && caissier !== "—" && caissier !== c && <div className="at-muted" style={{ fontSize: 11.5 }}>encaissé par {caissier}</div>}</>;
+            } },
+            { label: "Document", render: (r) => (r.documents?.length ? r.documents.join(", ") : "—") },
+            { label: "Articles (réf. · désignation)", render: (r) => <ArticlesDocument articles={r.articles} /> },
             { label: "Montant", right: true, render: (r) => <span style={{ textDecoration: r.statut === "annule" ? "line-through" : undefined }}>{r.sens === "REMBOURSEMENT" ? "−" : ""}{tnd(r.montant)}</span> },
           ]} />
           <div className="at-card-title mt-3">Mouvements</div>

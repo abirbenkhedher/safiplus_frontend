@@ -157,6 +157,7 @@ const ReceptionsFournisseur = ({ onFactureCreee }) => {
   const baseDefaut = params?.commerce?.prixTTC === false ? "HT" : "TTC";
   const optionsArticles = useMemo(() => articles.map((a) => ({
     value: a._id, code: a.code || "", reference: a.reference || "", label: `${articleLabel(a)} (stock ${a.quantite ?? 0})`,
+    affichage: a.reference || a.code || articleLabel(a), // ✅ colonne « Référence » des documents
   })), [articles]);
 
   const q = search.trim().toLowerCase();
@@ -329,6 +330,7 @@ const ReceptionsFournisseur = ({ onFactureCreee }) => {
           </div>
           {vue.motifAnnulation && <Alert type="warning" msg={`Annulé : ${vue.motifAnnulation}`} />}
           <Table rows={vue.lignes} cols={[
+            { label: "Référence", render: (l) => { const a = articles.find((x) => String(x._id) === String(l.stock?._id || l.stock)); const r = l.stock?.reference || a?.reference || a?.code; return r ? <b>{r}</b> : <span className="at-muted">—</span>; } },
             { key: "designation", label: "Désignation" }, { key: "quantite", label: "Qté", right: true },
             { label: "PU HT", right: true, render: (l) => tnd(l.prixUnitaire) }, { label: "TVA", right: true, render: (l) => `${l.tauxTVA} %` },
             { label: "Total HT", right: true, render: (l) => tnd(r3(l.prixUnitaire * l.quantite)) },

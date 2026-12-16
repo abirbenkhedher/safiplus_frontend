@@ -18,6 +18,7 @@ import CommandesFournisseur from "./CommandesFournisseur";
 import ReceptionsFournisseur from "./ReceptionsFournisseur";
 import { usePeriode, tnd, dateFr, errMsg, isoDay, articleLabel } from "../../utils/atelier";
 import { confirmer } from "../../utils/dialog";
+import ArticlesDocument from "../../components/commercial/ArticlesDocument";
 import { r3, ligneAchatVide, ligneAchatNeuve, calcDocAchat, paiementAchat } from "../../components/achats/lignesAchat";
 
 // ============================================================
@@ -83,6 +84,7 @@ const Achats = () => {
   const baseDefaut = paramsBoutique?.commerce?.prixTTC === false ? "HT" : "TTC";
   const optionsArticles = useMemo(() => articles.map((a) => ({
     value: a._id, code: a.code || "", reference: a.reference || "", label: `${articleLabel(a)} (stock ${a.quantite ?? 0})`,
+    affichage: a.reference || a.code || articleLabel(a), // ✅ colonne « Référence » des documents
   })), [articles]);
 
   // ---------- Saisie ----------
@@ -199,6 +201,7 @@ const Achats = () => {
     { label: "N°", render: (r) => <b>{r.numero || <span className="at-muted">brouillon</span>}</b> },
     { label: "Date", render: (r) => dateFr(r.dateDepense) },
     { label: "Fournisseur", render: (r) => r.fournisseurRef?.nom || r.fournisseur || "—" },
+    { label: "Articles (réf. · désignation)", render: (r) => <ArticlesDocument articles={r.articles} /> },
     { label: "Réf. fournisseur", render: (r) => r.factureNumero || "—" },
     { label: "Net à payer", right: true, render: (r) => <b>{tnd(r.montant)}</b> },
     { label: "Reste", right: true, render: (r) => { const p = paiementAchat(r); return p ? <span style={{ color: p.reste > 0 ? "#ef4444" : undefined }}>{tnd(Math.max(0, p.reste))}</span> : "—"; } },

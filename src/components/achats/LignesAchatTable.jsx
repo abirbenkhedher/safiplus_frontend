@@ -4,14 +4,14 @@ import SearchSelect from "../reparations/SearchSelect";
 import TvaInput from "../common/TvaInput";
 import RemiseInput from "../common/RemiseInput";
 import { IconBtn } from "../atelier/ui";
-import { tnd, articleLabel } from "../../utils/atelier";
+import { tnd, articleLabel, nomArticle } from "../../utils/atelier";
 import { libelleTouche } from "../../utils/raccourcis";
 import { r3, puHT, puTTC, calcLigneAchat, ligneAchatVide, ligneAchatNeuve } from "./lignesAchat";
 
 // ============================================================
 // ✅ Tableau des lignes d'un document d'achat — même présentation et même clavier
 // que les documents de vente (DocumentEditor) :
-//   # · Article (code, nom…) · Désignation · Qté · PU TTC · TVA % · PU HT · Remise · Total TTC
+//   Référence · Désignation · Qté · PU TTC · TVA % · PU HT · Remise · Total TTC
 // Tab = champ suivant (seul le prix de la base « Prix saisis » est atteint) ;
 // Entrée = ligne suivante (créée si besoin). « + Article du stock » / « + Ligne libre ».
 // options : remise (colonne Remise), frais (colonne Frais, hors TVA)
@@ -64,7 +64,7 @@ const LignesAchatTable = forwardRef(({
       const pu = a.dernierCoutAchat ?? a.cmp;
       const vide = l.prixUnitaire === "" || !Number(l.prixUnitaire);
       setLigne(i, {
-        stock: id, libre: false, designation: "", tauxTVA: t,
+        stock: id, libre: false, designation: nomArticle(a), tauxTVA: t, // ✅ désignation écrite tout de suite, modifiable
         ...(pu !== null && pu !== undefined && vide ? { prixUnitaire: base === "TTC" ? r3(pu * (1 + t / 100)) : r3(pu), prixSaisis: base } : {}),
       });
     }
@@ -87,7 +87,7 @@ const LignesAchatTable = forwardRef(({
 
   const tabTTC = base === "TTC" ? undefined : -1;
   const tabHT = base === "HT" ? undefined : -1;
-  const nbCol = 9 + (remise ? 1 : 0) + (frais ? 1 : 0);
+  const nbCol = 8 + (remise ? 1 : 0) + (frais ? 1 : 0);
   const ttcAncienne = (l) => r3(Number(l.prixUnitaire) * Number(l.quantite) * (1 + (Number(l.tauxTVA) || 0) / 100));
 
   return (
@@ -96,8 +96,7 @@ const LignesAchatTable = forwardRef(({
         <table className="doc-table">
           <thead>
             <tr>
-              <th className="doc-col-num">#</th>
-              <th className="doc-col-article">Article (code, nom…)</th>
+              <th className="doc-col-article">Référence</th>
               <th className="doc-col-designation">Désignation</th>
               <th className="doc-col-qte">Qté</th>
               <th className="doc-col-prix">PU TTC</th>
@@ -112,8 +111,7 @@ const LignesAchatTable = forwardRef(({
           <tbody>
             {anciennes.map((l, k) => (
               <tr key={`a${k}`} className="at-muted" title="Déjà enregistrée : en stock">
-                <td className="doc-col-num" data-titre="#">{k + 1}</td>
-                <td className="doc-col-article" data-titre="Article"><div className="doc-type-ligne">{l.stock ? "Article du stock" : <><FaPen /> Ligne libre</>}</div></td>
+                <td className="doc-col-article" data-titre="Référence"><div className="doc-type-ligne">{l.stock ? "Article du stock" : <><FaPen /> Ligne libre</>}</div></td>
                 <td className="doc-col-designation" data-titre="Désignation">{l.designation}</td>
                 <td className="doc-col-qte" data-titre="Qté">{l.quantite}</td>
                 <td className="doc-col-prix" data-titre="PU TTC">{tnd(r3(Number(l.prixUnitaire) * (1 + (Number(l.tauxTVA) || 0) / 100)))}</td>
@@ -133,8 +131,7 @@ const LignesAchatTable = forwardRef(({
               const prix = (champ, v) => setLigne(i, { prixUnitaire: v, prixSaisis: champ });
               return (
                 <tr key={i} data-ligne={i}>
-                  <td className="doc-col-num" data-titre="#">{n0 + i + 1}</td>
-                  <td className="doc-col-article" data-titre="Article">
+                  <td className="doc-col-article" data-titre="Référence">
                     {l.stockEntre
                       ? <div className="at-chip">{l.designation || articleLabel(a)} · déjà en stock (bon de livraison)</div>
                       : l.libre && !l.stock

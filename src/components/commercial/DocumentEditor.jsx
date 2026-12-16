@@ -8,7 +8,7 @@ import SearchSelect from "../reparations/SearchSelect";
 import TvaInput from "../common/TvaInput";
 import RemiseInput from "../common/RemiseInput";
 import { useArticles } from "../../hooks/useAtelierRefs";
-import { tnd, errMsg, isoDay, articleLabel } from "../../utils/atelier";
+import { tnd, errMsg, isoDay, articleLabel, nomArticle } from "../../utils/atelier";
 import { ClientPicker, CommercialSelect } from "./commun";
 import { calcLigne, calcTotaux, clientLabel, baseCommerce, prixVersBase } from "./calculs";
 
@@ -86,6 +86,7 @@ const EditeurDocument = ({ doc, params, onClose, onSaved }) => {
   const [err, setErr] = useState(null);
   const optionsArticles = useMemo(() => articles.map((a) => ({
     value: a._id, code: a.code || "", reference: a.reference || "", label: `${articleLabel(a)} (stock ${a.quantite ?? 0})`,
+    affichage: a.reference || a.code || articleLabel(a), // ✅ colonne « Référence » des documents
   })), [articles]);
 
   // ✅ Clavier : focus d'un champ d'une ligne, raccourcis (Paramètres > Raccourcis clavier)
@@ -156,7 +157,8 @@ const EditeurDocument = ({ doc, params, onClose, onSaved }) => {
     const a = articles.find((x) => x._id === id);
     const tvaArticle = a && a.tauxTVA !== null && a.tauxTVA !== undefined ? a.tauxTVA : tva;
     const pu = a ? prixVersBase(a.prixVente ?? a.prixIndicatif, params, f.prixSaisis, tvaArticle) : 0;
-    setLigne(i, { stock: id || "", designation: "", prixUnitaire: pu, code: a?.code || "", tauxTVA: tvaArticle, ...prixDeux(pu, tvaArticle, f.prixSaisis) });
+    // ✅ La désignation s'écrit tout de suite (nom de l'article), modifiable
+    setLigne(i, { stock: id || "", designation: a ? nomArticle(a) : "", prixUnitaire: pu, code: a?.code || "", tauxTVA: tvaArticle, ...prixDeux(pu, tvaArticle, f.prixSaisis) });
     if (id) focusChamp(i, "qte"); // article choisi → quantité
   };
   /** Entrée dans une ligne : ligne suivante (créée si c'est la dernière). */
@@ -342,8 +344,7 @@ const EditeurDocument = ({ doc, params, onClose, onSaved }) => {
         <table className="doc-table">
           <thead>
             <tr>
-              <th className="doc-col-num">#</th>
-              <th className="doc-col-article">Article (code, nom…)</th>
+              <th className="doc-col-article">Référence</th>
               <th className="doc-col-designation">Désignation</th>
               <th className="doc-col-qte">Qté</th>
               <th className="doc-col-prix">PU TTC</th>
@@ -356,7 +357,7 @@ const EditeurDocument = ({ doc, params, onClose, onSaved }) => {
           </thead>
           <tbody>
             {f.lignes.length === 0 && (
-              <tr><td colSpan={10} className="at-muted" style={{ padding: 14 }}>Aucune ligne : ajoutez un article du stock ou une ligne libre.</td></tr>
+              <tr><td colSpan={9} className="at-muted" style={{ padding: 14 }}>Aucune ligne : ajoutez un article du stock ou une ligne libre.</td></tr>
             )}
             {f.lignes.map((l, i) => {
               const a = l.type === "article" && l.stock ? articles.find((x) => x._id === l.stock) : null;
@@ -367,8 +368,7 @@ const EditeurDocument = ({ doc, params, onClose, onSaved }) => {
               const tabHT = f.prixSaisis === "HT" ? undefined : -1;
               return (
                 <tr key={i} data-ligne={i} className={manque ? "doc-tr-manque" : undefined}>
-                  <td className="doc-col-num" data-titre="#">{i + 1}</td>
-                  <td className="doc-col-article" data-titre="Article">
+                  <td className="doc-col-article" data-titre="Référence">
                     {l.type === "article" && (l.stockSorti
                       ? <div className="at-chip">{l.designation || articleLabel(a)} · déjà livré (BL)</div>
                       : (

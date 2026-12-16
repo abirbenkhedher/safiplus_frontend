@@ -69,7 +69,7 @@ const SearchSelect = ({
     if (isOpen) return; // ne pas écraser pendant la saisie
 
     if (selectedOption && !selectedOption.__isGhost) {
-      setSearch(selectedOption[labelField]);
+      setSearch(selectedOption.affichage ?? selectedOption[labelField]); // ✅ affichage : texte court une fois choisi (ex. la référence)
     } else if (!selectedOption) {
       setSearch('');
     }
@@ -126,7 +126,7 @@ const SearchSelect = ({
 
   const handleSelect = (option) => {
     onChange(option[valueField], option);
-    setSearch(option[labelField]);
+    setSearch(option.affichage ?? option[labelField]);
     setIsOpen(false);
   };
 

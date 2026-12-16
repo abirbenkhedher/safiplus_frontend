@@ -12,6 +12,7 @@ import { StatutDoc, PaiementBadge } from "../../components/commercial/commun";
 
 import DocumentEditor from "../../components/commercial/DocumentEditor";
 import DocumentView from "../../components/commercial/DocumentView";
+import ArticlesDocument from "../../components/commercial/ArticlesDocument";
 import FacturerModal from "../../components/commercial/FacturerModal";
 
 // ============================================================
@@ -107,20 +108,8 @@ const Ventes = () => {
       return <span>{c || "—"}{by && by !== c && <div className="at-muted" style={{ fontSize: 11.5 }}>saisi par {by}</div>}</span>;
     } },
   ];
-  // ✅ Tickets de caisse : articles vendus avec leur référence (désignation si pas de référence)
-  if (type === "TICKET") {
-    cols.splice(3, 0, {
-      label: "Articles (réf.)", render: (r) => (
-        <div className="d-flex flex-wrap gap-1" style={{ maxWidth: 320 }}>
-          {(r.articles || []).map((a, i) => (
-            <span key={i} className="at-chip" title={a.designation} style={{ fontSize: 11.5 }}>
-              {a.reference || a.designation}{Number(a.quantite) !== 1 ? ` ×${a.quantite}` : ""}
-            </span>
-          ))}
-        </div>
-      ),
-    });
-  }
+  // ✅ Articles de chaque document : référence + désignation (tous les onglets)
+  cols.splice(3, 0, { label: "Articles (réf. · désignation)", render: (r) => <ArticlesDocument articles={r.articles} /> });
   // ✅ Total TTC ; « Net à payer » seulement sur les factures (TTC + timbre fiscal), ailleurs il est égal au TTC
   const ttc = (r) => r.totalTTC ?? (Number(r.totalHT) || 0) + (Number(r.totalTVA) || 0);
   if (type === "FACTURE") {

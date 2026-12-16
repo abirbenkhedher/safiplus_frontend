@@ -263,6 +263,7 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
             )}
 
             <Table choixColonnes={false} rows={doc.lignes} empty="Aucune ligne" cols={[
+              { label: "Référence", render: (l) => (l.reference ? <b>{l.reference}</b> : <span className="at-muted">—</span>) },
               { label: "Désignation", render: (l) => <>{l.designation}{l.type === "article" && l.stockSorti && doc.type !== "AVOIR" ? <span className="at-muted"> · stock sorti</span> : null}{doc.type === "AVOIR" && l.retourStock ? <span className="at-muted"> · retour stock</span> : null}</> },
               { label: "Qté", right: true, render: (l) => l.quantite },
               // ✅ Transformation partielle : déjà livré / facturé et reste, ligne par ligne

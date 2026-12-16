@@ -138,6 +138,7 @@ const CommandesFournisseur = ({ onFactureCreee }) => {
   const baseDefaut = params?.commerce?.prixTTC === false ? "HT" : "TTC";
   const optionsArticles = useMemo(() => articles.map((a) => ({
     value: a._id, code: a.code || "", reference: a.reference || "", label: `${articleLabel(a)} (stock ${a.quantite ?? 0})`,
+    affichage: a.reference || a.code || articleLabel(a), // ✅ colonne « Référence » des documents
   })), [articles]);
 
   const nouveau = () => {
@@ -302,6 +303,7 @@ const CommandesFournisseur = ({ onFactureCreee }) => {
           {v.depense && <Alert type="success" msg={`Facture d'achat ${v.depense.numero} (${v.depense.statut === "validee" ? "finalisée" : v.depense.statut})`} />}
           {v.motifAnnulation && <Alert type="warning" msg={`Annulé : ${v.motifAnnulation}`} />}
           <Table rows={v.lignes} cols={[
+            { label: "Référence", render: (l) => { const a = articles.find((x) => String(x._id) === String(l.stock?._id || l.stock)); const r = l.stock?.reference || a?.reference || a?.code; return r ? <b>{r}</b> : <span className="at-muted">—</span>; } },
             { key: "designation", label: "Désignation" }, { key: "quantite", label: "Qté", right: true },
             ...(vRecues.length ? [
               { label: "Livré", right: true, render: (l) => v.avancement?.[l._id]?.recu ?? 0 },
