@@ -105,7 +105,7 @@ const StockOperations = () => {
           cols={[
             { label: "Article", render: (a) => articleLabel(a) },
             { label: "Stock théorique", right: true, render: (a) => <b>{a.quantite}</b> },
-            { label: "Prix d'achat moyen", right: true, render: (a) => tnd(a.cmp) },
+            { label: "Prix d'achat moyen", right: true, render: (a) => (a.cmp === null || a.cmp === undefined ? "—" : <><b>{tnd(Number(a.cmp) * (1 + (Number(a.tauxTVA ?? 19) || 0) / 100))} TTC</b><div className="at-muted" style={{ fontSize: 11.5 }}>{tnd(a.cmp)} HT</div></>) },
             { label: "Quantité comptée", right: true, render: (a) => {
               const v = counts[a._id] ?? "";
               const ecart = v === "" ? null : Number(v) - a.quantite;

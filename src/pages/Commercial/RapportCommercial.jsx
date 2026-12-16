@@ -36,7 +36,7 @@ const RapportCommercial = () => {
       {r && (
         <>
           <div className="row g-3 mb-3">
-            <div className="col-6 col-lg-3"><Kpi icon={<FaFileInvoiceDollar />} tone="primary" label="CA net HT" value={tnd(r.ca.netHT)} hint={`TTC ${tnd(r.ca.netTTC)}`} /></div>
+            <div className="col-6 col-lg-3"><Kpi icon={<FaFileInvoiceDollar />} tone="primary" label="CA net TTC" value={tnd(r.ca.netTTC)} hint={`HT ${tnd(r.ca.netHT)}`} /></div>
             <div className="col-6 col-lg-3"><Kpi icon={<FaPercent />} tone="warning" label="TVA nette à payer" value={tnd(r.tva.nette)} hint={`Collectée ${tnd(r.tva.collectee)} − déductible ${tnd(r.tva.deductible)}`} /></div>
             <div className="col-6 col-lg-3"><Kpi icon={<FaMoneyBillWave />} tone="success" label="Encaissé (net)" value={tnd(r.encaissements.net)} hint={Object.entries(r.encaissements.parMode || {}).map(([m, v]) => `${modeLabel(m)} ${tnd(v)}`).join(" · ") || "—"} /></div>
             <div className="col-6 col-lg-3"><Kpi icon={<FaBoxOpen />} tone="info" label="Marge sur articles" value={tnd(r.articles.marge)} hint={`Ventes HT ${tnd(r.articles.venteHT)} · coût ${tnd(r.articles.cout)}`} /></div>

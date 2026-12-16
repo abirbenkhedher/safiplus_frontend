@@ -29,6 +29,9 @@ export const creerAvoir = (id, nature = "avoir") => apiClient.post(`/ventes/${id
 // ✅ Créés ET validés en une fois
 export const avoirRapide = (id, body) => apiClient.post(`/ventes/${id}/avoir-rapide`, body, idem());
 export const retourRapide = (body, key) => apiClient.post("/ventes/retour", body, idem(key));
+// ✅ Échange au comptoir (retour + nouveau ticket) ; apercu : montants sans rien enregistrer
+export const echangeComptoir = (body, key) => apiClient.post("/ventes/echange", body, idem(key));
+export const apercuEchange = (body) => apiClient.post("/ventes/echange", { ...body, apercu: true });
 export const getNombreAValider = () => apiClient.get("/ventes/a-valider/nombre");
 export const creerDepuis = (data) => apiClient.post("/ventes/depuis", data);
 export const getAFacturer = (client) => apiClient.get("/ventes/a-facturer", { params: { client } });

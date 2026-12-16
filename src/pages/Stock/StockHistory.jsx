@@ -52,6 +52,10 @@ const TYPE_LABELS = {
   ENTREE_ACHAT: { label: "Entrée (facture d'achat)", icon: "📥", color: "#065f46", bg: "#d1fae5" },
   ANNULATION_ACHAT: { label: "Annulation d'achat", icon: "↩️", color: "#991b1b", bg: "#fee2e2" },
   RETOUR_FOURNISSEUR: { label: "Retour au fournisseur", icon: "↩️", color: "#991b1b", bg: "#fee2e2" },
+  // ✅ Articles défectueux
+  RETOUR_DEFECTUEUX: { label: "Retour client défectueux (hors stock vendable)", icon: "⚠️", color: "#b45309", bg: "#fef3c7" },
+  MISE_DEFECTUEUX: { label: "Mis en défectueux", icon: "⚠️", color: "#b45309", bg: "#fef3c7" },
+  REMPLACEMENT_GARANTIE: { label: "Retour des défectueux (remplacé / remis en vente)", icon: "🔁", color: "#047857", bg: "#d1fae5" },
   TRANSFERT_SORTIE: { label: "Transfert vers une autre boutique", icon: "📤", color: "#92400e", bg: "#fef3c7" },
   TRANSFERT_ENTREE: { label: "Transfert reçu", icon: "📦", color: "#065f46", bg: "#d1fae5" },
   INVENTAIRE: { label: "Inventaire (correction)", icon: "📋", color: "#0369a1", bg: "#e0f2fe" },

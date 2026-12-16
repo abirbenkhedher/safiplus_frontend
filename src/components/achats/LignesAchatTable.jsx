@@ -148,7 +148,7 @@ const LignesAchatTable = forwardRef(({
                     {a && (
                       <div className="doc-etat-mini">
                         Stock {a.quantite ?? 0} {a.unite || ""}
-                        {a.dernierCoutAchat != null && <> · dernier achat {tnd(a.dernierCoutAchat)} HT</>}
+                        {a.dernierCoutAchat != null && <> · dernier achat <b>{tnd(r3(Number(a.dernierCoutAchat) * (1 + (Number(a.tauxTVA ?? l.tauxTVA) || 0) / 100)))} TTC</b> ({tnd(a.dernierCoutAchat)} HT)</>}
                       </div>
                     )}
                   </td>

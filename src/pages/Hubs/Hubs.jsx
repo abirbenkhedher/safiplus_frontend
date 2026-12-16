@@ -12,6 +12,7 @@ import PageOnglets from "./PageOnglets";
 const StockList = lazy(() => import("../Stock/StockList"));
 const StockOperations = lazy(() => import("../Atelier/StockOperations"));
 const StockBoutiques = lazy(() => import("../Stock/StockBoutiques"));
+const Defectueux = lazy(() => import("../Stock/Defectueux"));
 const Achats = lazy(() => import("../Atelier/Achats"));
 const Fournisseurs = lazy(() => import("../Atelier/Fournisseurs"));
 const Statistiques = lazy(() => import("../Statistiques/Statistiques"));
@@ -38,6 +39,8 @@ export const StockHub = () => {
     <PageOnglets onglets={[
       { key: "articles", label: espaceActif === "commerce" ? "Produits" : "Pièces & stock", visible: hasAnyPermission(["stock", "stock:read"]), element: <StockList /> },
       { key: "operations", label: "Transferts / inventaire", visible: hasPermission("stock"), element: <StockOperations /> },
+      // ✅ Articles défectueux : retours clients / échanges, garantie fournisseur, pertes
+      { key: "defectueux", label: "Défectueux", visible: hasAnyPermission(["stock", "stock:read"]), element: <Defectueux /> },
       // ✅ Stock des autres boutiques (consultation : quantités et prix, jamais de coût)
       { key: "boutiques", label: "Stock des boutiques", visible: hasPermission("voir_stock_boutiques"), element: <StockBoutiques /> },
     ]} />

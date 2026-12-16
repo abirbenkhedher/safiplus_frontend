@@ -26,6 +26,12 @@ export const setupRefreshDetection = () => {
 // ============================================================
 const consumeRefreshFlag = () => {
   try {
+    // ✅ Rechargement automatique (nouvelle version) : ce n'est pas un F5, on garde les filtres
+    if (sessionStorage.getItem("reparations_rechargement_auto") === "1") {
+      sessionStorage.removeItem("reparations_rechargement_auto");
+      sessionStorage.removeItem(REFRESH_FLAG);
+      return false;
+    }
     if (sessionStorage.getItem(REFRESH_FLAG) === "1") {
       sessionStorage.removeItem(REFRESH_FLAG);
       return true;
@@ -79,6 +85,16 @@ export const clearFilters = () => {
     sessionStorage.removeItem(FILTERS_KEY);
     sessionStorage.removeItem(RETARD_MODE_KEY);
     sessionStorage.removeItem(REFRESH_FLAG);
+  } catch {
+    // silently fail
+  }
+};
+
+/** ✅ « Effacer » de la page Réparations : ses filtres seulement (pas ceux des autres pages). */
+export const clearReparationsFilters = () => {
+  try {
+    sessionStorage.removeItem(FILTERS_KEY);
+    sessionStorage.removeItem(RETARD_MODE_KEY);
   } catch {
     // silently fail
   }

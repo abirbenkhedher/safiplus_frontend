@@ -12,7 +12,7 @@ import {
 } from "react-icons/fa";
 import {
   getStock, getStockStats, getStockReferentiels,
-  incrementStock, setStockQuantite, deleteStock,
+  incrementStock, setStockQuantite, deleteStock, getDefectueux,
 } from "../../api/stock";
 import DataTable from "../../components/common/DataTable";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
@@ -52,7 +52,8 @@ const StockList = () => {
   // ✅ Appareils d'occasion (module atelier) : achetés ici, vendus par « Vente occasion »
   const avecOccasion = hasModule("atelier");
   // ✅ Usage affiché : pièces (Atelier) ou produits (Commerce) ; "" = tous
-  const [usage, setUsage] = useState(espaceActif === "commerce" ? "vente" : "reparation");
+  //    L'onglet choisi reste en mémoire (par espace), comme la recherche
+  const [usage, setUsage] = useFiltreMemoire(`stock:usage:${espaceActif || ""}`, espaceActif === "commerce" ? "vente" : "reparation");
   // Fiche à ouvrir : produit de vente (commerce) ou pièce de réparation (atelier)
   const ficheProduitPour = (row) => {
     if (row) return row.usage === "vente" || (row.usage === "mixte" && (usage === "vente" || (!usage && espaceActif === "commerce")));
@@ -123,12 +124,18 @@ const StockList = () => {
       if (usage) params.usage = usage;
       if (periodeVendus.from) params.vendusDu = periodeVendus.from;
       if (periodeVendus.to) params.vendusAu = periodeVendus.to;
-      const [res, statsRes] = await Promise.all([
+      const [res, statsRes, defRes] = await Promise.all([
         getStock(params),
         getStockStats(),
+        getDefectueux({ statut: "en_cours" }).catch(() => null), // ✅ articles défectueux (hors stock vendable)
       ]);
       if (demande !== derniereDemande.current) return;
-      setStocks(res.data.data);
+      const defs = new Map();
+      (defRes?.data?.data || []).forEach((d) => {
+        const id = String(d.stock?._id || d.stock);
+        defs.set(id, (defs.get(id) || 0) + Number(d.quantite || 0));
+      });
+      setStocks((res.data.data || []).map((x) => (defs.has(String(x._id)) ? { ...x, defectueux: defs.get(String(x._id)) } : x)));
       setStats(statsRes.data.data);
     } catch (err) {
       console.error(err);
@@ -570,7 +577,7 @@ const StockList = () => {
       },
       {
         // ✅ Coût moyen d'achat : HT (TVA récupérable) et TTC
-        name: "Achat moyen HT / TTC",
+        name: "Achat moyen TTC / HT",
         selector: (row) => row.cmp ?? -1,
         sortable: true,
         right: true,
@@ -581,8 +588,8 @@ const StockList = () => {
           const ttc = Number(row.cmp) * (1 + (Number(row.tauxTVA) || 0) / 100);
           return (
             <div style={{ textAlign: "right", lineHeight: 1.35 }}>
-              <div style={{ fontSize: "12.5px", color: "var(--gray-700)", fontWeight: 600 }}>{f3(row.cmp)} <span style={{ fontSize: 10, color: "var(--gray-500)" }}>HT</span></div>
-              <div style={{ fontSize: "11.5px", color: "var(--gray-500)" }}>{f3(ttc)} TTC</div>
+              <div style={{ fontSize: "12.5px", color: "var(--gray-800)", fontWeight: 700 }}>{f3(ttc)} <span style={{ fontSize: 10, color: "var(--gray-500)" }}>TTC</span></div>
+              <div style={{ fontSize: "11.5px", color: "var(--gray-500)" }}>{f3(row.cmp)} HT</div>
             </div>
           );
         },
@@ -593,7 +600,16 @@ const StockList = () => {
         sortable: true,
         center: true,
         width: "130px",
-        cell: (row) => etatBadge(row.etat, row.quantite, row.seuilAlerte),
+        cell: (row) => (
+          <div style={{ textAlign: "center", lineHeight: 1.3 }}>
+            {etatBadge(row.etat, row.quantite, row.seuilAlerte)}
+            {row.defectueux > 0 && (
+              <div style={{ fontSize: 11, color: "#b45309", fontWeight: 700, marginTop: 2 }} title="Rendus défectueux / retirés : hors stock vendable (Stock → Défectueux)">
+                + {row.defectueux} défectueux
+              </div>
+            )}
+          </div>
+        ),
       },
       {
         // ✅ Quantité vendue sur la période choisie (retours déduits) ; pièces : montées en réparation

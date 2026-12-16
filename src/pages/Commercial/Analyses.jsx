@@ -201,7 +201,7 @@ export const Palmares = ({ params, niveaux, f, setF }) => {
           <h2 className="an-titre-impression">Palmarès — {axesDe(niveaux).find((a) => a[0] === axe)?.[1]} — du {dateFr(params.from)} au {dateFr(params.to)}{dernier ? ` — ${dernier.nom}` : ""}</h2>
           <div className="an-kpis">
             <Kpi label="Quantité vendue nette" value={nb(r.total.qte)} hint="ventes − retours" />
-            <Kpi label="Chiffre d'affaires HT" value={tnd(r.total.ca_ht)} hint={`TTC ${tnd(r.total.ca_ttc)}`} />
+            <Kpi label="Chiffre d'affaires TTC" value={tnd(r.total.ca_ttc)} hint={`HT ${tnd(r.total.ca_ht)}`} />
             {m && <Kpi label="Marge brute" value={tnd(r.total.marge)} hint={`${pc(r.total.taux_marge)} du CA · coût ${tnd(r.total.cout)}`} />}
             {avecStock && <Kpi label="Stock actuel" value={nb(r.total.stock)} hint={m ? `valeur ${tnd(r.total.valeur_stock)}` : undefined} />}
           </div>
@@ -216,8 +216,8 @@ export const Palmares = ({ params, niveaux, f, setF }) => {
                     <th>#</th>
                     <th>{axesDe(niveaux).find((a) => a[0] === axe)?.[1]}</th>
                     <ColonneTri col="qte" tri={tri} ordre={ordre} onTri={trierPar}>Qté nette</ColonneTri>
-                    <ColonneTri col="ca_ht" tri={tri} ordre={ordre} onTri={trierPar}>CA HT</ColonneTri>
-                    <th className="text-end">CA TTC</th>
+                    <ColonneTri col="ca_ht" tri={tri} ordre={ordre} onTri={trierPar}>CA TTC</ColonneTri>
+                    <th className="text-end">CA HT</th>
                     {m && <th className="text-end">Coût HT</th>}
                     {m && <ColonneTri col="marge" tri={tri} ordre={ordre} onTri={trierPar}>Marge</ColonneTri>}
                     {m && <ColonneTri col="taux_marge" tri={tri} ordre={ordre} onTri={trierPar}>Marge %</ColonneTri>}
@@ -239,8 +239,8 @@ export const Palmares = ({ params, niveaux, f, setF }) => {
                         {l.marge < 0 && <div className="an-petit an-baisse">⚠ vendu à perte</div>}
                       </td>
                       <td className="text-end">{nb(l.qte)}</td>
-                      <td className="text-end">{tnd(l.ca_ht)}</td>
-                      <td className="text-end">{tnd(l.ca_ttc)}</td>
+                      <td className="text-end"><b>{tnd(l.ca_ttc)}</b></td>
+                      <td className="text-end an-muet">{tnd(l.ca_ht)}</td>
                       {m && <td className="text-end">{tnd(l.cout)}</td>}
                       {m && <td className="text-end">{tnd(l.marge)}</td>}
                       {m && <td className="text-end">{pc(l.taux_marge)}</td>}
@@ -255,8 +255,8 @@ export const Palmares = ({ params, niveaux, f, setF }) => {
                   <tr className="an-total">
                     <td /><td>Total ({r.nb} ligne{r.nb > 1 ? "s" : ""})</td>
                     <td className="text-end">{nb(r.total.qte)}</td>
-                    <td className="text-end">{tnd(r.total.ca_ht)}</td>
-                    <td className="text-end">{tnd(r.total.ca_ttc)}</td>
+                    <td className="text-end"><b>{tnd(r.total.ca_ttc)}</b></td>
+                    <td className="text-end an-muet">{tnd(r.total.ca_ht)}</td>
                     {m && <td className="text-end">{tnd(r.total.cout)}</td>}
                     {m && <td className="text-end">{tnd(r.total.marge)}</td>}
                     {m && <td className="text-end">{pc(r.total.taux_marge)}</td>}
@@ -295,10 +295,10 @@ const ColonneTri = ({ col, tri, ordre, onTri, children }) => {
 const Graphiques = ({ ev, lignes, marges }) => {
   const c = couleurs();
   const repartition = useMemo(() => {
-    const pos = lignes.filter((l) => l.ca_ht > 0);
-    const top = pos.slice().sort((a, b) => b.ca_ht - a.ca_ht).slice(0, 8).map((l) => ({ nom: l.nom.length > 28 ? `${l.nom.slice(0, 27)}…` : l.nom, ca: l.ca_ht, marge: l.marge }));
-    const reste = pos.slice().sort((a, b) => b.ca_ht - a.ca_ht).slice(8);
-    if (reste.length) top.push({ nom: `Autres (${reste.length})`, ca: reste.reduce((t, l) => t + l.ca_ht, 0), marge: reste.reduce((t, l) => t + (l.marge || 0), 0) });
+    const pos = lignes.filter((l) => l.ca_ttc > 0);
+    const top = pos.slice().sort((a, b) => b.ca_ttc - a.ca_ttc).slice(0, 8).map((l) => ({ nom: l.nom.length > 28 ? `${l.nom.slice(0, 27)}…` : l.nom, ca: l.ca_ttc, marge: l.marge }));
+    const reste = pos.slice().sort((a, b) => b.ca_ttc - a.ca_ttc).slice(8);
+    if (reste.length) top.push({ nom: `Autres (${reste.length})`, ca: reste.reduce((t, l) => t + l.ca_ttc, 0), marge: reste.reduce((t, l) => t + (l.marge || 0), 0) });
     return top;
   }, [lignes]);
   const fmt = (v) => `${Math.round(v).toLocaleString("fr-FR")}`;
@@ -308,7 +308,7 @@ const Graphiques = ({ ev, lignes, marges }) => {
     <div className="an-graphes">
       {ev?.points?.length > 0 && (
         <div className="card-modern an-carte">
-          <div className="an-graphe-titre">Évolution {ev.pas === "mois" ? "par mois" : ev.pas === "semaine" ? "par semaine" : "par jour"} (HT)</div>
+          <div className="an-graphe-titre">Évolution {ev.pas === "mois" ? "par mois" : ev.pas === "semaine" ? "par semaine" : "par jour"} (CA TTC, marge HT)</div>
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={ev.points} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
               <CartesianGrid stroke={c.grille} vertical={false} />
@@ -316,7 +316,7 @@ const Graphiques = ({ ev, lignes, marges }) => {
               <YAxis tick={{ fontSize: 11, fill: c.texte }} tickFormatter={fmt} width={56} />
               <Tooltip formatter={tip} labelFormatter={(v) => (v.length === 10 ? dateFr(v) : v)} />
               <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Line type="monotone" dataKey="ca_ht" name="CA HT" stroke={c.ca} strokeWidth={2} dot={ev.points.length < 15 ? { r: 4 } : false} activeDot={{ r: 5 }} />
+              <Line type="monotone" dataKey="ca_ttc" name="CA TTC" stroke={c.ca} strokeWidth={2} dot={ev.points.length < 15 ? { r: 4 } : false} activeDot={{ r: 5 }} />
               {marges && <Line type="monotone" dataKey="marge" name="Marge brute" stroke={c.marge} strokeWidth={2} dot={ev.points.length < 15 ? { r: 4 } : false} activeDot={{ r: 5 }} />}
             </LineChart>
           </ResponsiveContainer>
@@ -332,7 +332,7 @@ const Graphiques = ({ ev, lignes, marges }) => {
               <YAxis type="category" dataKey="nom" width={150} tick={{ fontSize: 11, fill: c.texte }} />
               <Tooltip formatter={tip} />
               {marges && <Legend wrapperStyle={{ fontSize: 12 }} />}
-              <Bar dataKey="ca" name="CA HT" fill={c.ca} radius={[0, 4, 4, 0]} maxBarSize={12} />
+              <Bar dataKey="ca" name="CA TTC" fill={c.ca} radius={[0, 4, 4, 0]} maxBarSize={12} />
               {marges && <Bar dataKey="marge" name="Marge brute" fill={c.marge} radius={[0, 4, 4, 0]} maxBarSize={12} />}
             </BarChart>
           </ResponsiveContainer>
@@ -425,7 +425,7 @@ export const Sante = ({ params }) => {
                 <thead>
                   <tr>
                     <th>Article</th><th className="text-end">Stock</th>{m && <th className="text-end">Valeur</th>}
-                    <th className="text-end">Vendus</th><th className="text-end">Atelier</th><th className="text-end">CA HT</th>
+                    <th className="text-end">Vendus</th><th className="text-end">Atelier</th><th className="text-end">CA TTC</th>
                     {m && <th className="text-end">Marge</th>}{m && <th className="text-end">%</th>}
                     <th className="text-end">Jours de stock</th><th className="text-end">Dernière vente</th><th>Observation</th>
                   </tr>
@@ -435,7 +435,7 @@ export const Sante = ({ params }) => {
                     <tr key={a.cle}>
                       <td>{a.nom} {a.reference && <span className="an-ref">{a.reference}</span>}{a.classement?.length > 0 && <div className="an-muet an-petit">{a.classement.join(" › ")}</div>}</td>
                       <td className="text-end">{nb(a.stock)}</td>{m && <td className="text-end">{tnd(a.valeur_stock)}</td>}
-                      <td className="text-end">{nb(a.vendus)}</td><td className="text-end">{a.atelier ? nb(a.atelier) : "—"}</td><td className="text-end">{tnd(a.ca_ht)}</td>
+                      <td className="text-end">{nb(a.vendus)}</td><td className="text-end">{a.atelier ? nb(a.atelier) : "—"}</td><td className="text-end"><b>{tnd(a.ca_ttc ?? a.ca_ht)}</b><div className="an-muet an-petit">HT {tnd(a.ca_ht)}</div></td>
                       {m && <td className={`text-end ${a.a_perte ? "an-baisse" : ""}`}>{tnd(a.marge)}</td>}{m && <td className="text-end">{pc(a.taux_marge)}</td>}
                       <td className="text-end">{a.couverture_jours === null ? "—" : nb(a.couverture_jours)}</td>
                       <td className="text-end">{a.derniere_vente ? dateFr(a.derniere_vente) : "jamais"}</td>
@@ -500,7 +500,7 @@ export const Comparaison = ({ params, niveaux, statsFinancieres }) => {
   const m = r?.marges;
   const libA = `${dateFr(per.from)} – ${dateFr(per.to)}`;
   const libB = `${dateFr(per.from2)} – ${dateFr(per.to2)}`;
-  const champs = m ? [["qte", "Qté", nb], ["ca_ht", "CA HT", tnd], ["marge", "Marge", tnd]] : [["qte", "Qté", nb], ["ca_ht", "CA HT", tnd]];
+  const champs = m ? [["qte", "Qté", nb], ["ca_ttc", "CA TTC", tnd], ["marge", "Marge", tnd]] : [["qte", "Qté", nb], ["ca_ttc", "CA TTC", tnd]];
   return (
     <>
       <Alert msg={msg} onClose={() => setMsg(null)} />

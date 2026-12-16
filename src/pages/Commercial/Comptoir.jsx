@@ -294,7 +294,7 @@ const Comptoir = () => {
       setMode(modesSimples[(i + 1) % modesSimples.length] || "ESPECES");
       return undefined;
     },
-    retour: () => { if (!libre()) return false; setRetour(true); return undefined; },
+    retour: () => { if (!libre()) return false; setRetour("retour"); return undefined; },
     supprimerLigne: () => (libre() ? derniereLigne(() => setPanier((p) => p.slice(0, -1))) : false),
     reimprimer: () => {
       if (!libre() || !derniere) return false;
@@ -321,7 +321,7 @@ const Comptoir = () => {
           <button type="button" className="btn-modern btn-modern-outline" title="Ouvrir le menu de l'application"
             onClick={() => window.dispatchEvent(new Event("caisse:ouvrir-menu"))}><FaBars /> Menu</button>
         )}
-        {!lectureSeule && <button type="button" className="btn-modern btn-modern-outline" onClick={() => setRetour(true)}><FaUndo /> Retour client</button>}
+        {!lectureSeule && <button type="button" className="btn-modern btn-modern-outline" onClick={() => setRetour("retour")} title="Le client rend un article (bon ou défectueux) : remboursement, ou échange contre un autre article"><FaUndo /> Retour / Échange</button>}
         <button type="button" className="btn-modern btn-modern-outline" onClick={() => setImprimante(true)}
           title="Imprimante de tickets de ce poste : largeur 58 / 80 mm, Windows ou Android, tiroir-caisse, guide d'installation">
           <FaPrint /> Imprimante {poste.largeur} mm
@@ -446,8 +446,8 @@ const Comptoir = () => {
                         })()}
                         {avecCmp && (
                           <div style={{ fontSize: 12, color: sousCmp ? "#ef4444" : "var(--gray-500, #6b7280)", fontWeight: sousCmp ? 600 : 400 }}
-                            title="Coût moyen d'achat HT (CMUP) — visible seulement ici, jamais sur le ticket">
-                            CMUP {tnd(l.cmp)} HT{sousCmp ? " — prix en dessous du coût" : ""}
+                            title="Coût moyen d'achat (CMUP) — visible seulement ici, jamais sur le ticket">
+                            CMUP <b>{tnd(Number(l.cmp) * (1 + (Number(l.tauxTVA) || 0) / 100))} TTC</b>{sousCmp ? " — prix en dessous du coût" : ""}
                           </div>
                         )}</>}
                   </div>

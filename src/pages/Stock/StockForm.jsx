@@ -854,7 +854,7 @@ const StockForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, o
                     <div style={{ position: "relative" }}>
                       <input type="number" min="0" step="0.001" value={form.prixVente}
                         onChange={(e) => set("prixVente", e.target.value)}
-                        style={{ ...inputStyle, paddingRight: "45px" }}
+                        style={{ ...inputStyle, paddingRight: "45px", fontWeight: 700 }}
                         onFocus={(e) => applyFocus(e, true)} onBlur={(e) => applyFocus(e, false)} />
                       <span style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", fontSize: "12px", fontWeight: "700", color: "var(--gray-400)", pointerEvents: "none" }}>DT</span>
                     </div>
@@ -929,28 +929,28 @@ const StockForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, o
                 {!isEdit && (
                   <>
                     <div>
-                      <FieldLabel>Prix d'achat initial HT</FieldLabel>
-                      <input type="number" min="0" step="0.001" value={form.coutUnitaire} onChange={(e) => setCoutHT(e.target.value)} style={inputStyle} />
+                      <FieldLabel>Prix d'achat initial TTC</FieldLabel>
+                      <input type="number" min="0" step="0.001" value={form.coutUnitaireTTC} onChange={(e) => setCoutTTC(e.target.value)} style={{ ...inputStyle, fontWeight: 700 }} />
                       <div style={hintStyle}>Valorise la quantité initiale (prix d'achat moyen)</div>
                     </div>
                     <div>
-                      <FieldLabel>Prix d'achat initial TTC</FieldLabel>
-                      <input type="number" min="0" step="0.001" value={form.coutUnitaireTTC} onChange={(e) => setCoutTTC(e.target.value)} style={inputStyle} />
+                      <FieldLabel>Prix d'achat initial HT</FieldLabel>
+                      <input type="number" min="0" step="0.001" value={form.coutUnitaire} onChange={(e) => setCoutHT(e.target.value)} style={inputStyle} />
                     </div>
                   </>
                 )}
                 {verrou && (
                   <div>
-                    <FieldLabel>Prix d'achat moyen HT / TTC</FieldLabel>
-                    <input value={stock?.cmp != null ? `${Number(stock.cmp).toFixed(3)} / ${Number(versTTC(stock.cmp, tvaNum)).toFixed(3)} DT` : "non valorisé"} disabled style={inputStyle} />
-                    <div style={hintStyle}>Mis à jour par les entrées en stock et factures d'achat</div>
+                    <FieldLabel>Prix d'achat moyen TTC</FieldLabel>
+                    <input value={stock?.cmp != null ? `${Number(versTTC(stock.cmp, tvaNum)).toFixed(3)} DT TTC` : "non valorisé"} disabled style={{ ...inputStyle, fontWeight: 700 }} />
+                    <div style={hintStyle}>{stock?.cmp != null ? `HT : ${Number(stock.cmp).toFixed(3)} DT · ` : ""}Mis à jour par les entrées en stock et factures d'achat</div>
                   </div>
                 )}
                 {isEdit && !verrou && (
                   <div>
                     <FieldLabel>Prix d'achat moyen (CMP) HT</FieldLabel>
                     <input type="number" min="0" step="0.001" value={form.cmp} placeholder="non valorisé" onChange={(e) => set("cmp", e.target.value)} style={inputStyle} />
-                    <div style={hintStyle}>TTC : {form.cmp === "" ? "—" : `${Number(versTTC(form.cmp, tvaNum)).toFixed(3)} DT`} · correction historisée</div>
+                    <div style={hintStyle}><b style={{ fontSize: 14, color: "var(--gray-800)" }}>TTC : {form.cmp === "" ? "—" : `${Number(versTTC(form.cmp, tvaNum)).toFixed(3)} DT`}</b> · correction historisée</div>
                   </div>
                 )}
                 <div>

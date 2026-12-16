@@ -202,7 +202,7 @@ const Ventes = () => {
           <input className="form-control-modern" placeholder="N°, client, désignation, référence…" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
       </PeriodeFilter>
-      {type === "AVOIR" && <div className="at-hint mb-2" style={{ fontStyle: "normal" }}>Un client rapporte un article : ouvrez sa facture ou son ticket, puis « Retour / remboursement ». Au comptoir : bouton « Retour client ».</div>}
+      {type === "AVOIR" && <div className="at-hint mb-2" style={{ fontStyle: "normal" }}>Un client rapporte un article : ouvrez sa facture ou son ticket, puis « Retour / Échange » (bon ou défectueux, remboursement ou autre article). Au comptoir : même bouton.</div>}
       {type === "BC" && <div className="at-hint mb-2" style={{ fontStyle: "normal" }}>Bon de commande client : ni stock ni argent. Une fois finalisé, transformez-le en bon de livraison ou en facture.</div>}
 
       <Table rows={rows} cols={cols} rowClassName={(r) => (annule(r) ? "at-tr-annule" : "")} empty={`Aucun(e) ${label.label.toLowerCase()} sur cette période`}

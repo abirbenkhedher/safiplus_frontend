@@ -9,6 +9,12 @@ export const getStockReferentiels = () => apiClient.get("/stock/referentiels");
 export const createStock = (data) => apiClient.post("/stock", data);
 export const updateStock = (id, data) => apiClient.put(`/stock/${id}`, data);
 
+// ✅ Articles défectueux (hors stock vendable) : garantie fournisseur, remise en vente, pertes
+export const getDefectueux = (params) => apiClient.get("/stock/defectueux", { params });
+export const getDefectueuxResume = (params) => apiClient.get("/stock/defectueux/resume", { params });
+export const declarerDefectueux = (data) => apiClient.post("/stock/defectueux", data);
+export const actionDefectueux = (id, action, data) => apiClient.post(`/stock/defectueux/${id}/${action}`, data);
+
 // ============================================================
 // ✅ Ajustements rapides
 // ============================================================

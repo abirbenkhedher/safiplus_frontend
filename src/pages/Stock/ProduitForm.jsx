@@ -285,31 +285,31 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
       <div className="at-card-title">Prix</div>
       <div className="row g-3 mb-2">
         {isEdit && verrou && (
-          <Field label="Prix d'achat moyen HT / TTC" col="col-12 col-md-6" hint="Mis à jour par les entrées en stock et factures d'achat">
-            <input className="form-control-modern" disabled value={stock.cmp !== null && stock.cmp !== undefined ? `${tnd(stock.cmp)} / ${tnd(ttcDe(stock.cmp))}` : "non valorisé"} />
+          <Field label="Prix d'achat moyen TTC" col="col-12 col-md-6" hint={<>{stock.cmp !== null && stock.cmp !== undefined ? `HT : ${tnd(stock.cmp)} · ` : ""}Mis à jour par les entrées en stock et factures d'achat</>}>
+            <input className="form-control-modern" disabled style={{ fontWeight: 700 }} value={stock.cmp !== null && stock.cmp !== undefined ? `${tnd(ttcDe(stock.cmp))} TTC` : "non valorisé"} />
           </Field>
         )}
         {isEdit && !verrou && (
           <Field label="Prix d'achat moyen (CMP) HT" col="col-12 col-md-6"
-            hint={`TTC : ${f.cmp === "" ? "—" : tnd(ttcDe(f.cmp))} · Correction historisée ; s'applique aux prochaines ventes`}>
+            hint={<><b style={{ fontSize: 14, color: "var(--gray-800)" }}>TTC : {f.cmp === "" ? "—" : tnd(ttcDe(f.cmp))}</b> · Correction historisée ; s'applique aux prochaines ventes</>}>
             <input type="number" min="0" step="0.001" className="form-control-modern" placeholder="non valorisé" value={f.cmp} onChange={(e) => set("cmp", e.target.value)} />
           </Field>
         )}
         {!isEdit && (
           <>
+            <Field label="Prix d'achat TTC" col="col-6 col-md-3">
+              <input type="number" min="0" step="0.001" className="form-control-modern" value={f.prixAchatTTC} style={{ fontWeight: 700 }} onChange={(e) => setAchatTTC(e.target.value)} />
+            </Field>
             <Field label="Prix d'achat HT" col="col-6 col-md-3">
               <input type="number" min="0" step="0.001" className="form-control-modern" value={f.prixAchat} onChange={(e) => setAchatHT(e.target.value)} />
             </Field>
-            <Field label="Prix d'achat TTC" col="col-6 col-md-3">
-              <input type="number" min="0" step="0.001" className="form-control-modern" value={f.prixAchatTTC} onChange={(e) => setAchatTTC(e.target.value)} />
-            </Field>
           </>
         )}
+        <Field label="Prix de vente TTC *" col="col-6 col-md-3">
+          <input type="number" min="0" step="0.001" className="form-control-modern" value={f.puTTC} style={{ fontWeight: 700 }} onChange={(e) => setTTC(e.target.value)} />
+        </Field>
         <Field label="Prix de vente HT" col="col-6 col-md-3">
           <input type="number" min="0" step="0.001" className="form-control-modern" value={f.puHT} onChange={(e) => setHT(e.target.value)} />
-        </Field>
-        <Field label="Prix de vente TTC *" col="col-6 col-md-3">
-          <input type="number" min="0" step="0.001" className="form-control-modern" value={f.puTTC} onChange={(e) => setTTC(e.target.value)} />
         </Field>
       </div>
       <div className="at-muted mb-3" style={{ fontSize: 12.5 }}>

@@ -94,11 +94,11 @@ const EntreeStockModal = ({ stock, onClose, onSaved }) => {
         <Field label="Quantité *" col="col-6 col-md-3">
           <input type="number" min="1" step="1" autoFocus className="form-control-modern" value={quantite} onChange={(e) => setQuantite(e.target.value)} />
         </Field>
+        <Field label="Prix d'achat TTC *" col="col-6 col-md-3">
+          <input type="number" min="0" step="0.001" className="form-control-modern" value={ttc} style={{ fontWeight: 700 }} onChange={(e) => changeTTC(e.target.value)} />
+        </Field>
         <Field label="Prix d'achat HT *" col="col-6 col-md-3">
           <input type="number" min="0" step="0.001" className="form-control-modern" value={ht} onChange={(e) => changeHT(e.target.value)} />
-        </Field>
-        <Field label="Prix d'achat TTC *" col="col-6 col-md-3">
-          <input type="number" min="0" step="0.001" className="form-control-modern" value={ttc} onChange={(e) => changeTTC(e.target.value)} />
         </Field>
         <Field label="Motif / fournisseur" col="col-6 col-md-3">
           <input className="form-control-modern" placeholder="Entrée en stock" value={motif} onChange={(e) => setMotif(e.target.value)} />
@@ -109,18 +109,18 @@ const EntreeStockModal = ({ stock, onClose, onSaved }) => {
       <div style={{ display: "flex", alignItems: "stretch", gap: 12, flexWrap: "wrap" }}>
         <div style={{ flex: "1 1 200px", padding: "12px 16px", borderRadius: 12, background: "var(--gray-50)", border: "1px solid var(--gray-200)" }}>
           <div className="at-stat-label">Actuel</div>
-          <div style={{ fontWeight: 700, fontSize: 16, color: "var(--gray-800)" }}>{cmpActuel === null ? "non valorisé" : `${f3(cmpActuel)} HT`}</div>
-          <div className="at-muted" style={{ fontSize: 12 }}>{cmpActuel === null ? "" : `${f3(versTTC(cmpActuel, tva))} TTC · sur ${Q} unité(s)`}</div>
+          <div style={{ fontWeight: 700, fontSize: 16, color: "var(--gray-800)" }}>{cmpActuel === null ? "non valorisé" : `${f3(versTTC(cmpActuel, tva))} TTC`}</div>
+          <div className="at-muted" style={{ fontSize: 12 }}>{cmpActuel === null ? "" : `${f3(cmpActuel)} HT · sur ${Q} unité(s)`}</div>
         </div>
         <div style={{ display: "flex", alignItems: "center", color: "var(--gray-400)" }}><FaArrowRight /></div>
         <div style={{ flex: "1 1 200px", padding: "12px 16px", borderRadius: 12, background: "rgba(16, 185, 129, 0.08)", border: "1px solid rgba(16, 185, 129, 0.35)" }}>
           <div className="at-stat-label">Après cette entrée</div>
-          <div style={{ fontWeight: 700, fontSize: 16, color: "#047857" }}>{nouveauCmp === null ? "—" : `${f3(nouveauCmp)} HT`}</div>
+          <div style={{ fontWeight: 700, fontSize: 16, color: "#047857" }}>{nouveauCmp === null ? "—" : `${f3(versTTC(nouveauCmp, tva))} TTC`}</div>
           <div className="at-muted" style={{ fontSize: 12 }}>
-            {nouveauCmp === null ? "Saisissez quantité et prix" : `${f3(versTTC(nouveauCmp, tva))} TTC · ${Q + q} unité(s)`}
+            {nouveauCmp === null ? "Saisissez quantité et prix" : `${f3(nouveauCmp)} HT · ${Q + q} unité(s)`}
             {ecart !== null && ecart !== 0 && (
               <span style={{ marginLeft: 6, fontWeight: 600, color: ecart > 0 ? "#dc2626" : "#047857" }}>
-                ({ecart > 0 ? "+" : ""}{ecart.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })})
+                ({ecart > 0 ? "+" : ""}{versTTC(ecart, tva).toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} TTC)
               </span>
             )}
           </div>

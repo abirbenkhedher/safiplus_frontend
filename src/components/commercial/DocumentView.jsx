@@ -15,7 +15,7 @@ import { changerCommercial } from "../../api/ventes";
 import { calcLigne, montantEnLettres, remiseLabel } from "./calculs";
 import { imprimerDocument, imprimerTicket } from "./imprimer";
 import ReglementModal from "./ReglementModal";
-import AvoirRapideModal from "./AvoirRapideModal";
+import RetourClientModal from "./RetourClientModal";
 import PaiementRapideModal from "./PaiementRapideModal";
 
 // ============================================================
@@ -178,8 +178,8 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
           {canWrite && Number(doc.montantAvoirs || 0) < Number(doc.netAPayer) && (
             <>
               {/* ✅ Retour / avoir en un seul écran : lignes cochées, remboursement, validé tout de suite */}
-              <button type="button" className="btn-modern btn-modern-outline btn-sm" title="Cochez ce qui revient (en stock ou non), puis le remboursement"
-                onClick={() => setAvoirRapide({ tout: false })}><FaUndo /> Retour / remboursement</button>
+              <button type="button" className="btn-modern btn-modern-outline btn-sm" title="Ce qui revient (bon ou défectueux), remboursement ou échange contre un autre article"
+                onClick={() => setAvoirRapide({ tout: false })}><FaUndo /> Retour / Échange</button>
               {/* Une facture validée ne se supprime jamais : on l'annule par un avoir total */}
               <button type="button" className="btn-modern btn-modern-outline btn-sm" title="Toutes les lignes sont annulées et le client est remboursé (un avoir est imprimé)"
                 onClick={() => setAvoirRapide({ tout: true })}><FaBan /> {doc.type === "TICKET" ? "Annuler le ticket" : "Annuler la facture"}</button>
@@ -347,7 +347,8 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
         )}
       </FormModal>
       {avoirRapide && doc && (
-        <AvoirRapideModal
+        // ✅ Même fenêtre que « Retour / Échange » du comptoir (bon / défectueux, échange), déjà remplie
+        <RetourClientModal
           doc={doc}
           params={params}
           tout={avoirRapide.tout}

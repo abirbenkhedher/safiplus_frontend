@@ -7,10 +7,30 @@ import { useCallback, useState } from "react";
 // (modifier, ajouter, encaisser…) et quand on revient sur la page.
 // Ils ne s'effacent que :
 //  - par le bouton « Effacer » de la page,
-//  - en rechargeant la page (mémoire du navigateur vidée),
+//  - en rechargeant la page soi-même (F5 : mémoire du navigateur vidée),
 //  - à la déconnexion (viderFiltresMemoire, appelé par AuthContext).
+// Rechargement AUTOMATIQUE (nouvelle version mise en ligne) : les filtres sont gardés
+// (sauverAvantRechargementAuto, cf. main.jsx).
 // ============================================================
+const CLE_AUTO = "filtresMemoire:rechargementAuto";
 const memoire = new Map();
+
+// Retour d'un rechargement automatique : on reprend les filtres d'avant (une seule fois)
+try {
+  const brut = sessionStorage.getItem(CLE_AUTO);
+  if (brut) {
+    sessionStorage.removeItem(CLE_AUTO);
+    Object.entries(JSON.parse(brut)).forEach(([k, v]) => memoire.set(k, v));
+  }
+} catch { /* stockage indisponible : filtres vides, comme après F5 */ }
+
+/** À appeler juste avant un rechargement automatique de l'application. */
+export const sauverAvantRechargementAuto = () => {
+  try {
+    sessionStorage.setItem(CLE_AUTO, JSON.stringify(Object.fromEntries(memoire)));
+    sessionStorage.setItem("reparations_rechargement_auto", "1"); // filtres Réparations gardés aussi (filterStorage)
+  } catch { /* ignoré */ }
+};
 
 /** Comme useState, mais la valeur survit à la sortie de la page (clé unique par filtre). */
 export const useFiltreMemoire = (cle, initial) => {

@@ -411,3 +411,9 @@ select.form-control-modern { padding-right: 30px; }
 .choix-colonnes-actions { display: flex; gap: 6px; justify-content: space-between; border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; }
 /* Barre au-dessus d'un tableau (bouton aligné à droite) */
 .tableau-outils { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 8px; }
+
+/* ✅ Prix et montants (champs nombre décimaux) : pas de flèches ↑↓.
+   Un clic par erreur sur la flèche changeait 90 en 90,001. Les quantités (step="1") les gardent. */
+input[type="number"]:not([step="1"])::-webkit-outer-spin-button,
+input[type="number"]:not([step="1"])::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"]:not([step="1"]) { -moz-appearance: textfield; appearance: textfield; }

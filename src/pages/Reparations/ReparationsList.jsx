@@ -23,7 +23,7 @@ import { useAuth } from "../../context/AuthContext";
 import {
   saveFilters,
   loadFilters,
-  clearFilters,
+  clearReparationsFilters,
   saveRetardMode,
   loadRetardMode,
 } from "../../utils/filterStorage";
@@ -360,7 +360,7 @@ const ReparationsList = () => {
   const resetFilters = () => {
     setFilters(DEFAULT_FILTERS);
     setSearchInput("");
-    clearFilters();
+    clearReparationsFilters(); // ✅ seulement cette page (les autres listes gardent leurs filtres)
     clearSelection();
     setPage(1);
   };

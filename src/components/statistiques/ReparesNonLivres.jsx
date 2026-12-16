@@ -34,9 +34,9 @@ const ReparesNonLivres = ({ data, loading }) => {
         <StatCard icon={<FaTools />} label="Appareils réparés non livrés" color="#0ea5e9" bg="#0ea5e91a"
           value={loading ? "—" : fmt(d.nb)}
           hint={d.plus_30j > 0 ? `dont ${d.plus_30j} réparé(s) depuis plus de 30 jours` : "à remettre aux clients"} />
-        <StatCard icon={<FaHourglassHalf />} label="CA potentiel HT" color="#4361ee" bg="#4361ee1a"
-          value={loading ? "—" : `${fmt(d.ca)} DT`}
-          hint={`déjà encaissé (acomptes) ${fmt(d.encaisse)} DT · reste ${fmt(d.reste)} DT`} />
+        <StatCard icon={<FaHourglassHalf />} label="CA potentiel TTC" color="#4361ee" bg="#4361ee1a"
+          value={loading ? "—" : `${fmt(d.ca_ttc ?? d.ca)} DT`}
+          hint={`HT ${fmt(d.ca)} DT · déjà encaissé (acomptes) ${fmt(d.encaisse)} DT · reste ${fmt(d.reste)} DT`} />
         <StatCard icon={<FaCogs />} label="Coûts engagés" color="#f59e0b" bg="#f59e0b1a"
           value={loading ? "—" : `${fmt((d.cout_pieces || 0) + (d.depenses_engagees || 0))} DT`}
           hint={`pièces ${fmt(d.cout_pieces)} DT · dépenses directes ${fmt(d.depenses_engagees)} DT`} />
@@ -51,7 +51,7 @@ const ReparesNonLivres = ({ data, loading }) => {
             <thead>
               <tr>
                 <th className="rnl-left">Famille / catégorie</th>
-                <th>Appareils</th><th>CA potentiel HT</th><th>Coût pièces</th><th>Dépenses engagées</th><th>Marge potentielle</th><th>Taux</th><th>+ 30 jours</th>
+                <th>Appareils</th><th>CA potentiel TTC</th><th>Coût pièces</th><th>Dépenses engagées</th><th>Marge potentielle</th><th>Taux</th><th>+ 30 jours</th>
               </tr>
             </thead>
             <tbody>
@@ -59,7 +59,7 @@ const ReparesNonLivres = ({ data, loading }) => {
                 const open = !!ouvertes[f.cle];
                 const ligne = (x) => (
                   <>
-                    <td>{fmt(x.nb)}</td><td>{fmt(x.ca)}</td><td>{fmt(x.cout_pieces)}</td><td>{fmt(x.depenses_engagees)}</td>
+                    <td>{fmt(x.nb)}</td><td><b>{fmt(x.ca_ttc ?? x.ca)}</b><div style={{ fontSize: 11, color: "var(--gray-500)" }}>HT {fmt(x.ca)}</div></td><td>{fmt(x.cout_pieces)}</td><td>{fmt(x.depenses_engagees)}</td>
                     <td style={{ color: tone(res(x)), fontWeight: 700 }}>{fmt(res(x))}</td>
                     <td>{fmt(taux(x))} %</td><td>{x.plus_30j || ""}</td>
                   </>

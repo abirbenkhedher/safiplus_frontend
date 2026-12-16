@@ -118,7 +118,9 @@ export const VueResultat = ({ r, colonnes, vue, onOuvrir = () => {} }) => {
     if (!c) return null;
     return (
       <div className="rf-kpis">
-        <Kpi label="Chiffre d'affaires HT" value={tnd(c.ca)} hint={c.ca_ttc !== null && c.ca_ttc !== undefined ? `TTC : ${tnd(c.ca_ttc)}` : undefined} />
+        {c.ca_ttc !== null && c.ca_ttc !== undefined
+          ? <Kpi label="Chiffre d'affaires TTC" value={tnd(c.ca_ttc)} hint={`HT : ${tnd(c.ca)}`} />
+          : <Kpi label="Chiffre d'affaires HT" value={tnd(c.ca)} />}
         <Kpi label="Marge brute" value={tnd(c.marge_brute)} hint={`${taux(c.taux_marge)} du CA`} />
         <Kpi label="Bénéfice net" value={tnd(c.benefice_net)} hint="après dépenses et charges communes" />
         <Kpi label="Bénéfice final" value={tnd(c.benefice_final)} hint={`rentabilité nette ${taux(c.taux_rentabilite)}`} />
@@ -151,6 +153,9 @@ export const VueResultat = ({ r, colonnes, vue, onOuvrir = () => {} }) => {
               </table>
             </div>
             <div className="rf-notes">
+              {Number(r?.commerce?.pertes_defectueux) > 0 && (
+                <p>⚠️ Le coût des ventes du Commerce comprend <strong>{tnd(r.commerce.pertes_defectueux)}</strong> de pertes sur articles défectueux (refusés par le fournisseur, jetés ou remboursés en partie) — détail dans Stock → Défectueux.</p>
+              )}
               {sansRepartition && colonnes.some(([k]) => k === "global") && (
                 <p>
                   ⚠️ {tnd(r.global.charges_communes_non_reparties)} de charges communes ne sont pas réparties : elles sont déduites
@@ -251,7 +256,7 @@ const DetailIndicateur = ({ indicateur, titre, range, onClose }) => {
                   {lignes.map((l) => (
                     <tr key={l._id}>
                       <td>{dateFr(l.date)}</td>
-                      {indicateur === "ventes" && <><td>{l.numero} {l.type === "AVOIR" && <span className="badge-modern badge-modern-warning">avoir</span>}</td><td>{l.client}</td><td className="text-end">{tnd(l.ht)}</td><td className="text-end">{tnd(l.cout)}</td><td className="text-end">{tnd(l.marge)}</td></>}
+                      {indicateur === "ventes" && <><td>{l.numero} {l.type === "AVOIR" && <span className="badge-modern badge-modern-warning">avoir</span>}{l.type === "PERTE_DEFECTUEUX" && <span className="badge-modern badge-modern-danger">articles défectueux</span>}</td><td>{l.client}</td><td className="text-end">{tnd(l.ht)}</td><td className="text-end">{tnd(l.cout)}</td><td className="text-end">{tnd(l.marge)}</td></>}
                       {indicateur === "depenses_commerce" && <><td>{l.numero}</td><td>{l.libelle}</td><td className="text-end">{tnd(l.montant)}</td></>}
                       {indicateur === "communes" && <><td>{l.numero}</td><td>{l.libelle}<div className="at-muted" style={{ fontSize: 11 }}>{l.regle}</div></td><td className="text-end">{tnd(l.montant)}</td><td className="text-end">{l.part_atelier === null ? "—" : tnd(l.part_atelier)}</td><td className="text-end">{l.part_commerce === null ? "—" : tnd(l.part_commerce)}</td></>}
                       {indicateur === "primes_commerce" && <><td>{l.libelle}</td><td>{l.beneficiaire}</td><td className="text-end">{tnd(l.montant)}</td></>}

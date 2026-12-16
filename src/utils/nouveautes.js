@@ -12,6 +12,16 @@
 export const NOUVEAUTES = [
   // (les anciennes nouveautés ont été retirées le 2026-12-11 ; l'assistant les connaît toujours)
   {
+    id: "echange-defectueux-garantie",
+    date: "2026-12-16",
+    titre: "Échange au comptoir, articles défectueux et garantie fournisseur",
+    aQuoiCa: "Au comptoir, le bouton « Retour / Échange » (une seule fenêtre) : le client rend un article et, s'il repart avec un autre, scannez-le dans la même fenêtre (même référence ou non, même prix ou non). La différence se calcule toute seule : le client paie le complément, ou on lui rend la différence (ou on la garde en crédit s'il est nommé). Pour chaque article rendu, choisissez « Bon » (remis en stock) ou « Défectueux » (il ne revient pas dans le stock vendable). Les défectueux attendent dans Stock → Défectueux : envoi au fournisseur, remplacé (retour en stock sans perte), remboursé, remis en vente, ou passé en perte. Seule la perte compte dans le résultat.",
+    exemple: "Câble 1234 vendu 20 DT, rendu défectueux : le client prend un câble à 30 DT et paie 10 DT. Le câble défectueux part chez le fournisseur ; s'il est remplacé, il revient en stock, sans perte.",
+    ou: "Vente comptoir → « Retour / Échange » ; Stock → onglet « Défectueux ».",
+    lien: { nom: "Vente comptoir", path: "/comptoir" },
+    module: "commerce",
+  },
+  {
     id: "prix-a-definir-acompte",
     date: "2026-12-15",
     titre: "Atelier : « Prix à définir » et acompte sans prix",
