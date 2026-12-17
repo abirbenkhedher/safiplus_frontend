@@ -12,6 +12,16 @@
 export const NOUVEAUTES = [
   // (les anciennes nouveautés ont été retirées le 2026-12-11 ; l'assistant les connaît toujours)
   {
+    id: "categories-articles",
+    date: "2026-12-17",
+    titre: "Classement des articles : collection › famille › catégorie › sous-catégorie",
+    aQuoiCa: "Quatre niveaux : Collection (famille centralisatrice) › Famille › Catégorie › Sous-catégorie. Un article se range à n'importe quel niveau. Cliquez un niveau pour voir ses articles ; « Ajouter des articles » (recherche + cases à cocher) les y range ; « Déplacer » envoie un article (ou une sélection) ailleurs ; « Retirer » le remet en non classé. Cochez plusieurs familles ou catégories et « Placer la sélection sous… » pour les ranger d'un coup sous une autre. Le classement suit l'article dans toutes vos boutiques (même référence). Stock, prix et historique ne changent pas.",
+    exemple: "Collection ACCESSOIRES › famille Chargeurs › catégorie Type C : cochez « Type C » et « Lightning » et placez-les d'un coup sous la famille « Chargeurs ».",
+    ou: "Catalogue → onglet « Classement des articles ».",
+    lien: { nom: "Classement des articles", path: "/catalogue?onglet=articles" },
+    module: "commerce",
+  },
+  {
     id: "echange-defectueux-garantie",
     date: "2026-12-16",
     titre: "Échange au comptoir, articles défectueux et garantie fournisseur",

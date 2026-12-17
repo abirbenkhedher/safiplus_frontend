@@ -11,6 +11,8 @@ import { getParametresAtelier } from "../../api/atelier";
 import TvaInput from "../../components/common/TvaInput";
 import { CodeInput } from "../../components/common/ScanCode";
 import ReferenceInput from "../../components/stock/ReferenceInput";
+import BoutiquesVente from "../../components/stock/BoutiquesVente";
+import { enregistrerBoutiquesVente } from "../../components/stock/boutiquesVenteApi";
 import CataloguePicker from "../../components/stock/CataloguePicker";
 import { useCatalogue } from "../../hooks/useCatalogue";
 import { versTTC, versHT } from "../../utils/tva";
@@ -32,6 +34,8 @@ const StockForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, o
   const [quickMarque, setQuickMarque] = useState(null); // null = fermé, {} = création, {marque} = modification
   const [quickModele, setQuickModele] = useState(null);
   const [toutesBoutiques, setToutesBoutiques] = useState(false); // ✅ §2.4
+  const [boutiquesVente, setBoutiquesVente] = useState(null); // ✅ boutiques où l'article est vendu (null = inchangé)
+  const appliquerBoutiques = (id) => enregistrerBoutiquesVente(id, boutiquesVente);
   const isEdit = !!stock;
   const catalogue = useCatalogue(); // ✅ §2.3
   // ✅ ADMIN ou permission « Modifier tous les champs d'un produit » : classement, TVA figée, CMP modifiables
@@ -329,8 +333,10 @@ const StockForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, o
 
       if (isEdit) {
         await updateStock(stock._id, payload);
+        await appliquerBoutiques(stock._id);
       } else {
-        await createStock(payload);
+        const rc = await createStock(payload);
+        await appliquerBoutiques(rc?.data?.data?._id);
         clearDraft();
         if (nouveau) {
           // ✅ Pièce suivante : on garde catégorie / type / objet / marque (même série)
@@ -497,6 +503,8 @@ const StockForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, o
             WebkitOverflowScrolling: "touch",
           }}
         >
+          {/* ✅ Boutiques où l'article est vendu (en haut de la fiche) */}
+          <BoutiquesVente stockId={stock?._id || null} onChange={setBoutiquesVente} style={{ marginBottom: 16 }} />
           {hasDraft && !isEdit && (
             <div
               style={{
@@ -905,11 +913,11 @@ const StockForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, o
                 <div>
                   <FieldLabel>Référence interne</FieldLabel>
                   <ReferenceInput value={form.reference} onChange={(v) => set("reference", v)} typeArticle={form.typeArticle} existante={stock?.reference || ""} style={inputStyle} className="" />
-                  <div style={hintStyle}>{stock?._id ? "Unique ; vide = inchangée" : "Vide = automatique"}</div>
+                  <div style={hintStyle}>{stock?._id ? "Unique ; vide = inchangée" : "Proposée : plus grande de la société + 1 (modifiable)"}</div>
                 </div>
                 {catalogue.actif && (
                   <div style={{ gridColumn: "1 / -1" }}>
-                    <FieldLabel>Catalogue</FieldLabel>
+                    <FieldLabel>Classement (collection › famille › catégorie…)</FieldLabel>
                     <CataloguePicker noeuds={catalogue.noeuds} niveaux={catalogue.niveaux} value={form.catalogue} onChange={(v) => set("catalogue", v)} />
                     <div style={hintStyle}>Facultatif : {catalogue.niveaux.join(" › ")}</div>
                   </div>

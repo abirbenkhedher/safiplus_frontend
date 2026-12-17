@@ -929,7 +929,7 @@ const StockList = () => {
 
           {catalogue.actif && (
             <div className="filter-item">
-              <label className="form-label" style={{ fontSize: 12, marginBottom: 2 }}>📂 Catalogue</label>
+              <label className="form-label" style={{ fontSize: 12, marginBottom: 2 }}>📂 Classement</label>
               <select className="form-control-modern" value={filters.catalogue} onChange={(e) => setFilters((prev) => ({ ...prev, catalogue: e.target.value }))}>
                 <option value="">Tout</option>
                 <option value="aucun">Non classés</option>

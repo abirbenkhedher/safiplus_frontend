@@ -86,7 +86,7 @@ const Analyses = () => {
               </label>
             </>
           )}
-          <div className="an-multi"><MultiSelect label="Seulement" options={optionsNoeuds} value={f.inclure} onChange={(v) => setF({ ...f, inclure: v })} placeholder="Tous les rayons / familles" /></div>
+          <div className="an-multi"><MultiSelect label="Seulement" options={optionsNoeuds} value={f.inclure} onChange={(v) => setF({ ...f, inclure: v })} placeholder="Toutes les collections / familles" /></div>
           <div className="an-multi"><MultiSelect label="Sauf" options={optionsNoeuds} value={f.exclure} onChange={(v) => setF({ ...f, exclure: v })} placeholder="Aucune exclusion" /></div>
           <label>Type de vente
             <select className="form-control-modern" value={f.typeDoc} onChange={(e) => setF({ ...f, typeDoc: e.target.value })}>

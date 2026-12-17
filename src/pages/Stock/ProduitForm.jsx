@@ -8,6 +8,8 @@ import { tnd, errMsg, nomArticle } from "../../utils/atelier";
 import TvaInput from "../../components/common/TvaInput";
 import { CodeInput } from "../../components/common/ScanCode";
 import ReferenceInput from "../../components/stock/ReferenceInput";
+import BoutiquesVente from "../../components/stock/BoutiquesVente";
+import { enregistrerBoutiquesVente } from "../../components/stock/boutiquesVenteApi";
 import CataloguePicker from "../../components/stock/CataloguePicker";
 import { useCatalogue } from "../../hooks/useCatalogue";
 import { versTTC, versHT } from "../../utils/tva";
@@ -39,6 +41,7 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
   const [quickMarque, setQuickMarque] = useState(null); // null = fermé, {} = création, {marque} = modification
   const [quickModele, setQuickModele] = useState(null);
   const [toutesBoutiques, setToutesBoutiques] = useState(false); // ✅ §2.4
+  const [boutiquesVente, setBoutiquesVente] = useState(null); // ✅ boutiques où l'article est vendu (null = inchangé)
   const peutTout = isAdmin() || hasPermission("stock_modifier_tout");
   const verrou = isEdit && !peutTout; // classement, quantité, CMP
   const [params, setParams] = useState(null);
@@ -186,6 +189,7 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
       r = await envoyer();
       if (r === null) { setBusy(false); return; }
       if (r?.data?.propagation) informer({ title: "Autres boutiques", message: r.data.message, variant: "success" });
+      await enregistrerBoutiquesVente(r?.data?.data?._id || stock?._id, boutiquesVente);
       onSaved(r?.data?.data || null);
     } catch (e) { setErr(errMsg(e)); }
     setBusy(false);
@@ -241,6 +245,8 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
         </label>
       )}
 
+      <BoutiquesVente stockId={stock?._id || null} onChange={setBoutiquesVente} style={{ marginTop: 8, marginBottom: 12 }} />
+
       <div className="row g-3 mb-3">
         <Field label="Désignation *" col="col-12 col-md-7" hint="Le nom qui apparaît sur le ticket et la facture">
           <input className="form-control-modern" autoFocus={!isEdit} placeholder="Ex. : Chargeur Samsung 25W" value={f.designation} onChange={(e) => set("designation", e.target.value)} />
@@ -260,14 +266,14 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
           )}
         </Field>
         {catalogue.actif && (
-          <Field label="Catalogue" col="col-12" hint={`Facultatif : ${catalogue.niveaux.join(" › ")} (pour les statistiques détaillées)`}>
+          <Field label="Classement (collection › famille › catégorie › sous-catégorie)" col="col-12" hint="Facultatif, à n'importe quel niveau : pour retrouver l'article et pour les statistiques">
             <CataloguePicker noeuds={catalogue.noeuds} niveaux={catalogue.niveaux} value={f.catalogue} onChange={(v) => set("catalogue", v)} />
           </Field>
         )}
         <Field label="Code-barres" col="col-12 col-md-4" hint="Facultatif : scannez (douchette ou 📷), écrivez-le ou « Générer »">
           <CodeInput value={f.code} onChange={(v) => set("code", v)} onGenerer={async () => (await genererCodeBarre()).data.data.code} />
         </Field>
-        <Field label="Référence interne" col="col-12 col-md-4" hint={stock?._id ? "Unique ; vide = inchangée" : "Unique ; laissez vide pour la numérotation automatique"}>
+        <Field label="Référence interne" col="col-12 col-md-4" hint={stock?._id ? "Unique ; vide = inchangée" : "Proposée : plus grande référence de la société + 1 (modifiable)"}>
           <ReferenceInput value={f.reference} onChange={(v) => set("reference", v)} typeArticle={f.typeArticle} existante={stock?.reference || ""} />
         </Field>
         <Field label="TVA %" col="col-6 col-md-2" hint={tvaFigee ? "Figée : le produit a déjà eu des mouvements" : undefined}>
@@ -345,14 +351,15 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
             </Field>
           </div>
           <div className="row g-3 mb-3">
-            <Field label="Famille" col="col-12 col-md-4">
+            {/* ✅ Classement de l'ATELIER (réparations) : seulement pour un article aussi utilisé en réparation */}
+            {f.usage !== "vente" && <Field label="Famille atelier (réparations)" col="col-12 col-md-4">
               <select className="form-control-modern" value={f.famille} disabled={verrou}
                 onChange={(e) => setF((x) => ({ ...x, famille: e.target.value, categorie: "" }))}>
                 <option value="">Toutes les familles</option>
                 {(referentiels.familles || []).map((x) => <option key={x._id} value={x._id}>{x.nom}</option>)}
               </select>
-            </Field>
-            <Field label="Catégorie" col="col-12 col-md-4" hint={!isEdit ? "Vide : « Produits »" : undefined}>{sel("categorie", categories, "— Produits (par défaut) —", verrou)}</Field>
+            </Field>}
+            {f.usage !== "vente" && <Field label="Catégorie atelier (réparations)" col="col-12 col-md-4" hint={!isEdit ? "Vide : « Produits »" : undefined}>{sel("categorie", categories, "— Produits (par défaut) —", verrou)}</Field>}
             <Field label="Objet (appareil)" col="col-12 col-md-4">{sel("objet", referentiels.objets, "— Aucun —", verrou)}</Field>
             <Field label="Marque" col="col-12 col-md-4">{selAvecActions("marque", marques, "— Aucune —", verrou, {
               onCreate: peutCreerCatalogue ? () => setQuickMarque({}) : null,
