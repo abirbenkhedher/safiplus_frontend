@@ -5,6 +5,8 @@ import { getParametresAtelier } from "../../api/atelier";
 import { FormModal, Field, Alert } from "../../components/atelier/ui";
 import { errMsg } from "../../utils/atelier";
 import { r3, versTTC, versHT } from "../../utils/tva";
+import { useAuth } from "../../context/AuthContext";
+import { peutVoirCouts } from "../../utils/droitsCouts";
 
 // ============================================================
 // ✅ Bouton « + » = ENTRÉE EN STOCK d'un produit existant
@@ -20,6 +22,8 @@ const nomOf = (x) => (x && typeof x === "object" ? x.nom : "") || "";
 const grisStyle = { background: "var(--gray-100)", color: "var(--gray-600)", cursor: "not-allowed" };
 
 const EntreeStockModal = ({ stock, onClose, onSaved }) => {
+  const { hasPermission } = useAuth();
+  const voitCouts = peutVoirCouts(hasPermission); // ✅ §3.1 sans le droit : ni dernier achat ni CMP (le serveur ne les envoie pas)
   const [params, setParams] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
@@ -78,12 +82,14 @@ const EntreeStockModal = ({ stock, onClose, onSaved }) => {
             <FaLock size={11} style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", color: "var(--gray-400)" }} />
           </div>
         </Field>
+        {voitCouts && <>
         <Field label="Dernier achat HT" col="col-6 col-md-3" hint="Entrée en stock ou facture d'achat">
           <input className="form-control-modern" disabled value={f3(dernierHT)} style={grisStyle} />
         </Field>
         <Field label="Dernier achat TTC" col="col-6 col-md-3">
           <input className="form-control-modern" disabled value={dernierHT === null ? "—" : f3(versTTC(dernierHT, tva))} style={grisStyle} />
         </Field>
+        </>}
         <Field label="En stock" col="col-6 col-md-3">
           <input className="form-control-modern" disabled value={`${stock.quantite ?? 0} ${stock.unite || ""}`.trim()} style={grisStyle} />
         </Field>
@@ -105,6 +111,7 @@ const EntreeStockModal = ({ stock, onClose, onSaved }) => {
         </Field>
       </div>
 
+      {voitCouts && <>
       <div className="at-card-title">Prix d'achat moyen</div>
       <div style={{ display: "flex", alignItems: "stretch", gap: 12, flexWrap: "wrap" }}>
         <div style={{ flex: "1 1 200px", padding: "12px 16px", borderRadius: 12, background: "var(--gray-50)", border: "1px solid var(--gray-200)" }}>
@@ -131,6 +138,7 @@ const EntreeStockModal = ({ stock, onClose, onSaved }) => {
           ({Q} × {Number(cmpActuel).toFixed(3)} + {q} × {P.toFixed(3)}) ÷ {Q + q} = {nouveauCmp?.toFixed(3)} HT
         </div>
       )}
+      </>}
     </FormModal>
   );
 };

@@ -8,6 +8,7 @@ import useAutoLogout from '../../hooks/useAutoLogout'; // ✅ AJOUT
 import EssaiTermine from './EssaiTermine';
 import RappelRetards from './RappelRetards';
 import RappelEcheancesOccasion from './RappelEcheancesOccasion';
+import AlerteCreditEmploye from './AlerteCreditEmploye';
 import NotificationsPush from './NotificationsPush';
 import AssistantChat from '../assistant/AssistantChat';
 import { useAuth } from '../../context/AuthContext';
@@ -81,6 +82,8 @@ const Layout = () => {
         <RappelRetards />
         {/* ✅ Échéances de vente occasion : popup sonore, une fois par personne */}
         <RappelEcheancesOccasion />
+        {/* ✅ Limite de crédit client atteinte par un employé : popup admin, une fois */}
+        <AlerteCreditEmploye />
 
         <main className="app-content">
           <div className="fade-in-up">

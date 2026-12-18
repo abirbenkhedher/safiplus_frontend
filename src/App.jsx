@@ -111,7 +111,7 @@ function App() {
               <Route
                 path="statistiques"
                 element={
-                  <ProtectedRoute anyPermission={["statistiques", "rapports", "rapport_commercial"]}>
+                  <ProtectedRoute anyPermission={["statistiques", "rapports", "rapport_commercial", "etat_tva"]}>
                     <StatistiquesHub />
                   </ProtectedRoute>
                 }

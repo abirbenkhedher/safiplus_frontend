@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useFiltreMemoire } from "../../utils/filtresMemoire";
 import { usePeriode } from "../../utils/atelier";
 import { useAuth } from "../../context/AuthContext";
+import { peutVoirCouts } from "../../utils/droitsCouts";
 import { useSearchParams } from "react-router-dom";
 import { withBoutiqueColumn } from "../../components/common/boutiqueColumn";
 import {
@@ -62,6 +63,7 @@ const StockList = () => {
   const canDelete = ['ADMIN', 'SUPER_ADMIN'].includes(user?.role);
   // ✅ "stock:read" = consultation seule (pas d'ajout / modification)
   const canWrite = hasPermission('stock');
+  const voitCouts = peutVoirCouts(hasPermission); // ✅ §3.1
 
   const [filtresOuverts, setFiltresOuverts] = useState(false); // téléphone : critères repliés
   const [stocks, setStocks] = useState([]);
@@ -578,6 +580,7 @@ const StockList = () => {
       {
         // ✅ Coût moyen d'achat : HT (TVA récupérable) et TTC
         name: "Achat moyen TTC / HT",
+        omit: !voitCouts,
         selector: (row) => row.cmp ?? -1,
         sortable: true,
         right: true,

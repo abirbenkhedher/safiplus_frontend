@@ -3,7 +3,7 @@ import {
   FaPrint, FaCheck, FaEdit, FaTrash, FaBan, FaExchangeAlt, FaUndo, FaMoneyBillWave, FaThumbsUp, FaThumbsDown, FaFileInvoice,
 } from "react-icons/fa";
 import {
-  getDocument, validerDocument, deleteDocument, annulerDocument, transformerDocument, solderDocument, statutDevis, modeLabel,
+  getDocument, validerDocument, deleteDocument, annulerDocument, transformerDocument, solderDocument, statutDevis, modeLabel, updateDocument,
   typeDocDe, MODES_REGLEMENT,
 } from "../../api/ventes";
 import { useAuth } from "../../context/AuthContext";
@@ -17,6 +17,7 @@ import { imprimerDocument, imprimerTicket } from "./imprimer";
 import ReglementModal from "./ReglementModal";
 import RetourClientModal from "./RetourClientModal";
 import PaiementRapideModal from "./PaiementRapideModal";
+import QualifierTvaModal from "./QualifierTvaModal";
 
 // ============================================================
 // ✅ Détail d'un document de vente + actions selon type / statut
@@ -26,6 +27,7 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
   const canWrite = hasPermission("ventes");
   const canPay = hasPermission("reglements");
   const [doc, setDoc] = useState(null);
+  const [qualifierTva, setQualifierTva] = useState(null); // ✅ §2.8 { articles, relancer }
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
   const [encaisser, setEncaisser] = useState(false); // encaissement complet (plusieurs factures, traite…)
@@ -47,8 +49,22 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
       onChanged?.();
       if (after) after(r?.data?.data);
       else await load();
-    } catch (e) { setMsg({ text: errMsg(e) }); }
+    } catch (e) {
+      // ✅ §2.8 TVA non renseignée (entreprise assujettie) : on la précise sur place puis on relance
+      if (e?.response?.data?.code === "TVA_NON_QUALIFIEE") setQualifierTva({ articles: e.response.data.details?.articles || [], relancer: () => run(fn, ok, after) });
+      else setMsg({ text: errMsg(e) });
+    }
     setBusy(false);
+  };
+  /** Lignes du brouillon mises au nouveau taux de leurs articles (prix saisis inchangés : HT recalculé). */
+  const appliquerTvaLignes = async (taux) => {
+    const id = (x) => (x && typeof x === "object" ? x._id : x) || null;
+    const lignes = doc.lignes.map((l) => ({
+      type: l.type, stock: id(l.stock), reparation: id(l.reparation), code: l.code, designation: l.designation,
+      quantite: l.quantite, prixUnitaire: l.prixUnitaire, remiseType: l.remiseType, remisePct: l.remisePct, remiseMontant: l.remiseMontant,
+      tauxTVA: taux[String(id(l.stock))] ?? l.tauxTVA, retourStock: l.retourStock, origineDocument: l.origineDocument || null, ligneOrigine: l.ligneOrigine || null,
+    }));
+    await updateDocument(doc._id, { lignes });
   };
 
   const t = doc ? typeDocDe(doc) : null;
@@ -192,6 +208,15 @@ const DocumentView = ({ id, params, onClose, onChanged, onEdit, onOpen }) => {
 
   return (
     <>
+      {qualifierTva && doc && (
+        <QualifierTvaModal articles={qualifierTva.articles} onClose={() => setQualifierTva(null)}
+          onDone={async (taux) => {
+            const relancer = qualifierTva.relancer;
+            setQualifierTva(null);
+            try { if (doc.statut === "brouillon") await appliquerTvaLignes(taux); } catch (e) { setMsg({ text: errMsg(e) }); return; }
+            relancer();
+          }} />
+      )}
       {validationAvoir && doc && (
         <FormModal show title={`Finaliser ${t.label.toLowerCase()}`} submitLabel="Finaliser" busy={busy} onClose={() => setValidationAvoir(null)}
           onSubmit={() => {

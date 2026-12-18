@@ -19,6 +19,7 @@ const Statistiques = lazy(() => import("../Statistiques/Statistiques"));
 const RapportCommercial = lazy(() => import("../Commercial/RapportCommercial"));
 const VueGlobale = lazy(() => import("../Commercial/VueGlobale"));
 const ResultatFinancier = lazy(() => import("../Commercial/ResultatFinancier"));
+const EtatTva = lazy(() => import("../Commercial/EtatTva"));
 const Analyses = lazy(() => import("../Commercial/Analyses"));
 const Caisse = lazy(() => import("../Commercial/Caisse"));
 const Clotures = lazy(() => import("../Atelier/Clotures"));
@@ -67,6 +68,8 @@ export const StatistiquesHub = () => {
       { key: "atelier", label: "Atelier", visible: hasModule("atelier") && hasAnyPermission(["statistiques", "rapports"]), element: <Statistiques /> },
       { key: "ventes", label: "Ventes", visible: hasModule("commercial") && hasAnyPermission(["rapport_commercial", "rapports"]), element: <RapportCommercial /> },
       // ✅ Bénéfice par activité : Atelier / Commerce / Global (charges communes, primes)
+      // ✅ §2.7 Fiscalité séparée des statistiques : droit « etat_tva »
+      { key: "tva", label: "État TVA", visible: hasModule("commercial") && hasPermission("etat_tva"), element: <EtatTva /> },
       { key: "resultat", label: "Résultat", visible: hasPermission("statistiques"), element: <ResultatFinancier /> },
       // ✅ Palmarès, santé des articles, comparaison de périodes (cahier déc. 2026, Parties IV-V)
       { key: "analyses", label: "Analyses", visible: hasAnyPermission(["rapport_commercial", "rapports", "statistiques", "stock"]), element: <Analyses /> },

@@ -16,6 +16,16 @@ export const rouvrirCaisse = (id, motif) => apiClient.post(`/caisse/sessions/${i
 
 export const getRapportCommercial = (params) => apiClient.get("/rapport-commercial", { params });
 export const getTableauDeBordCommerce = () => apiClient.get("/rapport-commercial/tableau-de-bord");
+// ✅ §2.7 État TVA séparé (droit « etat_tva »)
+export const getEtatTva = (params) => apiClient.get("/rapport-commercial/etat-tva", { params });
+export const telechargerEtatTva = async (params) => {
+  const r = await apiClient.get("/rapport-commercial/etat-tva", { params: { ...params, format: "xlsx" }, responseType: "blob" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(r.data);
+  a.download = `etat-tva-${params.from || ""}-${params.to || ""}.xlsx`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
 export const getVueGlobale = (params) => apiClient.get("/rapport-commercial/global", { params });
 export const telechargerRapportCommercial = async (params) => {
   const r = await apiClient.get("/rapport-commercial", { params: { ...params, format: "xlsx" }, responseType: "blob" });

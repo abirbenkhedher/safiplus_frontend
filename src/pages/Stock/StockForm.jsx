@@ -2,11 +2,14 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import {
   FaTimes, FaPlus, FaTag, FaBox, FaCheck, FaBan, FaSave,
 } from "react-icons/fa";
+import { informer } from "../../utils/dialog";
 import { createStock, updateStock, genererCodeBarre } from "../../api/stock";
+import apiClient from "../../api/client";
 import { createTypeArticle } from "../../api/typeArticles";
 import { createQualite } from "../../api/qualites";
 import SearchSelect from "../../components/reparations/SearchSelect";
 import { useAuth } from "../../context/AuthContext";
+import { peutVoirCouts } from "../../utils/droitsCouts";
 import { getParametresAtelier } from "../../api/atelier";
 import TvaInput from "../../components/common/TvaInput";
 import { CodeInput } from "../../components/common/ScanCode";
@@ -40,6 +43,7 @@ const StockForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, o
   const catalogue = useCatalogue(); // ✅ §2.3
   // ✅ ADMIN ou permission « Modifier tous les champs d'un produit » : classement, TVA figée, CMP modifiables
   const peutTout = isAdmin() || hasPermission("stock_modifier_tout");
+  const voitCouts = peutVoirCouts(hasPermission); // ✅ §3.1
   const verrou = isEdit && !peutTout;
   const draftKey = getDraftKey(stock?._id);
 
@@ -55,7 +59,7 @@ const StockForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, o
     prixIndicatif: stock?.prixIndicatif ?? 0,
     // ✅ Prix de vente distinct du prix de réparation (anciens articles de vente : prix unique)
     prixVente: stock?.prixVente ?? (stock && stock.usage !== "reparation" ? stock.prixIndicatif ?? "" : ""),
-    tauxTVA: stock?.tauxTVA ?? "",
+    tauxTVA: stock?.tvaSource === "categorie" ? "" : (stock?.tauxTVA ?? ""), // ✅ §2.8 vide = suit sa catégorie
     coutUnitaireTTC: "",
     observation: stock?.observation || "",
     // ✅ Fiche article (module atelier)
@@ -92,11 +96,18 @@ const StockForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, o
     getParametresAtelier().then((r) => {
       const p = r.data.data;
       setParamsAt(p);
-      setForm((f) => (f.tauxTVA === "" || f.tauxTVA === null ? { ...f, tauxTVA: String(p.tauxTVA ?? 19) } : f));
     }).catch(() => {});
   }, []);
   const tvaFigee = !!stock?.tvaVerrouillee && !peutTout;
-  const tvaNum = form.tauxTVA === "" ? Number(paramsAt?.tauxTVA ?? 19) : Number(form.tauxTVA);
+  // ✅ §2.8 Champ vide = taux de la catégorie (catalogue, sinon type d'article ; 0 % si non renseigné)
+  const [tauxCat, setTauxCat] = useState(null);
+  useEffect(() => {
+    let actif = true;
+    apiClient.get("/stock/tva/categorie", { params: { catalogue: form.catalogue || undefined, typeArticle: form.typeArticle || undefined } })
+      .then((r) => { if (actif) setTauxCat(r.data?.data || null); }).catch(() => {});
+    return () => { actif = false; };
+  }, [form.catalogue, form.typeArticle]);
+  const tvaNum = form.tauxTVA === "" ? Number(tauxCat?.taux ?? 0) : Number(form.tauxTVA);
   // ✅ CMP saisi en TTC (le HT, enregistré, se calcule)
   const [cmpTTC, setCmpTTC] = useState(() => (stock?.cmp !== null && stock?.cmp !== undefined ? String(versTTC(stock.cmp, tvaNum)) : ""));
   const changerCmpTTC = (v) => { setCmpTTC(v); set("cmp", v === "" ? "" : versHT(v, tvaNum)); };
@@ -332,7 +343,9 @@ const StockForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, o
       };
 
       if (isEdit) {
-        await updateStock(stock._id, payload);
+        const r = await updateStock(stock._id, payload);
+        // ✅ §2.4 Résultat de « Appliquer aussi dans les autres boutiques »
+        if (r?.data?.propagation) informer({ title: "Autres boutiques", message: r.data.message, variant: r.data.propagation.modifies ? "success" : "info" });
         await appliquerBoutiques(stock._id);
       } else {
         const rc = await createStock(payload);
@@ -530,7 +543,7 @@ const StockForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, o
                   setForm({
                     categorie: "", objet: "", typeArticle: "", marque: "",
                     modele: "", quantite: 0, seuilAlerte: 2,
-                    prixIndicatif: 0, prixVente: "", tauxTVA: String(paramsAt?.tauxTVA ?? 19), coutUnitaireTTC: "", observation: "",
+                    prixIndicatif: 0, prixVente: "", tauxTVA: "", coutUnitaireTTC: "", observation: "",
                     code: "", unite: "pièce", coutManuel: "", coutUnitaire: "", commissionActive: true,
                     usage: espaceActif === "commerce" ? "vente" : "reparation",
                   });
@@ -935,9 +948,13 @@ const StockForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, o
                 <div>
                   <FieldLabel>TVA</FieldLabel>
                   <TvaInput value={form.tauxTVA} onChange={setTva} taux={paramsAt?.tauxTVAAutorises} locked={tvaFigee} className="" inputStyle={inputStyle} />
-                  <div style={hintStyle}>{tvaFigee ? "Figée : déjà des mouvements de stock" : "Flèches ↑↓ ou saisie libre"}</div>
+                  <div style={hintStyle}>
+                    {tvaFigee ? "Figée : déjà des mouvements de stock"
+                      : form.tauxTVA === "" ? `Vide = taux de la catégorie (${tauxCat ? `${tauxCat.taux} %` : "0 %, non renseigné"})`
+                        : <>Taux de cet article · <button type="button" className="at-link" style={{ fontSize: "inherit" }} onClick={() => setTva("")}>Utiliser le taux de la catégorie</button></>}
+                  </div>
                 </div>
-                {!isEdit && (
+                {!isEdit && voitCouts && (
                   <>
                     <div>
                       <FieldLabel>Prix d'achat initial TTC</FieldLabel>
@@ -950,7 +967,7 @@ const StockForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, o
                     </div>
                   </>
                 )}
-                {verrou && (
+                {verrou && voitCouts && (
                   <div>
                     <FieldLabel>Prix d'achat moyen TTC</FieldLabel>
                     <input value={stock?.cmp != null ? `${Number(versTTC(stock.cmp, tvaNum)).toFixed(3)} DT TTC` : "non valorisé"} disabled style={{ ...inputStyle, fontWeight: 700 }} />

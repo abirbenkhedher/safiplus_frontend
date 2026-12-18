@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { FaExchangeAlt, FaClipboardCheck, FaWarehouse, FaSave } from "react-icons/fa";
 import { transfertStock, inventaireStock, getParametresAtelier } from "../../api/atelier";
 import { useAuth } from "../../context/AuthContext";
+import { peutVoirCouts } from "../../utils/droitsCouts";
 import { ArticleSelect } from "../../components/atelier/pickers";
 import { useArticles } from "../../hooks/useAtelierRefs";
 import { Page, PageHeader, Card, Alert, Table, Field } from "../../components/atelier/ui";
@@ -11,7 +12,8 @@ import { ScanButton } from "../../components/common/ScanCode";
 import HistoriqueStock from "../../components/atelier/HistoriqueStock";
 /** Stock détaillé : transferts entre boutiques et inventaire. */
 const StockOperations = () => {
-  const { boutiques, activeBoutique } = useAuth();
+  const { boutiques, activeBoutique, hasPermission } = useAuth();
+  const voitCouts = peutVoirCouts(hasPermission); // ✅ §3.1
   const [version, setVersion] = useState(0);
   const articles = useArticles(undefined, version);
   // ✅ Appareils d'occasion : non transférables (leur fiche ne suit pas)
@@ -107,7 +109,7 @@ const StockOperations = () => {
           cols={[
             { label: "Article", render: (a) => articleLabel(a) },
             { label: "Stock théorique", right: true, render: (a) => <b>{a.quantite}</b> },
-            { label: "Prix d'achat moyen", right: true, render: (a) => (a.cmp === null || a.cmp === undefined ? "—" : <><b>{tnd(Number(a.cmp) * (1 + (Number(a.tauxTVA ?? 19) || 0) / 100))} TTC</b><div className="at-muted" style={{ fontSize: 11.5 }}>{tnd(a.cmp)} HT</div></>) },
+            ...(!voitCouts ? [] : [{ label: "Prix d'achat moyen", right: true, render: (a) => (a.cmp === null || a.cmp === undefined ? "—" : <><b>{tnd(Number(a.cmp) * (1 + (Number(a.tauxTVA ?? 19) || 0) / 100))} TTC</b><div className="at-muted" style={{ fontSize: 11.5 }}>{tnd(a.cmp)} HT</div></>) }]),
             { label: "Quantité comptée", right: true, render: (a) => {
               const v = counts[a._id] ?? "";
               const ecart = v === "" ? null : Number(v) - a.quantite;

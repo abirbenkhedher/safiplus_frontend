@@ -335,6 +335,12 @@ const ParametresAtelier = () => {
                     checked={!!form.commerce?.fournisseursHorsCaisse} disabled={!canEdit}
                     onChange={(v) => set("commerce", { ...(form.commerce || {}), fournisseursHorsCaisse: v })} />
                 </div>
+                {/* ✅ §2.8 Entreprise assujettie : contrôle de la TVA avant validation des factures et BL */}
+                <div className="col-12">
+                  <Toggle id="assujetti-tva" label="Entreprise assujettie à la TVA : une facture ou un BL ne se valide pas avec un article dont la TVA n'est pas renseignée (au comptoir : simple avertissement)"
+                    checked={form.commerce?.assujettiTVA !== false} disabled={!canEdit}
+                    onChange={(v) => set("commerce", { ...(form.commerce || {}), assujettiTVA: v })} />
+                </div>
                 {/* ✅ §2.5 Règles de facturation des tickets (à faire valider par le comptable) */}
                 <div className="col-12">
                   <Toggle id="ft-passager" label="Facturation des tickets : regroupement sous « Client passager » autorisé (jamais à la place d'un client identifié par son matricule fiscal)"

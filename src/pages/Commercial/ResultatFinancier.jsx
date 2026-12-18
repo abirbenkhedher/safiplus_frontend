@@ -51,7 +51,7 @@ const ResultatFinancier = () => {
   return (
     <Page>
       <PageHeader icon={<FaBalanceScale />} title="Résultat par activité"
-        subtitle="Du chiffre d'affaires au bénéfice final : Atelier, Commerce et entreprise entière. Indicateurs de gestion interne (pas un état comptable).">
+        subtitle="Du chiffre d'affaires au bénéfice final : Atelier, Commerce et entreprise entière. Résultat de gestion simplifié : ce n'est pas le bénéfice net comptable officiel.">
         {atelierDispo && commerceDispo && (
           <button type="button" className="btn-modern btn-modern-outline" onClick={() => setReglage(true)}>
             <FaCog /> Charges communes : {libelleMode(r?.regle?.mode || "aucune")}
@@ -96,11 +96,14 @@ export const VueResultat = ({ r, colonnes, vue, onOuvrir = () => {} }) => {
     ["charges_communes", "Charges communes", "m", () => "communes"],
     ["benefice_net", "Bénéfice net (avant primes)", "m", null, true],
     ["primes_commissions", "Primes et commissions", "m", (c) => (c === "commerce" ? "primes_commerce" : null)],
+    // ✅ §2.6 Salaires (rémunérations = charges) : déduits du résultat global
+    ["salaires", "Salaires", "m"],
     ["benefice_final", "Bénéfice final", "m", null, true, true],
     ["taux_rentabilite", "Taux de rentabilité nette", "%"],
   ];
   const cellule = (col, [k, , f, clic]) => {
     const v = r?.[col]?.[k];
+    if (k === "salaires" && (v === undefined || v === null)) return "—";
     const texte = f === "%" ? taux(v) : tnd(v);
     const ind = typeof clic === "function" ? clic(col) : null;
     if (ind) {
@@ -153,6 +156,14 @@ export const VueResultat = ({ r, colonnes, vue, onOuvrir = () => {} }) => {
               </table>
             </div>
             <div className="rf-notes">
+              {/* ✅ §2.6 Stock restant : jamais déduit (les achats stockés ne sont pas des charges) */}
+              {r?.stock_valeur !== undefined && (
+                <p>
+                  Pour information : stock restant valorisé à <strong>{tnd(r.stock_valeur)}</strong> (au coût moyen). Il n'est pas déduit :
+                  un article acheté ne coûte qu'au moment où il est vendu.
+                  {Number(r?.global?.salaires) > 0 && <> Les salaires ({tnd(r.global.salaires)}) sont déduits du résultat global.</>}
+                </p>
+              )}
               {Number(r?.commerce?.pertes_defectueux) > 0 && (
                 <p>⚠️ Le coût des ventes du Commerce comprend <strong>{tnd(r.commerce.pertes_defectueux)}</strong> de pertes sur articles défectueux (refusés par le fournisseur, jetés ou remboursés en partie) — détail dans Stock → Défectueux.</p>
               )}

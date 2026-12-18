@@ -78,6 +78,25 @@ const CatalogueArticles = () => {
     const nom = await demander({ title: `Nouveau : ${nomNiveau(niveau)}`, message: parent ? `Dans « ${parent.chemin} »` : "", label: "Nom", placeholder: ["Ex. : ACCESSOIRES", "Ex. : Chargeurs", "Ex. : Type C", "Ex. : 20W"][niveau - 1] });
     if (nom) run(() => createNoeudCatalogue({ nom, parent: parent?._id || null }));
   };
+  // ✅ §2.8 Taux de TVA du niveau (vide = celui du niveau au-dessus / non renseigné)
+  const changerTva = async (n) => {
+    const v = await demander({
+      title: `TVA de « ${n.chemin} »`, label: "Taux (%) — vide = celui du niveau au-dessus",
+      message: "Les articles qui suivent leur catégorie prendront ce taux. Les exceptions mises à la main et les factures déjà validées ne changent pas.",
+      defaultValue: n.tauxTVA ?? "", required: false,
+    });
+    if (v === null) return;
+    const taux = String(v).trim() === "" ? null : Number(String(v).replace(",", "."));
+    try {
+      await updateNoeudCatalogue(n._id, { tauxTVA: taux });
+    } catch (e) {
+      if (e?.response?.data?.code !== "TVA_CONFIRMATION") { setMsg({ text: errMsg(e) }); return; }
+      if (!(await confirmer({ title: "Mettre à jour les articles", message: e.response.data.message, confirmText: "Confirmer" }))) return;
+      try { await updateNoeudCatalogue(n._id, { tauxTVA: taux, confirmerTva: true }); } catch (e2) { setMsg({ text: errMsg(e2) }); return; }
+    }
+    setMsg({ type: "success", text: `TVA de « ${n.chemin} » : ${taux === null ? "héritée du niveau au-dessus" : `${taux} %`}` });
+    recharger();
+  };
   const renommer = async (n) => {
     const nom = await demander({ title: "Renommer", label: "Nom", defaultValue: n.nom });
     if (nom && nom !== n.nom) run(() => updateNoeudCatalogue(n._id, { nom }), "Renommé");
@@ -109,11 +128,13 @@ const CatalogueArticles = () => {
           {n.niveau === 1 ? (sel ? <FaFolderOpen /> : <FaFolder />) : "└ "}{" "}
           <span style={{ fontWeight: n.niveau === 1 ? 700 : n.niveau === 2 ? 600 : 400 }}>{n.nom}</span>
           <span className="at-muted" style={{ fontSize: 11.5 }}> · {nomNiveau(n.niveau)} · {n.articlesTotal || 0}{n.isActive === false ? " · archivé" : ""}</span>
+          {n.tauxTVA !== null && n.tauxTVA !== undefined && <span className="badge-modern badge-modern-info ms-1" style={{ fontSize: 10.5 }} title="Taux de TVA de ce niveau (hérité vers le bas)">TVA {n.tauxTVA} %</span>}
         </div>
         {peutGerer && (
           <div className="at-actions" style={{ flexShrink: 0, flexWrap: "nowrap", display: "flex", gap: 2 }} onClick={(e) => e.stopPropagation()}>
             {n.niveau < MAX && n.isActive !== false && <IconBtn title={`Ajouter : ${nomNiveau(n.niveau + 1)}`} onClick={() => ajouterNoeud(n)}><FaPlus /></IconBtn>}
             <IconBtn title="Renommer" onClick={() => renommer(n)}><FaPen /></IconBtn>
+            <IconBtn title="Taux de TVA de ce niveau (§2.8)" onClick={() => changerTva(n)}><span style={{ fontSize: 10.5, fontWeight: 700 }}>%</span></IconBtn>
             <IconBtn title="Déplacer (sous un autre niveau)" onClick={() => setDeplacerNoeud({ noeud: n, parent: n.parent ? String(n.parent) : "" })}><FaArrowsAlt /></IconBtn>
             <IconBtn title={n.isActive === false ? "Désarchiver" : "Archiver (plus proposée dans les fiches ; articles et statistiques gardés)"} onClick={() => run(() => updateNoeudCatalogue(n._id, { isActive: n.isActive === false }), n.isActive === false ? "Désarchivée" : "Archivée")}>
               {n.isActive === false ? <FaBoxOpen /> : <FaArchive />}

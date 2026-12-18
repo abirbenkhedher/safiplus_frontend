@@ -233,7 +233,7 @@ const FicheModal = ({ vente, onClose, admin = false, onUpdate }) => (
         <>
           <div className="vo-section-titre mt-2">Échéancier</div>
           <table className="vo-liste-simple">
-            <thead><tr><th>#</th><th>Échéance</th><th className="text-end">Montant</th><th className="text-end">Payé</th><th /></tr></thead>
+            <thead><tr><th>#</th><th>Échéance</th><th className="text-end">Montant</th><th className="text-end">Payé</th><th>Payé le</th><th /></tr></thead>
             <tbody>
               {vente.echeances.map((e, i) => {
                 const payee = toM(e.montantPaye) >= toM(e.montant);
@@ -242,6 +242,7 @@ const FicheModal = ({ vente, onClose, admin = false, onUpdate }) => (
                   <tr key={e._id}>
                     <td>{i + 1}</td><td>{dateFr(e.date)}</td>
                     <td className="text-end">{tnd(e.montant)}</td><td className="text-end">{tnd(e.montantPaye)}</td>
+                    <td>{e.encaisseLe || e.payeeLe ? dateFr(e.encaisseLe || e.payeeLe) : ""}</td>
                     <td>{payee ? <span className="badge-modern badge-modern-success">Payée</span> : retard ? <span className="badge-modern badge-modern-danger">Échue</span> : ""}</td>
                   </tr>
                 );
@@ -676,6 +677,7 @@ const VentesOccasion = () => {
       {edit && (
         <VenteOccasionModal show vente={edit?._id ? edit : null}
           onClose={() => setEdit(null)}
+          onEncaisse={(v) => remplacer(v)}
           onSaved={(v, cree) => {
             setEdit(null);
             remplacer(v, cree ? `Vente ${v.numero} enregistrée` : `Vente ${v.numero} modifiée`);

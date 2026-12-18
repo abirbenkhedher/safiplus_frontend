@@ -41,3 +41,8 @@ export const getAvailableModules = async () => {
   const response = await apiClient.get('/users/meta/modules');
   return response.data;
 };
+// ✅ Limite de crédit client par employé (annuelle)
+export const getCreditsEmployes = async () => (await apiClient.get('/users/credits')).data;
+export const getMonCredit = async () => (await apiClient.get('/users/credits/me')).data;
+export const getAlertesCredit = async () => (await apiClient.get('/users/credits/alertes')).data;
+export const marquerAlertesCreditVues = async (ids) => (await apiClient.post('/users/credits/alertes/vu', { ids })).data;

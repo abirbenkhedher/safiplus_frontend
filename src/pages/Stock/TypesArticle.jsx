@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FaCheck, FaPlus, FaTimes } from "react-icons/fa";
-import { getTypeArticles, updateTypeArticle } from "../../api/typeArticles";
+import { getTypeArticles, updateTypeArticle, majTvaType } from "../../api/typeArticles";
 import { getQualites, createQualite, deleteQualite } from "../../api/qualites";
 import { Alert, Table, IconBtn } from "../../components/atelier/ui";
 import { errMsg } from "../../utils/atelier";
@@ -72,6 +72,19 @@ const TypesArticle = () => {
                 <IconBtn title="Enregistrer" tone="success" onClick={() => enregistrer(t)}><FaCheck /></IconBtn>
               )}
             </div>
+          ),
+        },
+        // ✅ §2.8 Taux de TVA de la catégorie (articles non classés dans le catalogue)
+        {
+          label: "TVA", render: (t) => (
+            <select className="form-control-modern" style={{ width: 120 }} value={t.tauxTVA ?? ""} title="Taux des articles de ce type qui suivent leur catégorie (s'ils ne sont pas classés dans le catalogue)"
+              onChange={async (e) => {
+                const v = e.target.value === "" ? null : Number(e.target.value);
+                try { const r = await majTvaType(t._id, v); if (r) { setMsg({ type: "success", text: r.data.message }); load(); } } catch (err) { setMsg({ text: errMsg(err) }); }
+              }}>
+              <option value="">— non renseigné —</option>
+              {[0, 7, 13, 19].map((x) => <option key={x} value={x}>{x} %</option>)}
+            </select>
           ),
         },
         { label: "Exemple", render: (t) => <span style={{ fontFamily: "monospace" }}>{(saisie[t._id] || t.prefixeReference || "…")}-0001</span> },

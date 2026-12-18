@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { FaPlus, FaPen, FaChevronDown, FaChevronRight } from "react-icons/fa";
 import { createStock, updateStock, genererCodeBarre } from "../../api/stock";
+import apiClient from "../../api/client";
 import { createTypeArticle } from "../../api/typeArticles";
 import { getParametresAtelier } from "../../api/atelier";
 import { FormModal, Field, Alert } from "../../components/atelier/ui";
@@ -14,6 +15,7 @@ import CataloguePicker from "../../components/stock/CataloguePicker";
 import { useCatalogue } from "../../hooks/useCatalogue";
 import { versTTC, versHT } from "../../utils/tva";
 import { useAuth } from "../../context/AuthContext";
+import { peutVoirCouts } from "../../utils/droitsCouts";
 import { confirmer, informer } from "../../utils/dialog";
 import { useReferentielsLocaux } from "../../hooks/useReferentielsLocaux";
 import QuickCreateMarqueModal from "../../components/reparations/QuickCreateMarqueModal";
@@ -43,6 +45,7 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
   const [toutesBoutiques, setToutesBoutiques] = useState(false); // ✅ §2.4
   const [boutiquesVente, setBoutiquesVente] = useState(null); // ✅ boutiques où l'article est vendu (null = inchangé)
   const peutTout = isAdmin() || hasPermission("stock_modifier_tout");
+  const voitCouts = peutVoirCouts(hasPermission); // ✅ §3.1
   const verrou = isEdit && !peutTout; // classement, quantité, CMP
   const [params, setParams] = useState(null);
   const [types, setTypes] = useState(referentiels.typesArticle || []);
@@ -69,6 +72,8 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
     unite: stock?.unite || "pièce",
     usage: stock?.usage === "mixte" ? "mixte" : "vente",
     tauxTVA: stock?.tauxTVA ?? "",
+    // ✅ §2.8 origine du taux : suit sa catégorie | mis à la main | exonéré (anciens articles : à la main)
+    tvaSource: stock ? (stock.tvaSource || "article") : "categorie",
     prixAchat: "",
     prixAchatTTC: "",
     prixReparation: stock?.prixIndicatif ?? "",
@@ -84,7 +89,6 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
     getParametresAtelier().then((r) => {
       const p = r.data.data;
       setParams(p);
-      if (!stock) setF((x) => (x.tauxTVA === "" ? { ...x, tauxTVA: String(p.tauxTVA ?? 19) } : x));
       // Prix de vente existant (anciens articles : prix unique) : converti dans les deux bases
       if (stock) {
         const t = Number(stock.tauxTVA ?? p.tauxTVA ?? 0);
@@ -96,12 +100,20 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
     }).catch((e) => setErr(errMsg(e)));
   }, [stock]);
 
-  const tva = f.tauxTVA === "" ? Number(params?.tauxTVA ?? 19) : Number(f.tauxTVA);
+  // ✅ §2.8 Taux de la catégorie (niveau du catalogue, sinon type d'article) ; null = non renseigné (0 %)
+  const [tauxCat, setTauxCat] = useState(null);
+  useEffect(() => {
+    let actif = true;
+    apiClient.get("/stock/tva/categorie", { params: { catalogue: f.catalogue || undefined, typeArticle: f.typeArticle || undefined } })
+      .then((r) => { if (actif) setTauxCat(r.data?.data || null); }).catch(() => {});
+    return () => { actif = false; };
+  }, [f.catalogue, f.typeArticle]);
+  const tva = f.tvaSource === "exonere" ? 0 : f.tvaSource === "categorie" ? Number(tauxCat?.taux ?? 0) : Number(f.tauxTVA || 0);
   const setHT = (v) => setF((x) => ({ ...x, puHT: v, puTTC: v === "" ? "" : r3(Number(v) * (1 + tva / 100)) }));
   const setTTC = (v) => setF((x) => ({ ...x, puTTC: v, puHT: v === "" ? "" : r3(Number(v) / (1 + tva / 100)) }));
   const setTVA = (v) => setF((x) => {
-    const t = v === "" ? Number(params?.tauxTVA ?? 19) : Number(v);
-    return { ...x, tauxTVA: v, puTTC: x.puHT === "" ? x.puTTC : r3(Number(x.puHT) * (1 + t / 100)), prixAchatTTC: versTTC(x.prixAchat, t) };
+    const t = Number(v || 0);
+    return { ...x, tauxTVA: v, tvaSource: "article", puTTC: x.puHT === "" ? x.puTTC : r3(Number(x.puHT) * (1 + t / 100)), prixAchatTTC: versTTC(x.prixAchat, t) };
   });
   const setAchatHT = (v) => setF((x) => ({ ...x, prixAchat: v, prixAchatTTC: versTTC(v, tva) }));
   const setAchatTTC = (v) => setF((x) => ({ ...x, prixAchatTTC: v, prixAchat: versHT(v, tva) }));
@@ -153,7 +165,8 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
         designation: f.designation.trim(),
         ...(catalogue.actif ? { catalogue: f.catalogue || null } : {}),
         code: f.code || null, reference: f.reference.trim(), unite: f.unite || "pièce", usage: f.usage, commissionActive: false,
-        ...(tvaFigee ? {} : { tauxTVA: f.tauxTVA === "" ? null : Number(f.tauxTVA) }),
+        // ✅ §2.8 suit sa catégorie / exonéré / taux mis à la main (« 0 % voulu » compris)
+        ...(tvaFigee ? {} : f.tvaSource === "article" ? { tvaSource: "article", tauxTVA: Number(f.tauxTVA) || 0 } : { tvaSource: f.tvaSource }),
         prixVente,
         // Prix de réparation (indicatif) : seulement pour un produit aussi utilisé en réparation
         ...(f.usage === "mixte" ? { prixIndicatif: Number(f.prixReparation) || 0 } : {}),
@@ -188,7 +201,7 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
       };
       r = await envoyer();
       if (r === null) { setBusy(false); return; }
-      if (r?.data?.propagation) informer({ title: "Autres boutiques", message: r.data.message, variant: "success" });
+      if (r?.data?.propagation) informer({ title: "Autres boutiques", message: r.data.message, variant: r.data.propagation.modifies ? "success" : "info" });
       await enregistrerBoutiquesVente(r?.data?.data?._id || stock?._id, boutiquesVente);
       onSaved(r?.data?.data || null);
     } catch (e) { setErr(errMsg(e)); }
@@ -276,8 +289,18 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
         <Field label="Référence interne" col="col-12 col-md-4" hint={stock?._id ? "Unique ; vide = inchangée" : "Proposée : plus grande référence de la société + 1 (modifiable)"}>
           <ReferenceInput value={f.reference} onChange={(v) => set("reference", v)} typeArticle={f.typeArticle} existante={stock?.reference || ""} />
         </Field>
-        <Field label="TVA %" col="col-6 col-md-2" hint={tvaFigee ? "Figée : le produit a déjà eu des mouvements" : undefined}>
-          <TvaInput value={f.tauxTVA} onChange={setTVA} taux={params?.tauxTVAAutorises} locked={tvaFigee} />
+        <Field label="TVA" col="col-12 col-md-4" hint={tvaFigee ? "Figée : le produit a déjà eu des mouvements"
+          : f.tvaSource === "categorie" ? (tauxCat ? `Taux de « ${tauxCat.nom} »` : "Catégorie sans taux : 0 % par défaut (non renseigné)")
+            : f.tvaSource === "exonere" ? "Exonéré : 0 %" : "Taux propre à cet article (exception)"}>
+          <div className="d-flex gap-2">
+            <select className="form-control-modern" style={{ maxWidth: 190 }} value={f.tvaSource} disabled={tvaFigee}
+              onChange={(e) => { const v = e.target.value; setF((x) => ({ ...x, tvaSource: v, tauxTVA: v === "article" ? (x.tauxTVA === "" ? String(tva) : x.tauxTVA) : x.tauxTVA })); }}>
+              <option value="categorie">Taux de la catégorie ({tauxCat ? `${tauxCat.taux} %` : "0 %"})</option>
+              <option value="article">Taux de cet article</option>
+              <option value="exonere">Exonéré</option>
+            </select>
+            {f.tvaSource === "article" && <TvaInput value={f.tauxTVA} onChange={setTVA} taux={params?.tauxTVAAutorises} locked={tvaFigee} />}
+          </div>
         </Field>
         {isEdit ? (
           <Field label="En stock" col="col-6 col-md-2" hint={verrou ? "Ajustez depuis la liste ou par un achat" : "Correction tracée (ajustement)"}>
@@ -304,7 +327,7 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
             <input type="number" min="0" step="0.001" className="form-control-modern" style={{ fontWeight: 700 }} placeholder="non valorisé" value={cmpTTC} onChange={(e) => changerCmpTTC(e.target.value)} />
           </Field>
         )}
-        {!isEdit && (
+        {!isEdit && voitCouts && (
           <>
             <Field label="Prix d'achat TTC" col="col-6 col-md-3">
               <input type="number" min="0" step="0.001" className="form-control-modern" value={f.prixAchatTTC} style={{ fontWeight: 700 }} onChange={(e) => setAchatTTC(e.target.value)} />

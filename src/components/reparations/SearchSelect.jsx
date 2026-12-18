@@ -20,6 +20,7 @@ const SearchSelect = ({
   icon,
   disabled = false,
   onCreate = null,
+  creerSurEntree = false, // ✅ §3.1 Entrée sans résultat = créer (seulement les grilles qui le demandent)
   createLabel = 'Créer',
   // ✅ Bouton crayon optionnel : modifier l'élément choisi sans quitter le formulaire
   onEdit = null,
@@ -118,6 +119,10 @@ const SearchSelect = ({
       if (exact) handleSelect(exact);
       else if (filteredOptions[highlightedIndex]) {
         handleSelect(filteredOptions[highlightedIndex]);
+      } else if (creerSurEntree && onCreate && !disabled && search.trim()) {
+        // ✅ §3.1 Rien trouvé : Entrée = créer avec le texte tapé
+        setIsOpen(false);
+        onCreate(search);
       }
     } else if (e.key === 'Escape') {
       setIsOpen(false);
@@ -241,7 +246,7 @@ const SearchSelect = ({
             onClick={(e) => {
               e.stopPropagation();
               setIsOpen(false);
-              onCreate();
+              onCreate(search); // ✅ texte tapé transmis (création préremplie)
             }}
             style={{
               position: 'absolute',
@@ -304,6 +309,16 @@ const SearchSelect = ({
               color: 'var(--gray-500)', textAlign: 'center',
             }}>
               Aucun résultat
+              {/* ✅ §3.1 Création rapide sans quitter la saisie */}
+              {onCreate && !disabled && search.trim() && (
+                <div>
+                  <button type="button" className="at-link" style={{ marginTop: 6 }}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={(e) => { e.stopPropagation(); setIsOpen(false); onCreate(search); }}>
+                    + {createLabel} « {search.trim()} » (Entrée)
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             filteredOptions.map((option, index) => (

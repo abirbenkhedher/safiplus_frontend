@@ -129,3 +129,14 @@
   margin: 6px 0 10px;
 }
 .vo-appareil-stock .vo-lbl { margin-top: 0; }
+
+/* ✅ Encaisser une tranche depuis la modification */
+.vo-ech-actions { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+.vo-ech-encaisser {
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  border: 1px solid var(--success); background: var(--success-light); color: var(--success);
+  border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.vo-ech-encaisser:disabled { opacity: .45; cursor: not-allowed; }
+.vo-ech-enc { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 6px; align-items: center; margin: 4px 0 4px 28px; }
+.vo-ech-ok { color: var(--success); font-weight: 600; }

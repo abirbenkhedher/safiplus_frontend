@@ -21,7 +21,17 @@ export const deleteFournisseur = (id) => apiClient.delete(`/atelier/fournisseurs
 
 // Factures d'achat (dépenses de type ACHAT)
 export const getDepense = (id) => apiClient.get(`/depenses/${id}`);
-export const validerDepense = (id, key) => apiClient.post(`/depenses/${id}/validate`, {}, idem(key));
+export const validerDepense = async (id, key) => {
+  try {
+    return await apiClient.post(`/depenses/${id}/validate`, {}, idem(key));
+  } catch (e) {
+    // ✅ §3.4 Facture d'achat qui ressemble à une facture déjà validée : confirmation explicite
+    if (e?.response?.data?.code !== "FACTURE_DOUBLON") throw e;
+    const { confirmer } = await import("../utils/dialog");
+    if (!(await confirmer({ title: "Facture déjà saisie ?", message: e.response.data.message, confirmText: "Oui, c'est une autre facture", variant: "danger" }))) throw e;
+    return apiClient.post(`/depenses/${id}/validate`, { confirmerDoublon: true }, idem());
+  }
+};
 export const annulerDepense = (id, motif) => apiClient.post(`/depenses/${id}/annuler`, { motif }, idem());
 export const uploadPieceJointe = (id, file) => {
   const fd = new FormData();

@@ -110,7 +110,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
       title: 'Analyses',
       collapsible: true,
       items: [
-        { path: '/statistiques', icon: <FaChartLine />, label: 'Statistiques', anyModule: ['statistiques', 'rapports', 'rapport_commercial'] },
+        { path: '/statistiques', icon: <FaChartLine />, label: 'Statistiques', anyModule: ['statistiques', 'rapports', 'rapport_commercial', 'etat_tva'] },
       ],
     },
     {

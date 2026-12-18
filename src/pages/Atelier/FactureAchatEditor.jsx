@@ -116,7 +116,7 @@ const FactureAchatEditor = ({
             Frais d'approche
           </label>
         </div>
-        <LignesAchatTable ref={tableRef} lignes={edit.lignes} setLignes={setLignes} articles={articles} optionsArticles={optionsArticles}
+        <LignesAchatTable ref={tableRef} fournisseur={(fournisseurs || []).find((x) => x._id === (edit.fournisseurRef?._id || edit.fournisseurRef)) || null} lignes={edit.lignes} setLignes={setLignes} articles={articles} optionsArticles={optionsArticles}
           base={base} tauxProposes={tauxProposes} tvaDefaut={tvaDefaut} remise frais={avecFrais} touches={touches} />
 
         {/* ✅ Remise sur tout le document (répartie sur les lignes avant TVA) */}

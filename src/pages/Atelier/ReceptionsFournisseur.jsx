@@ -106,7 +106,7 @@ const BonLivraisonEditor = ({ edit, setEdit, articles, optionsArticles, fourniss
             : "Les articles entrent en stock tout de suite. Ce que vous devez apparaît dans « Ce que je dois » comme « reçu, pas encore facturé », jusqu'à la facture du mois."}
         </div>
         <div className="at-card-title">Lignes</div>
-        <LignesAchatTable ref={tableRef} lignes={edit.lignes} setLignes={setLignes} articles={articles} optionsArticles={optionsArticles}
+        <LignesAchatTable ref={tableRef} fournisseur={(fournisseurs || []).find((x) => x._id === (edit.fournisseurRef?._id || edit.fournisseurRef)) || null} lignes={edit.lignes} setLignes={setLignes} articles={articles} optionsArticles={optionsArticles}
           base={base} tauxProposes={tauxProposes} tvaDefaut={tvaDefaut} anciennes={anciennes} touches={touches} />
         <div className="mb-3" style={{ textAlign: "right" }}>
           {existant && <div className="at-muted">Déjà sur le bon : <b>{tnd(ttcAnciennes)}</b> TTC · ajouté : <b>{tnd(totNouveau.ttc)}</b> TTC</div>}

@@ -33,6 +33,7 @@ import {
   deleteUser,
   toggleUserStatus,
   getAvailableModules,
+  getCreditsEmployes,
 } from "../../api/users";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { useAuth } from "../../context/AuthContext";
@@ -72,7 +73,10 @@ const UsersCRUD = () => {
     role: "COMMERCIAL",
     isActive: true,
     permissions: [],
+    plafondCredit: "",
   });
+  // ✅ Limite de crédit client : situation de l'année par employé (admin)
+  const [credits, setCredits] = useState({});
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [activeTab, setActiveTab] = useState("info");
@@ -194,7 +198,8 @@ const UsersCRUD = () => {
     reglements: { label: "Règlements clients, relevés, créances", icon: "💰", category: "commercial" },
     comptoir: { label: "Vente comptoir", icon: "🛒", category: "commercial" },
     caisse: { label: "Caisse : ouverture, entrées/sorties, fermeture", icon: "💵", category: "commercial" },
-    rapport_commercial: { label: "Statistiques commerciales (CA, TVA) + export Excel", icon: "📊", category: "commercial" },
+    rapport_commercial: { label: "Statistiques commerciales (CA, marge, résultat, encaissements) + export Excel", icon: "📊", category: "commercial" },
+    etat_tva: { label: "État TVA (collectée, déductible, nette) + export — fiscalité", icon: "🧾", category: "commercial" },
     voir_marges: { label: "Voir les coûts d'achat, marges et valeur du stock (analyses)", icon: "🔒", category: "commercial" },
     voir_stock_boutiques: { label: "Voir le stock des autres boutiques (quantités et prix de vente)", icon: "🏬", category: "commercial" },
   };
@@ -230,6 +235,11 @@ const UsersCRUD = () => {
       setAvailableModules(modulesRes.data.grantable || modulesRes.data.modules || []);
       setCanManageAdmins(modulesRes.data.canManageAdmins !== false);
       setDefaultPermissions(modulesRes.data.defaultPermissions || {});
+      if (isAdmin()) {
+        getCreditsEmployes()
+          .then((r) => setCredits(Object.fromEntries((r.data || []).map((c) => [String(c.user), c]))))
+          .catch(() => setCredits({}));
+      }
     } catch {
       setError("Erreur lors du chargement");
     } finally {
@@ -279,6 +289,7 @@ const UsersCRUD = () => {
               item.permissions || defaultPermissions[item.role] || [],
             boutiques: (item.boutiques || []).map((b) => b._id || b),
             isOwner: !!item.isOwner,
+            plafondCredit: item.plafondCredit ?? "",
           }
         : {
             username: "",
@@ -292,6 +303,7 @@ const UsersCRUD = () => {
             permissions: defaultsFor("COMMERCIAL"),
             boutiques: myBoutiques.length === 1 ? [myBoutiques[0]._id] : [],
             isOwner: false,
+            plafondCredit: "",
           },
     );
     setError("");
@@ -358,6 +370,8 @@ const UsersCRUD = () => {
 
     try {
       const data = { ...formData };
+      if (!isAdmin() || data.role === "ADMIN") delete data.plafondCredit; // réglé par l'admin, jamais limité pour un admin
+      else if (data.plafondCredit !== "" && !(Number(data.plafondCredit) >= 0)) return setError("Limite de crédit invalide");
 
       if (!data.password || data.password.trim() === "") {
         delete data.password;
@@ -624,6 +638,24 @@ const UsersCRUD = () => {
           </span>
         </div>
       ),
+    },
+    {
+      name: "Crédit client",
+      selector: (row) => credits[String(row._id)]?.utilise ?? -1,
+      sortable: true,
+      width: "130px",
+      omit: !isAdmin(),
+      cell: (row) => {
+        if (["ADMIN", "SUPER_ADMIN"].includes(row.role)) return <span className="text-muted" style={{ fontSize: 12 }}>illimité</span>;
+        const c = credits[String(row._id)];
+        if (!c || c.plafond === null) return <span className="text-muted" style={{ fontSize: 12 }}>sans limite</span>;
+        return (
+          <span className={`badge-modern ${c.atteint ? "badge-modern-danger" : "badge-modern-gray"}`}
+            title={`Crédit encore dû par ses clients : ${c.utilise} DT, limite ${c.plafond} DT (reste ${c.reste} DT)`}>
+            {c.utilise} / {c.plafond} DT
+          </span>
+        );
+      },
     },
     {
       name: "Statut",
@@ -1315,6 +1347,27 @@ const UsersCRUD = () => {
                           </label>
                         </div>
                       </div>
+
+                      {/* ✅ Limite de crédit client par an (admin seulement ; un admin n'est jamais limité) */}
+                      {isAdmin() && formData.role !== "ADMIN" && (
+                        <div className="col-12 col-md-6">
+                          <label className="form-label-modern">Limite de crédit client (DT)</label>
+                          <input
+                            type="number" min="0" step="0.001" className="form-control-modern"
+                            placeholder="Vide = pas de limite"
+                            value={formData.plafondCredit}
+                            onChange={(e) => setFormData({ ...formData, plafondCredit: e.target.value })}
+                          />
+                          <div style={{ fontSize: "11.5px", color: "var(--gray-500)", marginTop: "4px" }}>
+                            Crédit maximum que les clients de cet employé peuvent lui devoir en même temps (tous les crédits encore impayés, même d'une année précédente :
+                            sortie de réparation, vente comptoir ou occasion avec un reste à payer). Au-delà, c'est bloqué et vous
+                            êtes prévenu ; quand le client paie, la limite se libère.
+                            {editingItem && credits[String(editingItem._id)]?.plafond !== null && credits[String(editingItem._id)] && (
+                              <> Aujourd'hui : <strong>{credits[String(editingItem._id)].utilise} DT</strong> encore dus.</>
+                            )}
+                          </div>
+                        </div>
+                      )}
 
                       {/* ✅ MULTI-TENANT : propriétaire + boutiques */}
                       {isOwner() && formData.role === "ADMIN" &&

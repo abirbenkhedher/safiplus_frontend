@@ -6,7 +6,7 @@ import { Page, PageHeader, Alert, Card, Table, Kpi, PeriodeFilter } from "../../
 import { usePeriode, tnd, dateFr, errMsg } from "../../utils/atelier";
 
 // ============================================================
-// ✅ Rapport commercial : CA, TVA, encaissements, marge, créances, caisse
+// ✅ Statistiques commerciales (§2.7 : sans TVA) : CA HT, marge, charges, résultat, encaissements, créances, alertes
 // ============================================================
 const RapportCommercial = () => {
   const [range, setRange] = usePeriode("rapport-commercial");
@@ -27,7 +27,7 @@ const RapportCommercial = () => {
 
   return (
     <Page>
-      <PageHeader icon={<FaChartBar />} title="Statistiques commerciales" subtitle="Chiffre d'affaires, TVA, encaissements, marge et créances de la période">
+      <PageHeader icon={<FaChartBar />} title="Statistiques commerciales" subtitle="Chiffre d'affaires HT, marge, charges, résultat, encaissements, créances et alertes de la période (la TVA est dans l'État TVA)">
         <button className="btn-modern btn-modern-primary" onClick={exporter} disabled={busy}><FaFileExcel /> {busy ? "Export…" : "Exporter en Excel"}</button>
       </PageHeader>
       <Alert msg={msg} onClose={() => setMsg(null)} />
@@ -36,10 +36,16 @@ const RapportCommercial = () => {
       {r && (
         <>
           <div className="row g-3 mb-3">
-            <div className="col-6 col-lg-3"><Kpi icon={<FaFileInvoiceDollar />} tone="primary" label="CA net TTC" value={tnd(r.ca.netTTC)} hint={`HT ${tnd(r.ca.netHT)}`} /></div>
-            <div className="col-6 col-lg-3"><Kpi icon={<FaPercent />} tone="warning" label="TVA nette à payer" value={tnd(r.tva.nette)} hint={`Collectée ${tnd(r.tva.collectee)} − déductible ${tnd(r.tva.deductible)}`} /></div>
-            <div className="col-6 col-lg-3"><Kpi icon={<FaMoneyBillWave />} tone="success" label="Encaissé (net)" value={tnd(r.encaissements.net)} hint={Object.entries(r.encaissements.parMode || {}).map(([m, v]) => `${modeLabel(m)} ${tnd(v)}`).join(" · ") || "—"} /></div>
+            {/* ✅ §2.7 Pilotage seulement : CA HT, marge, charges, résultat… — la TVA est dans l'« État TVA » (droit séparé) */}
+            <div className="col-6 col-lg-3"><Kpi icon={<FaFileInvoiceDollar />} tone="primary" label="Chiffre d'affaires HT" value={tnd(r.ca.netHT)} hint="net des avoirs" /></div>
             <div className="col-6 col-lg-3"><Kpi icon={<FaBoxOpen />} tone="info" label="Marge sur articles" value={tnd(r.articles.marge)} hint={`Ventes HT ${tnd(r.articles.venteHT)} · coût ${tnd(r.articles.cout)}`} /></div>
+            {r.resultat && (
+              <>
+                <div className="col-6 col-lg-3"><Kpi icon={<FaPercent />} tone="warning" label="Charges (entreprise)" value={tnd(r.resultat.charges)} hint="dépenses, charges communes, primes, salaires" /></div>
+                <div className="col-6 col-lg-3"><Kpi icon={<FaChartBar />} tone={r.resultat.resultat < 0 ? "danger" : "success"} label="Résultat de gestion" value={tnd(r.resultat.resultat)} hint="détail : onglet « Résultat »" /></div>
+              </>
+            )}
+            <div className="col-6 col-lg-3"><Kpi icon={<FaMoneyBillWave />} tone="success" label="Encaissé (net)" value={tnd(r.encaissements.net)} hint={Object.entries(r.encaissements.parMode || {}).map(([m, v]) => `${modeLabel(m)} ${tnd(v)}`).join(" · ") || "—"} /></div>
             <div className="col-6 col-lg-3"><Kpi icon={<FaExclamationTriangle />} tone="danger" label="Créances clients (total)" value={tnd(r.creances.total)} /></div>
             <div className="col-6 col-lg-3"><Kpi icon={<FaCashRegister />} tone={r.caisse.totalEcarts < 0 ? "danger" : "gray"} label="Écarts de caisse" value={tnd(r.caisse.totalEcarts)} hint={`${r.caisse.sessions.length} fermeture(s)`} /></div>
             <div className="col-6 col-lg-3"><Kpi tone="gray" label="Timbres fiscaux" value={tnd(r.ca.timbres)} /></div>
@@ -54,22 +60,21 @@ const RapportCommercial = () => {
                   { label: "", render: (x) => <b>{x.k}</b> },
                   { label: "Nombre", right: true, render: (x) => x.nombre },
                   { label: "HT", right: true, render: (x) => tnd(x.s * x.ht) },
-                  { label: "TVA", right: true, render: (x) => tnd(x.s * x.tva) },
                   { label: "TTC", right: true, render: (x) => tnd(x.s * x.ttc) },
                 ]} />
               </Card>
             </div>
+            {/* ✅ §2.7 Alertes (à la place de la TVA par taux, désormais dans l'État TVA) */}
             <div className="col-12 col-lg-6">
-              <Card title="TVA par taux">
-                <Table rows={r.tva.parTaux} rowKey={(t) => t.taux} empty="Aucune TVA sur la période" cols={[
-                  { label: "Taux", render: (t) => `${t.taux} %` },
-                  { label: "Collectée", right: true, render: (t) => tnd(t.collectee) },
-                  { label: "Déductible", right: true, render: (t) => tnd(t.deductible) },
-                  { label: "Nette", right: true, render: (t) => <b>{tnd(t.nette)}</b> },
-                ]} />
-                <div className="at-hint mt-2" style={{ fontStyle: "normal" }}>
-                  Déductible = factures d'achat validées ({r.tva.achats.nombre}, HT {tnd(r.tva.achats.ht)}). À rapprocher avec votre comptable.
-                </div>
+              <Card title="Alertes">
+                {r.alertes ? (
+                  <>
+                    <div className="d-flex justify-content-between mb-2"><span>Articles sous le seuil de stock</span><b style={{ color: r.alertes.stockSousSeuil ? "#dc2626" : undefined }}>{r.alertes.stockSousSeuil}</b></div>
+                    <div className="d-flex justify-content-between mb-2"><span>Factures échues non payées</span><b style={{ color: r.alertes.facturesEchues ? "#dc2626" : undefined }}>{r.alertes.facturesEchues}{r.alertes.facturesEchues ? ` · ${tnd(r.alertes.montantEchu)}` : ""}</b></div>
+                    <div className="d-flex justify-content-between"><span>Écarts de caisse</span><b style={{ color: r.caisse.totalEcarts < 0 ? "#dc2626" : undefined }}>{tnd(r.caisse.totalEcarts)}</b></div>
+                    <div className="at-hint mt-2" style={{ fontStyle: "normal" }}>À recommander : Achats › « Que commander ? ». La TVA est dans l'onglet « État TVA » (accès réservé).</div>
+                  </>
+                ) : <div className="at-muted">—</div>}
               </Card>
             </div>
           </div>

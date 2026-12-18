@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { FaPlus, FaTrash, FaCheck, FaTimes, FaUser, FaMoneyBillWave } from "react-icons/fa";
 import {
   getReferentielOccasion, ajouterEtatOccasion, createVenteOccasion, updateVenteOccasion, MODES_OCCASION, getAppareilsOccasion,
+  encaisserVenteOccasion,
 } from "../../api/ventesOccasion";
 import { useReparationData } from "../../hooks/useReparationData";
 import ClientSelector from "../reparations/ClientSelector";
@@ -69,7 +70,13 @@ const champsDe = (a) => ({
   modele: idOf(a.modele), numeroSerie: a.numeroSerie || "", etat: a.etat || "",
 });
 
-const VenteOccasionModal = ({ show, vente, appareil: appareilInitial = null, onClose, onSaved }) => {
+const VenteOccasionModal = ({ show, vente: venteInitiale, appareil: appareilInitial = null, onClose, onSaved, onEncaisse }) => {
+  // ✅ Encaisser une tranche depuis la modification : la vente à jour (payé, tranches) remplace l'initiale
+  const [venteMaj, setVenteMaj] = useState(null);
+  const vente = venteMaj && venteMaj._id === venteInitiale?._id ? venteMaj : venteInitiale;
+  const [enc, setEnc] = useState(null); // { i, montant, mode } : encaissement en cours sur la tranche i
+  const [encBusy, setEncBusy] = useState(false);
+  const [encMsg, setEncMsg] = useState("");
   const edition = Boolean(vente?._id);
   // ✅ Modification d'une vente SANS appareil du stock : on peut encore le lui rattacher
   const peutRattacher = edition && !vente?.stock && vente?.statut !== "annule";
@@ -97,6 +104,9 @@ const VenteOccasionModal = ({ show, vente, appareil: appareilInitial = null, onC
     if (!show) return;
     setErr("");
     setNouvelEtat(null);
+    setVenteMaj(null);
+    setEnc(null);
+    setEncMsg("");
     refresh?.();
     getReferentielOccasion().then((r) => setRef(r.data.data)).catch((e) => setErr(errMsg(e)));
     setAppareil(appareilInitial);
@@ -110,6 +120,7 @@ const VenteOccasionModal = ({ show, vente, appareil: appareilInitial = null, onC
       });
       const ech = (vente.echeances || []).map((e) => ({
         _id: e._id, date: isoDay(new Date(e.date)), montant: e.montant, montantPaye: e.montantPaye || 0,
+        encaisseLe: e.encaisseLe || e.payeeLe || null,
       }));
       setEcheances(ech);
       setManuel(ech.length > 0);
@@ -208,6 +219,51 @@ const VenteOccasionModal = ({ show, vente, appareil: appareilInitial = null, onC
 
   const passerEnManuel = () => { setEcheances(tranches); setManuel(true); };
   const majEch = (i, k, v) => setEcheances((l) => l.map((e, j) => (j === i ? { ...e, [k]: v } : e)));
+
+  // ✅ Diviser une échéance : le montant retiré (ou ajouté) à une tranche va sur la tranche suivante
+  //    non soldée (350 → 100 : la suivante prend 250). Pas de suivante → elle est créée un mois après.
+  //    Tout reste modifiable à la main ; le contrôle « Tranches = reste » reste affiché.
+  const majMontant = (i, v) => setEcheances((l) => {
+    const deltaM = toM(l[i].montant) - toM(v); // > 0 : on a baissé cette tranche
+    const liste = l.map((e, j) => (j === i ? { ...e, montant: v } : e));
+    if (deltaM === 0) return liste;
+    const k = liste.findIndex((e, j) => j > i && toM(e.montantPaye) < toM(e.montant)
+      && toM(e.montant) + deltaM >= Math.max(toM(e.montantPaye), 1));
+    if (k >= 0) {
+      liste[k] = { ...liste[k], montant: fromM(toM(liste[k].montant) + deltaM) };
+      return liste;
+    }
+    if (deltaM > 0 && toM(v) > 0) {
+      liste.splice(i + 1, 0, { date: ajouterMois(l[i].date || premiere, 1), montant: fromM(deltaM), montantPaye: 0 });
+    }
+    return liste;
+  });
+
+  // Une tranche enregistrée et non modifiée peut être encaissée tout de suite
+  const enregistree = (e) => {
+    const o = (vente?.echeances || []).find((x) => String(x._id) === String(e._id));
+    return o && isoDay(new Date(o.date)) === e.date && toM(o.montant) === toM(e.montant);
+  };
+  const encaisserTranche = async () => {
+    const e = echeances[enc.i];
+    if (!(Number(enc.montant) > 0)) return setErr("Montant invalide");
+    setErr("");
+    setEncBusy(true);
+    try {
+      const r = await encaisserVenteOccasion(vente._id, { montant: Number(enc.montant), mode: enc.mode, echeance: e._id });
+      const v = r.data.data;
+      setVenteMaj(v);
+      // On garde les autres changements en cours : seul le payé de chaque tranche est mis à jour
+      const payes = new Map((v.echeances || []).map((x) => [String(x._id), x]));
+      setEcheances((l) => l.map((x) => {
+        const s = x._id && payes.get(String(x._id));
+        return s ? { ...x, montantPaye: s.montantPaye || 0, encaisseLe: s.encaisseLe || s.payeeLe || null } : x;
+      }));
+      setEnc(null);
+      setEncMsg(`Paiement de ${tnd(enc.montant)} encaissé (tranche ${enc.i + 1})`);
+      onEncaisse?.(v);
+    } catch (x) { setErr(errMsg(x)); } finally { setEncBusy(false); }
+  };
 
   const enregistrer = async () => {
     setErr("");
@@ -469,21 +525,51 @@ const VenteOccasionModal = ({ show, vente, appareil: appareilInitial = null, onC
                     <div className="vo-echeances">
                       {echeances.map((e, i) => {
                         const payee = toM(e.montantPaye) > 0;
+                        const duM = toM(e.montant) - toM(e.montantPaye);
+                        const peutEncaisser = edition && vente.statut !== "annule" && e._id && duM > 0;
                         return (
-                          <div key={e._id || `n${i}`} className="vo-ech">
-                            <span className="vo-ech-num">{i + 1}</span>
-                            <input type="date" className="form-control-modern" value={e.date} onChange={(x) => majEch(i, "date", x.target.value)} required />
-                            <input type="number" min="0" step="0.001" className="form-control-modern" value={e.montant} onChange={(x) => majEch(i, "montant", x.target.value)} required />
-                            {payee
-                              ? <span className="badge-modern badge-modern-success vo-ech-paye">payé {tnd(e.montantPaye)}</span>
-                              : (
-                                <button type="button" className="at-icon-btn danger" title="Supprimer la tranche" aria-label="Supprimer la tranche"
-                                  onClick={() => setEcheances((l) => l.filter((_, j) => j !== i))}><FaTrash /></button>
-                              )}
+                          <div key={e._id || `n${i}`}>
+                            <div className="vo-ech">
+                              <span className="vo-ech-num">{i + 1}</span>
+                              <input type="date" className="form-control-modern" value={e.date} onChange={(x) => majEch(i, "date", x.target.value)} required />
+                              <input type="number" min="0" step="0.001" className="form-control-modern" value={e.montant}
+                                onChange={(x) => majMontant(i, x.target.value)} required
+                                title="Baisser ce montant reporte la différence sur la tranche suivante (créée si besoin)" />
+                              <span className="vo-ech-actions">
+                                {payee && <span className={`badge-modern badge-modern-success vo-ech-paye`}
+                                  title={e.encaisseLe ? `Encaissé le ${new Date(e.encaisseLe).toLocaleString("fr-FR")}` : undefined}>
+                                  payé {tnd(e.montantPaye)}{e.encaisseLe ? ` le ${dateCourte(isoDay(new Date(e.encaisseLe)))}` : ""}
+                                </span>}
+                                {peutEncaisser && (
+                                  <button type="button" className="vo-ech-encaisser" disabled={!enregistree(e) || encBusy}
+                                    title={enregistree(e) ? "Encaisser cette tranche maintenant" : "Enregistrez d'abord la modification de cette tranche"}
+                                    onClick={() => { setEncMsg(""); setEnc({ i, montant: fromM(duM), mode: "ESPECES" }); }}>
+                                    <FaMoneyBillWave size={11} /> Encaisser
+                                  </button>
+                                )}
+                                {!payee && (
+                                  <button type="button" className="at-icon-btn danger" title="Supprimer la tranche" aria-label="Supprimer la tranche"
+                                    onClick={() => { setEnc(null); setEcheances((l) => l.filter((_, j) => j !== i)); }}><FaTrash /></button>
+                                )}
+                              </span>
+                            </div>
+                            {enc?.i === i && (
+                              <div className="vo-ech-enc">
+                                <input type="number" min="0" step="0.001" className="form-control-modern" value={enc.montant} autoFocus
+                                  aria-label="Montant encaissé" onChange={(x) => setEnc({ ...enc, montant: x.target.value })}
+                                  onKeyDown={(x) => { if (x.key === "Enter") { x.preventDefault(); encaisserTranche(); } }} />
+                                <select className="form-control-modern" value={enc.mode} aria-label="Mode de paiement" onChange={(x) => setEnc({ ...enc, mode: x.target.value })}>
+                                  {MODES_OCCASION.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                                </select>
+                                <button type="button" className="at-icon-btn success" title="Valider l'encaissement" disabled={encBusy} onClick={encaisserTranche}><FaCheck /></button>
+                                <button type="button" className="at-icon-btn" title="Annuler" onClick={() => setEnc(null)}><FaTimes /></button>
+                              </div>
+                            )}
                           </div>
                         );
                       })}
                     </div>
+                    {encMsg && <div className="vo-hint vo-ech-ok">✓ {encMsg}</div>}
                     <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2">
                       <button type="button" className="vo-lien" onClick={() => setEcheances((l) => [...l, {
                         date: l.length ? ajouterMois(l[l.length - 1].date, 1) : premiere, montant: ecartM > 0 ? fromM(ecartM) : "", montantPaye: 0,

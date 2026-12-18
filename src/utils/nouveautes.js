@@ -12,6 +12,25 @@
 export const NOUVEAUTES = [
   // (les anciennes nouveautés ont été retirées le 2026-12-11 ; l'assistant les connaît toujours)
   {
+    id: "limite-credit-employe",
+    date: "2026-12-18",
+    titre: "Limite de crédit client par employé",
+    aQuoiCa: "Dans Utilisateurs → Modifier, fixez pour chaque employé le crédit maximum que ses clients peuvent lui devoir (vide = pas de limite ; les crédits impayés des années précédentes comptent aussi). Compte comme crédit : sortir une réparation, faire une vente comptoir ou remettre un appareil d'occasion avec un reste à payer. Ce qui compte, c'est ce que ses clients doivent encore : quand un client paie, la limite se libère d'autant. Au-delà de la limite, c'est bloqué. Quand un employé atteint sa limite, une alerte s'affiche pour vous, une fois ; elle revient s'il atteint de nouveau sa limite après que ses clients ont payé. L'employé voit sa marge restante sur son tableau de bord. Les administrateurs ne sont jamais limités.",
+    exemple: "Ahmed, limite 200 DT : il sort une réparation avec 150 DT de reste, puis une autre avec 50 DT → limite atteinte, vous êtes prévenu ; un 3e crédit de 10 DT est refusé. Le client aux 150 DT paie : Ahmed peut de nouveau accorder 150 DT.",
+    ou: "Utilisateurs → Modifier → « Limite de crédit client » ; colonne « Crédit client » dans la liste.",
+    lien: { nom: "Utilisateurs", path: "/users" },
+  },
+  {
+    id: "occasion-encaisser-tranche",
+    date: "2026-12-18",
+    titre: "Vente occasion : encaisser une tranche et diviser une échéance",
+    aQuoiCa: "Dans « Modifier » une vente occasion, chaque tranche non payée a son bouton « Encaisser » : montant proposé = ce qui reste sur la tranche (modifiable), choisissez le mode et validez, c'est enregistré tout de suite (caisse comprise). Pour diviser une échéance, baissez son montant : la différence passe toute seule sur la tranche suivante (ou une nouvelle tranche est créée le mois d'après). Tout reste modifiable à la main.",
+    exemple: "Échéance de 350 DT : écrivez 100 → une 2e tranche de 250 DT apparaît un mois après. Le client paie les 100 : « Encaisser » à côté de la tranche 1.",
+    ou: "Réparations → Vente occasion → ✏️ Modifier → « Modifier les dates ou les montants ».",
+    lien: { nom: "Vente occasion", path: "/ventes-occasion" },
+    module: "atelier",
+  },
+  {
     id: "categories-articles",
     date: "2026-12-17",
     titre: "Classement des articles : collection › famille › catégorie › sous-catégorie",

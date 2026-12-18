@@ -358,12 +358,14 @@ const VUES_SANTE = [
   ["forte", "Forte rotation", null],
   ["rupture", "Vendus, plus en stock", null],
 ];
-const filtrerSante = (articles, vue) => {
+// (même logique que filtrerSante du serveur, utilisée pour l'export Excel)
+const filtrerSante = (articles, vue, critere = "marge") => {
   const l = articles.slice();
+  const val = (a) => Number(critere === "taux" ? a.taux_marge : a.marge) || 0;
   if (vue === "plus_vendus") return l.filter((a) => a.vendus > 0).sort((a, b) => b.vendus - a.vendus);
   if (vue === "moins_vendus") return l.filter((a) => a.stock > 0).sort((a, b) => a.vendus - b.vendus || b.stock - a.stock);
-  if (vue === "plus_rentables") return l.filter((a) => a.vendus > 0).sort((a, b) => (b.marge || 0) - (a.marge || 0));
-  if (vue === "moins_rentables") return l.filter((a) => a.vendus > 0).sort((a, b) => (a.marge || 0) - (b.marge || 0));
+  if (vue === "plus_rentables") return l.filter((a) => a.vendus > 0).sort((a, b) => val(b) - val(a) || (b.marge || 0) - (a.marge || 0));
+  if (vue === "moins_rentables") return l.filter((a) => a.vendus > 0).sort((a, b) => val(a) - val(b) || (a.marge || 0) - (b.marge || 0));
   if (vue === "a_perte") return l.filter((a) => a.a_perte).sort((a, b) => (a.marge || 0) - (b.marge || 0));
   if (vue === "tous") return l;
   return l.filter((a) => a.observation === vue);
@@ -373,6 +375,9 @@ const TON = { dormant: "danger", faible: "warning", reappro: "primary", forte: "
 export const Sante = ({ params }) => {
   const [periode, setPeriode] = useFiltreMemoire("analyses:sante:periode", () => periodeDe("90j"));
   const [vue, setVue] = useFiltreMemoire("analyses:sante:vue", "tous");
+  // ✅ Plus / moins rentables : classés par marge en DT ou par taux de marge (%)
+  const [critere, setCritere] = useFiltreMemoire("analyses:sante:critere", "marge");
+  const parMarge = vue === "plus_rentables" || vue === "moins_rentables";
   const [r, setR] = useState(null);
   const [msg, setMsg] = useState(null);
   const p = { ...params, from: periode.from, to: periode.to };
@@ -383,9 +388,8 @@ export const Sante = ({ params }) => {
     return () => { actif = false; };
   }, [cleP]); // eslint-disable-line react-hooks/exhaustive-deps
   const m = r?.marges;
-  const lignes = r ? filtrerSante(r.articles, vue) : [];
+  const lignes = r ? filtrerSante(r.articles, vue, critere) : [];
   const compte = (k) => (r ? filtrerSante(r.articles, k).length : 0);
-  const obsExport = ["a_perte", "dormant", "faible", "reappro", "forte", "rupture"].includes(vue) ? vue : "";
   return (
     <>
       <Alert msg={msg} onClose={() => setMsg(null)} />
@@ -399,7 +403,7 @@ export const Sante = ({ params }) => {
           </select>
         </div>
         <div className="an-actions">
-          <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => telechargerAnalyse("sante", { ...p, observation: obsExport }, `sante-articles-${p.from}-${p.to}`).catch((e) => setMsg(errMsg(e)))}><FaFileExcel /> Excel</button>
+          <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => telechargerAnalyse("sante", { ...p, vue, critere }, `sante-articles-${vue}-${p.from}-${p.to}`).catch((e) => setMsg(errMsg(e)))}><FaFileExcel /> Excel</button>
           <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={imprimer}><FaPrint /> Imprimer / PDF</button>
         </div>
       </div>
@@ -410,9 +414,19 @@ export const Sante = ({ params }) => {
           </button>
         ))}
       </div>
+      {m && parMarge && (
+        <div className="an-critere">
+          <span>Classer par</span>
+          <button type="button" className={`an-vue ${critere === "marge" ? "on" : ""}`} onClick={() => setCritere("marge")}>Marge en DT</button>
+          <button type="button" className={`an-vue ${critere === "taux" ? "on" : ""}`} onClick={() => setCritere("taux")}>Taux de marge %</button>
+          <span className="an-muet an-petit">
+            {critere === "marge" ? "ce que l'article vous a rapporté en dinars sur la période" : "marge ÷ CA HT : ce que rapporte chaque dinar vendu"}
+          </span>
+        </div>
+      )}
       {r && (
         <div className="an-imprimable">
-          <h2 className="an-titre-impression">Santé des articles — {VUES_SANTE.find((v) => v[0] === vue)?.[1]} — du {dateFr(p.from)} au {dateFr(p.to)}</h2>
+          <h2 className="an-titre-impression">Santé des articles — {VUES_SANTE.find((v) => v[0] === vue)?.[1]}{parMarge ? ` (par ${critere === "taux" ? "taux de marge" : "marge en DT"})` : ""} — du {dateFr(p.from)} au {dateFr(p.to)}</h2>
           <div className="an-kpis">
             <Kpi label="Articles analysés" value={nb(r.resume.articles)} hint={`sur ${r.periode.jours} jours`} />
             <Kpi label="Stock dormant" value={nb(r.resume.dormant)} hint={m ? `valeur ${tnd(r.resume.valeur_dormante)}` : "en stock, aucune vente"} />
@@ -613,6 +627,7 @@ const STYLES = `
   .an-table th { white-space: nowrap; font-size: 11.5px; color: var(--gray-500); }
   .an-table td { vertical-align: top; }
   .an-tri { cursor: pointer; user-select: none; }
+  .an-critere { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -4px 0 12px; font-size: 13px; font-weight: 600; }
   .an-total td { font-weight: 700; border-top: 2px solid var(--gray-200); }
   .an-ref { font-family: monospace; font-size: 11px; color: var(--gray-500); }
   .an-muet { color: var(--gray-500); }

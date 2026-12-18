@@ -4,7 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/copierOcr.js",
     "dev": "vite --host 0.0.0.0",
+    "prebuild": "node scripts/copierOcr.js",
     "build": "vite build",
     "lint": "eslint .",
     "test": "vitest run",
@@ -15,6 +17,7 @@
     "@zxing/library": "^0.21.3",
     "axios": "^1.20.0",
     "bootstrap": "^5.3.8",
+    "pdfjs-dist": "^4.10.38",
     "qrcode.react": "^4.2.0",
     "react": "^19.2.8",
     "react-bootstrap": "^2.10.10",
@@ -23,10 +26,13 @@
     "react-icons": "^5.7.0",
     "react-is": "^19.3.0",
     "react-router-dom": "^7.18.3",
-    "recharts": "^3.10.1"
+    "recharts": "^3.10.1",
+    "tesseract.js": "^5.1.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/fra": "^1.0.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^6.1.0",

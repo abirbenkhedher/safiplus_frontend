@@ -98,6 +98,52 @@ const MonDashboard = () => {
         <div className="col-6 col-lg-3"><Kpi icon={<FaBoxOpen />} tone="warning" label="Prêtes à livrer" value={c?.pretesALivrer ?? "…"} /></div>
       </div>
 
+      {/* ---------- ✅ Ma marge de crédit client (limite annuelle fixée par l'admin) ---------- */}
+      {d?.credit && (d.credit.plafond !== null || d.credit.utilise > 0) && (() => {
+        const cr = d.credit;
+        const pct = cr.plafond ? Math.min(100, Math.round((cr.utilise / cr.plafond) * 100)) : 0;
+        const ton = cr.plafond === null ? "primary" : cr.atteint ? "danger" : pct >= 80 ? "warning" : "success";
+        const SOURCES = { reparation: "Réparation", vente: "Vente comptoir", occasion: "Vente occasion" };
+        return (
+          <div className={`card-modern md-credit md-credit-${ton}`}>
+            <div className="md-credit-tete">
+              <div>
+                <div className="md-section-label" style={{ margin: 0 }}>Ma marge de crédit client</div>
+                {cr.plafond === null ? (
+                  <div className="md-credit-chiffre">{tnd(cr.utilise)} <span>encore dus par mes clients · pas de limite</span></div>
+                ) : (
+                  <div className="md-credit-chiffre">
+                    {cr.atteint ? "Limite atteinte" : <>Reste <b>{tnd(cr.reste)}</b></>}
+                    <span> · {tnd(cr.utilise)} encore dus par mes clients, limite {tnd(cr.plafond)}</span>
+                  </div>
+                )}
+              </div>
+              {cr.plafond !== null && <div className="md-credit-pct">{pct} %</div>}
+            </div>
+            {cr.plafond !== null && (
+              <div className="md-credit-barre" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                <div style={{ width: `${pct}%` }} />
+              </div>
+            )}
+            {cr.atteint && (
+              <div className="md-credit-note">Vous ne pouvez plus laisser partir un client avec un reste à payer : encaissez vos anciens crédits (chaque paiement libère votre limite) ou demandez à un administrateur.</div>
+            )}
+            {(cr.derniers || []).length > 0 && (
+              <details className="md-credit-detail">
+                <summary>Mes crédits clients ({cr.derniers.length}{cr.derniers.length >= 10 ? "+" : ""})</summary>
+                <Table rows={cr.derniers} cols={[
+                  { label: "Date", render: (x) => dateFr(x.date) },
+                  { label: "Document", render: (x) => <span>{SOURCES[x.source] || x.source} <b>{x.numero}</b></span> },
+                  { label: "Client", render: (x) => x.client },
+                  { label: "Accordé", right: true, render: (x) => tnd(x.montant) },
+                  { label: "Encore dû", right: true, render: (x) => (x.du > 0 ? <b>{tnd(x.du)}</b> : <span className="badge-modern badge-modern-success">payé</span>) },
+                ]} />
+              </details>
+            )}
+          </div>
+        );
+      })()}
+
       {(d?.sections?.atelier ?? true) && (
         <>
           <h2 className="md-h2">🔧 Mes réparations à traiter</h2>
@@ -216,6 +262,23 @@ const MonDashboard = () => {
 const useRange = () => usePeriode("mon-dashboard");
 
 const styles = `
+  .md-credit { padding: 14px 16px; margin-bottom: 16px; border-left: 4px solid var(--success); }
+  .md-credit-warning { border-left-color: var(--warning); }
+  .md-credit-danger { border-left-color: var(--danger); }
+  .md-credit-primary { border-left-color: var(--primary); }
+  .md-credit-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .md-credit-chiffre { font-size: 18px; font-weight: 800; color: var(--gray-800); margin-top: 2px; }
+  .md-credit-chiffre span { font-size: 13px; font-weight: 500; color: var(--gray-500); }
+  .md-credit-danger .md-credit-chiffre { color: var(--danger); }
+  .md-credit-pct { font-size: 20px; font-weight: 800; color: var(--gray-600); }
+  .md-credit-barre { height: 10px; border-radius: 6px; background: var(--gray-100); overflow: hidden; margin-top: 10px; }
+  .md-credit-barre > div { height: 100%; background: var(--success); border-radius: 6px; transition: width .4s; }
+  .md-credit-warning .md-credit-barre > div { background: var(--warning); }
+  .md-credit-danger .md-credit-barre > div { background: var(--danger); }
+  .md-credit-note { margin-top: 10px; font-size: 12.5px; color: var(--danger); font-weight: 600; }
+  .md-credit-detail { margin-top: 10px; }
+  .md-credit-detail summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--gray-600); margin-bottom: 6px; }
+  [data-theme="dark"] .md-credit-chiffre { color: #e5e7eb; }
   .md-h2 { font-size: 16px; font-weight: 700; margin: 22px 0 10px; color: var(--gray-800); }
   .md-section-label { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--gray-500); margin: 6px 0 8px; letter-spacing: .3px; }
   .md-num { font-family: monospace; font-weight: 800; color: var(--primary); text-decoration: none; white-space: nowrap; }

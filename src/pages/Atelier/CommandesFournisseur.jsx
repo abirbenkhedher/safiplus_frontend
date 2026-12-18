@@ -91,7 +91,7 @@ const CommandeEditor = ({ edit, setEdit, articles, optionsArticles, fournisseurs
         </div>
         <div className="at-hint mb-3" style={{ fontStyle: "normal" }}>Un bon de commande ne touche ni au stock ni à l'argent. Une fois finalisé, créez le bon de livraison à l'arrivée de la marchandise.</div>
         <div className="at-card-title">Lignes</div>
-        <LignesAchatTable ref={tableRef} lignes={edit.lignes} setLignes={setLignes} articles={articles} optionsArticles={optionsArticles}
+        <LignesAchatTable ref={tableRef} fournisseur={(fournisseurs || []).find((x) => x._id === (edit.fournisseurRef?._id || edit.fournisseurRef)) || null} lignes={edit.lignes} setLignes={setLignes} articles={articles} optionsArticles={optionsArticles}
           base={base} tauxProposes={tauxProposes} tvaDefaut={tvaDefaut} touches={touches} />
         <div style={{ textAlign: "right" }} className="mb-3">
           <div className="at-muted">Total HT : <b>{tnd(tot.ht)}</b> · TVA : <b>{tnd(tot.tva)}</b></div>
