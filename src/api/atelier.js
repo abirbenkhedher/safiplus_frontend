@@ -46,6 +46,8 @@ export const openPieceJointe = async (id, pjId) => {
 // Stock : coût, transferts, inventaire
 export const getCoutArticle = (id) => apiClient.get(`/stock/${id}/cout`);
 export const transfertStock = (data) => apiClient.post("/stock/transfert", data, idem());
+// ✅ Articles de la boutique « De » d'un transfert (autre boutique accessible)
+export const getArticlesTransfert = (boutique) => apiClient.get("/stock/transfert/articles", { params: { boutique } });
 export const inventaireStock = (data) => apiClient.post("/stock/inventaire", data, idem());
 
 // Rémunération

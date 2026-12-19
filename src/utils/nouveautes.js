@@ -12,6 +12,15 @@
 export const NOUVEAUTES = [
   // (les anciennes nouveautés ont été retirées le 2026-12-11 ; l'assistant les connaît toujours)
   {
+    id: "bon-transfert-de-vers",
+    date: "2026-12-19",
+    titre: "Bon de transfert : « De » et « Vers » au choix, plusieurs articles",
+    aQuoiCa: "Le transfert entre boutiques se fait maintenant avec un bon : choisissez la boutique de départ (De) et d'arrivée (Vers), ajoutez autant d'articles que vous voulez (chaque scan = +1), puis validez une seule fois. Vous pouvez aussi récupérer du stock : depuis Lycée, faites un transfert de Centre Ville vers Lycée si l'autre boutique ne l'a pas fait. Il faut avoir accès aux deux boutiques (administrateur ou employé affecté aux deux). Chaque bon a un numéro (TR-2026-0001) visible dans l'historique et peut être imprimé.",
+    exemple: "Marchandise venue de Centre Ville : à Lycée, De = Centre Ville, Vers = Lycée, scannez les 12 articles reçus, « Valider le transfert », puis « Imprimer TR-2026-0003 ».",
+    ou: "Stock → onglet « Transferts / inventaire » → « Bon de transfert entre boutiques ».",
+    lien: { nom: "Transferts et inventaire", path: "/stock?onglet=operations" },
+  },
+  {
     id: "limite-credit-employe",
     date: "2026-12-18",
     titre: "Limite de crédit client par employé",

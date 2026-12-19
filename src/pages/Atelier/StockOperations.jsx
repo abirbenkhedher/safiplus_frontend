@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { FaExchangeAlt, FaClipboardCheck, FaWarehouse, FaSave } from "react-icons/fa";
-import { transfertStock, inventaireStock, getParametresAtelier } from "../../api/atelier";
+import { FaExchangeAlt, FaClipboardCheck, FaWarehouse, FaSave, FaTrash, FaPrint } from "react-icons/fa";
+import { transfertStock, inventaireStock, getParametresAtelier, getArticlesTransfert } from "../../api/atelier";
 import { useAuth } from "../../context/AuthContext";
 import { peutVoirCouts } from "../../utils/droitsCouts";
 import { ArticleSelect } from "../../components/atelier/pickers";
@@ -20,25 +20,97 @@ const StockOperations = () => {
   const transferables = articles.filter((a) => a.usage !== "occasion");
   const [envoi, setEnvoi] = useState(false);
   const [params, setParams] = useState(null);
-  const [tr, setTr] = useState({ stockId: "", boutiqueDestination: "", quantite: 1, motif: "" });
+  // ✅ Bon de transfert : « De » et « Vers » au choix (envoyer OU récupérer), plusieurs articles
+  const [tr, setTr] = useState(() => ({
+    // Vue « toutes les boutiques » : pas de boutique « De » par défaut
+    boutiqueSource: (boutiques || []).some((b) => b._id === activeBoutique) ? activeBoutique : "", boutiqueDestination: "", motif: "",
+  }));
+  const [lignes, setLignes] = useState([]); // [{ stockId, quantite, article }]
+  const [articlesAutre, setArticlesAutre] = useState([]); // articles d'une AUTRE boutique « De »
+  const [dernierBon, setDernierBon] = useState(null);
   const [counts, setCounts] = useState({});
   const [msg, setMsg] = useState(null);
 
   useEffect(() => { getParametresAtelier().then((r) => setParams(r.data.data)).catch((e) => setMsg({ text: errMsg(e) })); }, []);
   const detaille = params?.modeStock === "detaille";
-  const autres = (boutiques || []).filter((b) => b._id !== activeBoutique);
+  const mesBoutiques = boutiques || [];
+  const autres = mesBoutiques.filter((b) => b._id !== activeBoutique);
+  const nomBoutique = (id) => mesBoutiques.find((b) => b._id === id)?.nom || "";
+  const sourceCourante = !tr.boutiqueSource || tr.boutiqueSource === activeBoutique;
+
+  // Articles de la boutique « De » : la boutique actuelle, ou une autre boutique accessible
+  useEffect(() => {
+    if (sourceCourante) return undefined;
+    let vivant = true;
+    getArticlesTransfert(tr.boutiqueSource)
+      .then((r) => vivant && setArticlesAutre(r.data.data || []))
+      .catch((e) => { if (vivant) { setArticlesAutre([]); setMsg({ text: errMsg(e) }); } });
+    return () => { vivant = false; };
+  }, [tr.boutiqueSource, sourceCourante, version]);
+  const articlesSource = sourceCourante ? transferables : articlesAutre;
+
+  const changerSource = (b) => {
+    setLignes([]); // les articles appartiennent à la boutique « De »
+    setTr((t) => ({ ...t, boutiqueSource: b, boutiqueDestination: t.boutiqueDestination === b ? "" : t.boutiqueDestination }));
+  };
+  const inverser = () => {
+    if (!tr.boutiqueDestination) return;
+    setLignes([]);
+    setTr((t) => ({ ...t, boutiqueSource: t.boutiqueDestination, boutiqueDestination: t.boutiqueSource }));
+  };
+  const ajouterArticle = (id) => {
+    if (!id) return;
+    const a = articlesSource.find((x) => x._id === id);
+    if (!a) return;
+    setLignes((l) => (l.some((x) => x.stockId === id)
+      ? l.map((x) => (x.stockId === id ? { ...x, quantite: Number(x.quantite || 0) + 1 } : x))
+      : [...l, { stockId: id, quantite: 1, article: a }]));
+  };
+  const totalUnites = lignes.reduce((t, l) => t + (Number(l.quantite) || 0), 0);
 
   const transfert = async (e) => {
     e.preventDefault();
-    if (!tr.stockId) { setMsg({ text: "Choisissez l'article (nom, ou code écrit / scanné)" }); return; }
+    if (!tr.boutiqueSource || !tr.boutiqueDestination) { setMsg({ text: "Choisissez la boutique de départ (De) et d'arrivée (Vers)" }); return; }
+    if (!lignes.length) { setMsg({ text: "Ajoutez au moins un article (nom, ou code écrit / scanné)" }); return; }
+    const trop = lignes.find((l) => !(Number(l.quantite) >= 1) || Number(l.quantite) > Number(l.article?.quantite || 0));
+    if (trop) { setMsg({ text: `Quantité invalide pour « ${articleLabel(trop.article)} » (disponible : ${trop.article?.quantite ?? 0})` }); return; }
+    if (!(await confirmer({
+      title: "Bon de transfert",
+      message: `Transférer ${totalUnites} unité(s) (${lignes.length} article(s)) de « ${nomBoutique(tr.boutiqueSource)} » vers « ${nomBoutique(tr.boutiqueDestination)} » ?`,
+      confirmText: "Transférer",
+    }))) return;
     if (envoi) return; // ✅ pas de double transfert sur double clic
     setEnvoi(true);
     try {
-      const r = await transfertStock(tr);
-      setMsg({ type: "success", text: `${r.data.message} (coût unitaire ${tnd(r.data.data.coutUnitaire)})` });
-      setVersion((v) => v + 1); // quantités à jour
+      const r = await transfertStock({ ...tr, lignes: lignes.map((l) => ({ stockId: l.stockId, quantite: Number(l.quantite) })) });
+      setMsg({ type: "success", text: r.data.message });
+      setDernierBon({ ...r.data.data, motif: tr.motif, date: new Date() });
+      setLignes([]);
+      setTr((t) => ({ ...t, motif: "" }));
+      setVersion((v) => v + 1); // quantités et historique à jour
     } catch (err) { setMsg({ text: errMsg(err) }); }
     finally { setEnvoi(false); }
+  };
+
+  // Impression du bon (à joindre à la marchandise)
+  const imprimerBon = (b) => {
+    const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const w = window.open("", "_blank");
+    if (!w) return;
+    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(b.numero)}</title>
+<style>body{font-family:Arial,sans-serif;font-size:12px;margin:24px}h1{font-size:18px;margin:0 0 6px}table{width:100%;border-collapse:collapse;margin-top:12px}
+th,td{border:1px solid #ccc;padding:6px}th{background:#f3f3f3;text-align:left}.r{text-align:right}.sig{display:flex;justify-content:space-between;margin-top:40px}
+.sig div{width:45%;border-top:1px solid #999;padding-top:6px;text-align:center}</style></head><body>
+<h1>BON DE TRANSFERT ${esc(b.numero)}</h1>
+<div>Date : ${esc(new Date(b.date).toLocaleString("fr-FR"))}</div>
+<div>De : <b>${esc(b.de?.nom)}</b> → Vers : <b>${esc(b.vers?.nom)}</b></div>
+${b.motif ? `<div>Motif : ${esc(b.motif)}</div>` : ""}
+<table><tr><th>#</th><th>Référence</th><th>Article</th><th class="r">Quantité</th></tr>
+${(b.lignes || []).map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.reference)}</td><td>${esc(l.nom)}</td><td class="r">${l.quantite}</td></tr>`).join("")}
+<tr><td colspan="3"><b>Total</b></td><td class="r"><b>${(b.lignes || []).reduce((t, l) => t + l.quantite, 0)}</b></td></tr></table>
+<div class="sig"><div>Remis par (${esc(b.de?.nom)})</div><div>Reçu par (${esc(b.vers?.nom)})</div></div>
+<script>window.onload=()=>{window.print();}</script></body></html>`);
+    w.document.close();
   };
 
   // ✅ Inventaire au scan : chaque code lu (douchette, caméra ou écrit + Entrée) compte +1
@@ -73,20 +145,70 @@ const StockOperations = () => {
       <Alert msg={msg?.text} type={msg?.type || "danger"} onClose={() => setMsg(null)} />
       {params && !detaille && <Alert type="warning" msg={`Mode de stock de la boutique : « ${params.modeStock} ». Ces opérations nécessitent le mode détaillé (Paramètres de l'atelier).`} />}
 
-      <Card title="Transfert vers une autre boutique" icon={<FaExchangeAlt />} style={{ marginBottom: 16 }}>
+      <Card title="Bon de transfert entre boutiques" icon={<FaExchangeAlt />} style={{ marginBottom: 16 }}
+        actions={dernierBon && <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => imprimerBon(dernierBon)}><FaPrint /> Imprimer {dernierBon.numero}</button>}>
         {autres.length === 0 ? (
-          <p className="at-muted mb-0">Aucune autre boutique accessible.</p>
+          <p className="at-muted mb-0">Aucune autre boutique accessible : pour transférer, il faut avoir accès aux deux boutiques.</p>
         ) : (
-          <form className="row g-3 align-items-end" onSubmit={transfert}>
-            <Field label="Article" col="col-12 col-lg-5"><ArticleSelect articles={transferables} value={tr.stockId} onChange={(v) => setTr({ ...tr, stockId: v })} /></Field>
-            <Field label="Boutique de destination" col="col-12 col-md-6 col-lg-3">
-              <select required className="form-control-modern" value={tr.boutiqueDestination} onChange={(e) => setTr({ ...tr, boutiqueDestination: e.target.value })}>
-                <option value="">— Choisir —</option>
-                {autres.map((b) => <option key={b._id} value={b._id}>{b.nom}</option>)}
-              </select>
-            </Field>
-            <Field label="Quantité" col="col-6 col-md-3 col-lg-2"><input type="number" min="1" step="1" className="form-control-modern" value={tr.quantite} onChange={(e) => setTr({ ...tr, quantite: e.target.value })} /></Field>
-            <div className="col-6 col-md-3 col-lg-2"><button className="btn-modern btn-modern-primary w-100 justify-content-center" disabled={!detaille || envoi}><FaExchangeAlt /> {envoi ? "Transfert…" : "Transférer"}</button></div>
+          <form onSubmit={transfert}>
+            <div className="row g-3 align-items-end">
+              <Field label="De (le stock sort de)" col="col-12 col-md-5">
+                <select required className="form-control-modern" value={tr.boutiqueSource} onChange={(e) => changerSource(e.target.value)}>
+                  {!tr.boutiqueSource && <option value="">— Choisir —</option>}
+                  {mesBoutiques.map((b) => <option key={b._id} value={b._id}>{b.nom}{b._id === activeBoutique ? " (ici)" : ""}</option>)}
+                </select>
+              </Field>
+              <div className="col-12 col-md-2 d-flex justify-content-center">
+                <button type="button" className="btn-modern btn-modern-outline w-100 justify-content-center" onClick={inverser}
+                  disabled={!tr.boutiqueDestination} title="Inverser : récupérer le stock au lieu de l'envoyer" aria-label="Inverser De et Vers">
+                  <FaExchangeAlt /> Inverser
+                </button>
+              </div>
+              <Field label="Vers (le stock entre dans)" col="col-12 col-md-5">
+                <select required className="form-control-modern" value={tr.boutiqueDestination} onChange={(e) => setTr({ ...tr, boutiqueDestination: e.target.value })}>
+                  <option value="">— Choisir —</option>
+                  {mesBoutiques.filter((b) => b._id !== tr.boutiqueSource).map((b) => <option key={b._id} value={b._id}>{b.nom}{b._id === activeBoutique ? " (ici)" : ""}</option>)}
+                </select>
+              </Field>
+            </div>
+            {!sourceCourante && (
+              <div className="at-muted" style={{ fontSize: 12.5, marginTop: 6 }}>
+                ↩ Transfert inverse : vous récupérez du stock de « {nomBoutique(tr.boutiqueSource)} » (ses quantités sont affichées).
+              </div>
+            )}
+            <div className="row g-3 align-items-end mt-1">
+              <Field label={`Ajouter un article de « ${nomBoutique(tr.boutiqueSource)} » (chaque scan = +1)`} col="col-12 col-lg-7">
+                <ArticleSelect articles={articlesSource} value="" onChange={ajouterArticle} />
+              </Field>
+              <Field label="Motif (facultatif)" col="col-12 col-lg-5">
+                <input className="form-control-modern" value={tr.motif} maxLength={120} placeholder="Ex. réassort, marchandise reçue…" onChange={(e) => setTr({ ...tr, motif: e.target.value })} />
+              </Field>
+            </div>
+            {lignes.length > 0 && (
+              <div className="mt-3">
+                <Table
+                  rows={lignes}
+                  cols={[
+                    { label: "Article", render: (l) => articleLabel(l.article) },
+                    { label: `Disponible (${nomBoutique(tr.boutiqueSource)})`, right: true, render: (l) => l.article?.quantite ?? 0 },
+                    { label: "Quantité", right: true, render: (l) => (
+                      <input type="number" min="1" step="1" style={{ width: 90 }} className="form-control-modern" value={l.quantite}
+                        onChange={(e) => setLignes((ls) => ls.map((x) => (x.stockId === l.stockId ? { ...x, quantite: e.target.value } : x)))} />
+                    ) },
+                    { label: "", id: "suppr", render: (l) => (
+                      <button type="button" className="at-icon-btn danger" title="Retirer" aria-label="Retirer"
+                        onClick={() => setLignes((ls) => ls.filter((x) => x.stockId !== l.stockId))}><FaTrash /></button>
+                    ) },
+                  ]}
+                />
+              </div>
+            )}
+            <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+              <span className="at-muted">{lignes.length} article(s) · {totalUnites} unité(s)</span>
+              <button className="btn-modern btn-modern-primary" disabled={(sourceCourante && !detaille) || envoi || !lignes.length || !tr.boutiqueDestination}>
+                <FaExchangeAlt /> {envoi ? "Transfert…" : "Valider le transfert"}
+              </button>
+            </div>
           </form>
         )}
       </Card>

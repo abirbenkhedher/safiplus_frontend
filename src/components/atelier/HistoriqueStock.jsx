@@ -45,6 +45,7 @@ const HistoriqueStock = ({ version = 0 }) => {
       ? <span className="badge-modern badge-modern-warning"><FaArrowRight /> Envoyé</span>
       : <span className="badge-modern badge-modern-success"><FaArrowLeft /> Reçu</span>) },
     { label: "Boutique", render: (x) => x.autreBoutique || "—" },
+    { label: "Bon", render: (x) => (x.bon ? <b>{x.bon}</b> : "—") },
     { label: "Référence", render: (x) => (x.reference ? <b>{x.reference}</b> : "—") },
     { label: "Désignation", render: (x) => x.designation },
     { label: "Qté", right: true, render: (x) => <b>{x.quantite}</b> },
