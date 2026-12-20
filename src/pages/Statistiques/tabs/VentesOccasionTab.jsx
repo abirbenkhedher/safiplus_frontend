@@ -9,6 +9,8 @@ import KpiGrid from "../../../components/statistiques/KpiGrid";
 import KpiCard from "../../../components/statistiques/KpiCard";
 import ChartCard from "../../../components/statistiques/ChartCard";
 import "../../../styles/atelier.css";
+import Pagination from "../../../components/common/Pagination";
+import { usePagination } from "../../../utils/pagination";
 
 // ✅ Marge par catégorie / marque / modèle / état (appareils remis au client, prix d'achat connu)
 const AXES = [
@@ -81,6 +83,7 @@ const Barres = ({ data, dataKey = "ca", unite = " DT", couleur = "var(--primary,
 
 const VentesOccasionTab = () => {
   const { data, loading, error, refetch } = useStatistiques("ventesOccasion");
+  const pgEchues = usePagination(data?.echeances_depassees);
 
   if (error) {
     return (
@@ -236,7 +239,7 @@ const VentesOccasionTab = () => {
                 <tr><th>N°</th><th>Client</th><th>Appareil</th><th>Échéance</th><th className="text-end">Retard</th><th className="text-end">Dû</th></tr>
               </thead>
               <tbody>
-                {echues.map((e) => (
+                {pgEchues.visibles.map((e) => (
                   <tr key={`${e.vente}-${e.date}`}>
                     <td><Link to={`/ventes-occasion?encaisser=${e.vente}`} style={{ fontFamily: "monospace", fontWeight: 700 }}>{e.numero}</Link></td>
                     <td>{e.client}{e.telephone && <div style={{ fontSize: 11.5, color: "var(--gray-500)" }}>{e.telephone}</div>}</td>
@@ -248,6 +251,7 @@ const VentesOccasionTab = () => {
                 ))}
               </tbody>
             </table>
+            <Pagination pagination={pgEchues} />
           </div>
         )}
       </div>

@@ -417,3 +417,48 @@ select.form-control-modern { padding-right: 30px; }
 input[type="number"]:not([step="1"])::-webkit-outer-spin-button,
 input[type="number"]:not([step="1"])::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 input[type="number"]:not([step="1"]) { -moz-appearance: textfield; appearance: textfield; }
+
+/* ============================================================
+   ✅ TABLEAUX — UN SEUL DESIGN pour toute l'application
+   (composant Table, DataTable, tableaux simples « at-table ») + pagination commune
+   ============================================================ */
+:root {
+  --at-border: var(--gray-200);
+  --at-text: var(--gray-800);
+  --at-head-bg: var(--gray-50);
+}
+.at-table-wrap { overflow-x: auto; padding: 0 !important; }
+.at-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; color: var(--at-text); margin: 0; }
+.at-table thead th {
+  background: var(--at-head-bg); color: var(--gray-500); font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.4px; padding: 12px 14px;
+  border-bottom: 1px solid var(--at-border); white-space: nowrap; text-align: left;
+}
+.at-table tbody td { padding: 11px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: middle; }
+.at-table tfoot td { padding: 11px 14px; border-top: 1px solid var(--at-border); font-weight: 700; background: var(--at-head-bg); }
+.at-table tbody tr:last-child td { border-bottom: none; }
+.at-table tbody tr:hover td { background: var(--gray-50); }
+.at-table .text-end, .at-table th.text-end { text-align: right; }
+.at-table .at-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-theme="dark"] .at-table tbody td { border-color: #2a2f3d; }
+[data-theme="dark"] .at-table tbody tr:hover td { background: #20242f; }
+
+.pg-barre {
+  display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 18px;
+  min-height: 52px; padding: 8px 14px; border-top: 1px solid var(--gray-200);
+  font-size: 13px; color: var(--gray-600); background: var(--surface);
+}
+.pg-taille { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+.pg-taille select {
+  border: 1px solid var(--gray-200); border-radius: 8px; padding: 4px 8px; font-size: 13px;
+  background: var(--surface); color: var(--gray-700); cursor: pointer;
+}
+.pg-info { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pg-nav { display: inline-flex; gap: 4px; }
+.pg-btn {
+  width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
+  border: none; border-radius: 8px; background: transparent; color: var(--gray-600); cursor: pointer;
+}
+.pg-btn:hover:not(:disabled) { background: var(--gray-100); color: var(--primary); }
+.pg-btn:disabled { opacity: 0.35; cursor: default; }
+@media (max-width: 576px) { .pg-barre { justify-content: center; } .pg-taille span { display: none; } }

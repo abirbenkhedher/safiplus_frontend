@@ -1,15 +1,17 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaBoxOpen, FaTimes, FaChevronRight } from "react-icons/fa";
-import { getStock } from "../../api/stock";
+import { getStockAlertes } from "../../api/stock";
 import { useAuth } from "../../context/AuthContext";
 
 // ============================================================
 // ✅ ALERTES STOCK (header, à côté de l'alerte de retard)
 // Pièces en rupture (quantité 0) ou sous leur seuil d'alerte.
-// Rafraîchi toutes les 5 minutes et au retour sur l'onglet.
+// Rafraîchi toutes les 5 minutes et au retour sur l'onglet (au plus une fois par minute).
+// ✅ Demande légère /stock/alertes : les nombres + les 50 premiers articles (pas tout le stock)
 // ============================================================
 const REFRESH_MS = 5 * 60 * 1000;
+const FOCUS_MIN_MS = 60 * 1000;
 
 const libelle = (s) =>
   [s.code, ...(s.designation ? [s.designation] : [s.typeArticle?.nom, s.categorie?.nom, s.marque?.nom, s.modele?.nom, s.qualite?.nom])]
@@ -21,6 +23,8 @@ const AlertesStock = () => {
   const visible = hasAnyPermission(["stock", "stock:read"]);
   const [isOpen, setIsOpen] = useState(false);
   const [alertes, setAlertes] = useState([]);
+  const [totaux, setTotaux] = useState({ total: 0, ruptures: 0 });
+  const dernierChargement = useRef(0);
   const [isMobile, setIsMobile] = useState(
     typeof window !== "undefined" ? window.innerWidth <= 640 : false
   );
@@ -30,16 +34,19 @@ const AlertesStock = () => {
 
   const charger = useCallback(
     () =>
-      getStock({ etat: "rupture,faible", limit: "all" })
+      getStockAlertes()
         .then((res) => {
-          const list = (res.data?.data || []).filter((s) => s.etat === "rupture" || s.etat === "faible");
+          dernierChargement.current = Date.now();
+          const d = res.data?.data || {};
+          const list = (d.items || []).filter((s) => s.etat === "rupture" || s.etat === "faible");
           // Ruptures d'abord, puis les plus faibles quantités
           list.sort((a, b) =>
             a.etat === b.etat ? a.quantite - b.quantite : a.etat === "rupture" ? -1 : 1
           );
           setAlertes(list);
+          setTotaux({ total: Number(d.total) || list.length, ruptures: Number(d.ruptures) || 0 });
         })
-        .catch(() => setAlertes([])),
+        .catch(() => { setAlertes([]); setTotaux({ total: 0, ruptures: 0 }); }),
     []
   );
 
@@ -47,7 +54,7 @@ const AlertesStock = () => {
     if (!visible) return undefined;
     charger();
     const timer = setInterval(charger, REFRESH_MS);
-    const onFocus = () => charger();
+    const onFocus = () => { if (Date.now() - dernierChargement.current >= FOCUS_MIN_MS) charger(); };
     window.addEventListener("focus", onFocus);
     return () => {
       clearInterval(timer);
@@ -81,8 +88,9 @@ const AlertesStock = () => {
 
   if (!visible || alertes.length === 0) return null;
 
-  const ruptures = alertes.filter((s) => s.etat === "rupture").length;
-  const count = alertes.length;
+  const ruptures = totaux.ruptures;
+  const count = totaux.total;
+  const autres = count - alertes.length; // articles en alerte non listés ici (voir le stock)
   const ouvrirStock = () => {
     setIsOpen(false);
     navigate("/stock");
@@ -141,6 +149,7 @@ const AlertesStock = () => {
           </div>
 
           <div className="as-foot">
+            {autres > 0 && <div style={{ fontSize: 12, color: "var(--gray-500)", marginBottom: 6 }}>… et {autres} autre(s) article(s) en alerte</div>}
             <button type="button" onClick={ouvrirStock}>Voir le stock →</button>
           </div>
         </div>

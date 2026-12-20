@@ -7,6 +7,8 @@ import { useFiltreMemoire } from "../../utils/filtresMemoire";
 import { getPalmares, getSante, getEvolution, getComparaison, telechargerAnalyse } from "../../api/analyses";
 import { Page, PageHeader, Alert, Kpi, Tabs } from "../../components/atelier/ui";
 import MultiSelect from "../../components/common/MultiSelect";
+import Pagination from "../../components/common/Pagination";
+import { usePagination, TOUS } from "../../utils/pagination";
 import { tnd, errMsg, dateFr, isoDay } from "../../utils/atelier";
 
 // ============================================================
@@ -131,6 +133,7 @@ export const Palmares = ({ params, niveaux, f, setF }) => {
   const [chemin, setChemin] = useState([]); // descente : [{ noeud, nom, niveau }]
   const [r, setR] = useState(null);
   const [ev, setEv] = useState(null);
+  const pgPal = usePagination(r?.lignes);
   const [msg, setMsg] = useState(null);
   const dernier = chemin[chemin.length - 1];
   const p = { ...params, axe, tri, ordre, ...(dernier ? { inclure: dernier.noeud } : {}) };
@@ -228,9 +231,9 @@ export const Palmares = ({ params, niveaux, f, setF }) => {
                   </tr>
                 </thead>
                 <tbody>
-                  {r.lignes.map((l, i) => (
+                  {pgPal.visibles.map((l, i) => (
                     <tr key={l.cle} className={l.marge < 0 ? "an-perte" : ""}>
-                      <td className="an-muet">{i + 1}</td>
+                      <td className="an-muet">{(pgPal.parPage === TOUS ? 0 : (pgPal.page - 1) * pgPal.parPage) + i + 1}</td>
                       <td>
                         {cliquable(l) ? <button type="button" className="an-lien" onClick={() => ouvrir(l)}>{l.nom}</button> : l.nom}
                         {l.archive && <span className="an-muet"> (archivé)</span>}
@@ -267,6 +270,7 @@ export const Palmares = ({ params, niveaux, f, setF }) => {
                   </tr>
                 </tfoot>
               </table>
+              <Pagination pagination={pgPal} />
             </div>
             {r.nb > r.lignes.length && <p className="an-muet an-petit">{r.lignes.length} premières lignes sur {r.nb} (affinez les filtres).</p>}
             {r.lignes.length === 0 && <p className="an-muet">Aucune vente avec ces filtres.</p>}
@@ -389,6 +393,7 @@ export const Sante = ({ params }) => {
   }, [cleP]); // eslint-disable-line react-hooks/exhaustive-deps
   const m = r?.marges;
   const lignes = r ? filtrerSante(r.articles, vue, critere) : [];
+  const pgSante = usePagination(lignes);
   const compte = (k) => (r ? filtrerSante(r.articles, k).length : 0);
   return (
     <>
@@ -445,7 +450,7 @@ export const Sante = ({ params }) => {
                   </tr>
                 </thead>
                 <tbody>
-                  {lignes.map((a) => (
+                  {pgSante.visibles.map((a) => (
                     <tr key={a.cle}>
                       <td>{a.nom} {a.reference && <span className="an-ref">{a.reference}</span>}{a.classement?.length > 0 && <div className="an-muet an-petit">{a.classement.join(" › ")}</div>}</td>
                       <td className="text-end">{nb(a.stock)}</td>{m && <td className="text-end">{tnd(a.valeur_stock)}</td>}
@@ -461,6 +466,7 @@ export const Sante = ({ params }) => {
                   ))}
                 </tbody>
               </table>
+              <Pagination pagination={pgSante} />
             </div>
             {lignes.length === 0 && <p className="an-muet">Aucun article dans cette vue.</p>}
             <p className="an-muet an-petit">

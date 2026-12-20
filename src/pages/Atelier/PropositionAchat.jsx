@@ -5,6 +5,8 @@ import { getPropositionsAchat, creerCommandesProposition } from "../../api/ateli
 import { Alert, Kpi } from "../../components/atelier/ui";
 import { tnd, dateFr, errMsg } from "../../utils/atelier";
 import { confirmer } from "../../utils/dialog";
+import Pagination from "../../components/common/Pagination";
+import { usePagination } from "../../utils/pagination";
 
 // ============================================================
 // ✅ §2.3 lot 3 — « QUE COMMANDER ? » (proposition d'achat)
@@ -43,6 +45,7 @@ const PropositionAchat = ({ fournisseurs = [], onCommandesCreees }) => {
   useEffect(() => { charger(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const lignes = useMemo(() => (data?.lignes || []).filter((l) => !filtre || l.decision === filtre), [data, filtre]);
+  const pg = usePagination(lignes);
   const coches = Object.entries(choix).filter(([, c]) => c.coche && Number(c.quantite) > 0);
   const montant = coches.reduce((s, [, c]) => s + Number(c.quantite) * (Number(c.prix) || 0), 0);
   const majChoix = (id, patch) => setChoix((x) => ({ ...x, [id]: { ...x[id], ...patch } }));
@@ -116,7 +119,7 @@ const PropositionAchat = ({ fournisseurs = [], onCommandesCreees }) => {
               </thead>
               <tbody>
                 {lignes.length === 0 && <tr><td colSpan={10} className="at-muted text-center py-3">Aucun article dans cette case</td></tr>}
-                {lignes.map((l) => {
+                {pg.visibles.map((l) => {
                   const c = choix[l._id];
                   const [tone, label] = DECISIONS[l.decision];
                   return (
@@ -150,6 +153,7 @@ const PropositionAchat = ({ fournisseurs = [], onCommandesCreees }) => {
                 })}
               </tbody>
             </table>
+            <Pagination pagination={pg} />
           </div>
           {filtre === "commander" && data.resume.commander > 0 && (
             <div className="d-flex justify-content-end align-items-center gap-3 mt-3">

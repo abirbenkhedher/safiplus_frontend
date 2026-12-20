@@ -12,7 +12,7 @@ const customStyles = {
     style: {
       backgroundColor: 'var(--surface)',
       border: '1px solid var(--border)',
-      borderRadius: '16px',
+      borderRadius: 'var(--radius-lg, 16px)',
       overflow: 'hidden',
       boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
       width: '100%',
@@ -21,8 +21,8 @@ const customStyles = {
   headRow: {
     style: {
       backgroundColor: 'var(--gray-50)',
-      borderBottom: '2px solid var(--gray-200)',
-      minHeight: '48px',
+      borderBottom: '1px solid var(--gray-200)',
+      minHeight: '44px',
     },
   },
   headCells: {
@@ -30,22 +30,23 @@ const customStyles = {
       fontSize: '11px',
       fontWeight: '700',
       textTransform: 'uppercase',
-      letterSpacing: '0.5px',
-      color: 'var(--gray-600)',
-      paddingLeft: '16px',
-      paddingRight: '16px',
+      letterSpacing: '0.4px',
+      color: 'var(--gray-500)',
+      paddingLeft: '14px',
+      paddingRight: '14px',
     },
   },
   cells: {
     style: {
-      paddingLeft: '16px',
-      paddingRight: '16px',
+      paddingLeft: '14px',
+      paddingRight: '14px',
     },
   },
   rows: {
     style: {
-      minHeight: '56px',
-      fontSize: '13.5px',
+      minHeight: '46px',
+      fontSize: '13px',
+      '&:not(:last-of-type)': { borderBottomColor: 'var(--gray-100)' },
       color: 'var(--gray-700)',
       transition: 'background 150ms ease',
     },
@@ -57,8 +58,9 @@ const customStyles = {
   pagination: {
     style: {
       borderTop: '1px solid var(--gray-200)',
-      minHeight: '56px',
+      minHeight: '52px',
       fontSize: '13px',
+      color: 'var(--gray-600)',
     },
   },
 };

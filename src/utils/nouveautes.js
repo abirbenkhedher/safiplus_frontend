@@ -12,6 +12,14 @@
 export const NOUVEAUTES = [
   // (les anciennes nouveautés ont été retirées le 2026-12-11 ; l'assistant les connaît toujours)
   {
+    id: "tableaux-pagination",
+    date: "2026-12-20",
+    titre: "Tous les tableaux ont le même aspect et une pagination",
+    aQuoiCa: "Les tableaux de l'application ont maintenant le même style. Sous chaque liste, choisissez « Lignes par page » (20, 50, 100 ou Tous) et passez d'une page à l'autre avec les flèches. Le stock et la cloche des alertes se chargent aussi plus vite.",
+    exemple: "Fiche d'un client avec 80 réparations : 20 s'affichent, « 1-20 sur 80 », flèche › pour les suivantes, ou « Tous » pour tout voir.",
+    ou: "En bas de chaque tableau.",
+  },
+  {
     id: "reference-fournisseur",
     date: "2026-12-20",
     titre: "Référence des fournisseurs, téléphone facultatif pour les clients GOV / STE",

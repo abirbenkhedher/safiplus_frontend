@@ -187,6 +187,7 @@ ${(b.lignes || []).map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.reference)}</
             {lignes.length > 0 && (
               <div className="mt-3">
                 <Table
+                  pagination={false}
                   rows={lignes}
                   cols={[
                     { label: "Article", render: (l) => articleLabel(l.article) },

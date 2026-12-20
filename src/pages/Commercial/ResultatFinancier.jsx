@@ -5,6 +5,8 @@ import apiClient from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { Page, PageHeader, Alert, Kpi, PeriodeFilter, Tabs } from "../../components/atelier/ui";
 import { usePeriode, tnd, errMsg, dateFr, isoMonth } from "../../utils/atelier";
+import Pagination from "../../components/common/Pagination";
+import { usePagination } from "../../utils/pagination";
 
 // ============================================================
 // ✅ RÉSULTAT PAR ACTIVITÉ (cahier Commerce déc. 2026, Parties I et II)
@@ -243,6 +245,7 @@ const DetailIndicateur = ({ indicateur, titre, range, onClose }) => {
       .then((x) => setD(x.data.data)).catch((e) => setErr(errMsg(e)));
   }, [indicateur, range]);
   const lignes = d?.lignes || [];
+  const pg = usePagination(lignes);
   return (
     <div className="rf-back" onClick={onClose}>
       <div className="rf-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={titre}>
@@ -264,7 +267,7 @@ const DetailIndicateur = ({ indicateur, titre, range, onClose }) => {
                   {indicateur === "primes_commerce" && <tr><th>Date</th><th>Prime</th><th>Bénéficiaire</th><th className="text-end">Montant</th></tr>}
                 </thead>
                 <tbody>
-                  {lignes.map((l) => (
+                  {pg.visibles.map((l) => (
                     <tr key={l._id}>
                       <td>{dateFr(l.date)}</td>
                       {indicateur === "ventes" && <><td>{l.numero} {l.type === "AVOIR" && <span className="badge-modern badge-modern-warning">avoir</span>}{l.type === "PERTE_DEFECTUEUX" && <span className="badge-modern badge-modern-danger">articles défectueux</span>}</td><td>{l.client}</td><td className="text-end">{tnd(l.ht)}</td><td className="text-end">{tnd(l.cout)}</td><td className="text-end">{tnd(l.marge)}</td></>}
@@ -276,6 +279,7 @@ const DetailIndicateur = ({ indicateur, titre, range, onClose }) => {
                 </tbody>
               </table>
             </div>
+            <Pagination pagination={pg} />
           </>
         )}
       </div>

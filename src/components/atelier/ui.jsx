@@ -9,6 +9,8 @@ import EtatVide from "../aide/EtatVide";
 import ChoixColonnes from "../common/ChoixColonnes";
 import { useAuth } from "../../context/AuthContext";
 import { useColonnesMasquees, idTableauAuto } from "../../utils/colonnes";
+import Pagination from "../common/Pagination";
+import { usePagination } from "../../utils/pagination";
 
 // ============================================================
 // ✅ Composants partagés du module atelier (design system Safi)
@@ -178,7 +180,12 @@ export const Field = ({ label, children, col = "col-12", hint }) => (
  * clé d'une colonne = `id`, sinon son titre texte ; 1re colonne, colonnes sans titre et `fixe` toujours affichées.
  * `choixColonnes={false}` pour un tableau de document (lignes de facture…).
  */
-export const Table = ({ cols: colsBrutes, rows, empty = "Aucune donnée pour cette période", emptyGuide = null, rowKey = (r, i) => r._id || i, tableId, choixColonnes = true, rowClassName }) => {
+// ✅ Pagination intégrée (20 / 50 / 100 / Tous) : seules les lignes de la page sont affichées.
+//    pagination={false} seulement pour une liste courte et fixe (ex. lignes d'un document).
+//    footer : ligne(s) de total sous le tableau (<tr>…</tr>), toujours visibles.
+export const Table = ({ cols: colsBrutes, rows, empty = "Aucune donnée pour cette période", emptyGuide = null, rowKey = (r, i) => r._id || i, tableId, choixColonnes = true, rowClassName, pagination = true, parPage = 20, footer = null }) => {
+  const pg = usePagination(rows || [], parPage);
+  const lignes = pagination ? pg.visibles : (rows || []);
   const { user } = useAuth();
   const toutes = colsBrutes.filter(Boolean);
   const cleDe = (c) => c.id || (typeof c.label === "string" && c.label.trim() ? c.label.trim() : null);
@@ -204,7 +211,7 @@ export const Table = ({ cols: colsBrutes, rows, empty = "Aucune donnée pour cet
         <tr>{cols.map((c, j) => <th key={j} className={c.right ? "text-end" : ""}>{c.label}</th>)}</tr>
       </thead>
       <tbody>
-        {rows.length === 0 && (
+        {lignes.length === 0 && (
           <tr>
             <td colSpan={cols.length} className="at-empty">
               <FaInbox className="at-empty-icon" />
@@ -213,7 +220,7 @@ export const Table = ({ cols: colsBrutes, rows, empty = "Aucune donnée pour cet
             </td>
           </tr>
         )}
-        {rows.map((r, i) => (
+        {lignes.map((r, i) => (
           <tr key={rowKey(r, i)} className={rowClassName?.(r) || undefined}>
             {cols.map((c, j) => (
               <td key={j} className={c.right ? "text-end at-num" : ""}>
@@ -223,7 +230,9 @@ export const Table = ({ cols: colsBrutes, rows, empty = "Aucune donnée pour cet
           </tr>
         ))}
       </tbody>
+      {footer && <tfoot>{footer}</tfoot>}
     </table>
+    {pagination && <Pagination pagination={pg} />}
   </div>
   </>
   );

@@ -19,6 +19,8 @@ import {
 import { getClient } from '../../api/clients';
 import ReparationModal from '../../components/reparations/ReparationModal';
 import SoldeClient from '../../components/commercial/SoldeClient';
+import Pagination from '../../components/common/Pagination';
+import { usePagination } from '../../utils/pagination';
 
 const TYPES_VENTE = {
   FACTURE: { label: 'Facture', color: 'var(--primary)' },
@@ -46,6 +48,9 @@ const ClientDetail = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showReparationModal, setShowReparationModal] = useState(false);
+  const pgRep = usePagination(reparations);
+  const pgVentes = usePagination(ventes);
+  const pgOcc = usePagination(ventesOccasion);
 
   useEffect(() => { loadClient(); }, [id]);
 
@@ -572,7 +577,7 @@ const ClientDetail = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {reparations.map((rep, index) => {
+                  {pgRep.visibles.map((rep, index) => {
                     const reste = (rep.prix || 0) - (rep.acompte || 0);
                     const isPaid = reste === 0;
                     
@@ -658,6 +663,7 @@ const ClientDetail = () => {
                   })}
                 </tbody>
               </table>
+              <Pagination pagination={pgRep} />
             </div>
           )}
         </div>
@@ -726,7 +732,7 @@ const ClientDetail = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {ventes.map((vente, index) => {
+                  {pgVentes.visibles.map((vente, index) => {
                     const type = TYPES_VENTE[vente.type] || { label: vente.type, color: 'var(--gray-500)' };
                     const articles = vente.articles || [];
                     const p = vente.paiement;
@@ -830,6 +836,7 @@ const ClientDetail = () => {
                   })}
                 </tbody>
               </table>
+              <Pagination pagination={pgVentes} />
             </div>
           )}
         </div>
@@ -883,7 +890,7 @@ const ClientDetail = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {ventesOccasion.map((v, index) => {
+                  {pgOcc.visibles.map((v, index) => {
                     const st = STATUTS_OCC[v.statut] || { label: v.statut, color: 'var(--gray-500)' };
                     const annule = v.statut === 'annule';
                     const reste = v.reste || 0;
@@ -948,6 +955,7 @@ const ClientDetail = () => {
                   })}
                 </tbody>
               </table>
+              <Pagination pagination={pgOcc} />
             </div>
           )}
         </div>

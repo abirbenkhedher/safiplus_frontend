@@ -4,6 +4,7 @@ import apiClient from "./client";
 // ✅ CRUD Stock
 // ============================================================
 export const getStock = (params) => apiClient.get("/stock", { params });
+export const getStockAlertes = () => apiClient.get("/stock/alertes"); // nombres + 50 premiers articles en alerte
 export const getStockStats = () => apiClient.get("/stock/stats");
 export const getStockReferentiels = () => apiClient.get("/stock/referentiels");
 export const createStock = (data) => apiClient.post("/stock", data);

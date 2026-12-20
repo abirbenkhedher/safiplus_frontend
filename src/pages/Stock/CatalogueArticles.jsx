@@ -9,6 +9,8 @@ import {
 import { Alert, IconBtn, FormModal, Field } from "../../components/atelier/ui";
 import { errMsg } from "../../utils/atelier";
 import { confirmer, demander } from "../../utils/dialog";
+import Pagination from "../../components/common/Pagination";
+import { usePagination } from "../../utils/pagination";
 
 // ============================================================
 // ✅ CLASSEMENT DES ARTICLES : Collection › Famille › Catégorie › Sous-catégorie (commun à la société)
@@ -116,6 +118,7 @@ const CatalogueArticles = () => {
   };
   const cocher = (id) => setCoches((c) => { const x = new Set(c); if (x.has(id)) x.delete(id); else x.add(id); return x; });
   const tousCoches = articles.length > 0 && articles.every((a) => coches.has(String(a._id)));
+  const pgArticles = usePagination(articles);
 
   const Ligne = ({ n }) => {
     const sel = String(choix) === String(n._id);
@@ -213,7 +216,7 @@ const CatalogueArticles = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {articles.map((a) => (
+                      {pgArticles.visibles.map((a) => (
                         <tr key={a._id}>
                           {peutGerer && <td><input type="checkbox" aria-label={`Cocher ${a.designation || a.reference}`} checked={coches.has(String(a._id))} onChange={() => cocher(String(a._id))} /></td>}
                           <td><b>{a.reference || a.code || "—"}</b></td>
@@ -230,6 +233,7 @@ const CatalogueArticles = () => {
                       ))}
                     </tbody>
                   </table>
+                  <Pagination pagination={pgArticles} />
                 </div>
               )}
               {toutesBoutiques && <div className="at-hint mt-2" style={{ fontStyle: "normal" }}>Ranger, déplacer ou retirer un article s'applique aussi à ses fiches de même référence dans vos autres boutiques. Stock, prix, références et historique ne changent pas.</div>}
