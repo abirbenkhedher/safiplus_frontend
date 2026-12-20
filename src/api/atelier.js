@@ -15,6 +15,7 @@ export const updateParametresAtelier = (data) => apiClient.put("/atelier/paramet
 
 // Fournisseurs
 export const getFournisseurs = (params) => apiClient.get("/atelier/fournisseurs", { params });
+export const getProchaineReferenceFournisseur = () => apiClient.get("/atelier/fournisseurs/prochaine-reference");
 export const createFournisseur = (data) => apiClient.post("/atelier/fournisseurs", data);
 export const updateFournisseur = (id, data) => apiClient.put(`/atelier/fournisseurs/${id}`, data);
 export const deleteFournisseur = (id) => apiClient.delete(`/atelier/fournisseurs/${id}`);

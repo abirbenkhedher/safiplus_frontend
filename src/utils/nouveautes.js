@@ -12,6 +12,15 @@
 export const NOUVEAUTES = [
   // (les anciennes nouveautés ont été retirées le 2026-12-11 ; l'assistant les connaît toujours)
   {
+    id: "reference-fournisseur",
+    date: "2026-12-20",
+    titre: "Référence des fournisseurs, téléphone facultatif pour les clients GOV / STE",
+    aQuoiCa: "Chaque fournisseur a maintenant une référence (001, 002…), affichée en première colonne et utilisable dans la recherche. Pour un nouveau fournisseur, la référence suivante est proposée (plus grande + 1) ; vous pouvez la changer, mais deux fournisseurs ne peuvent pas avoir la même. Les clients gouvernementaux (code GOV…) et les sociétés (code STE…) peuvent être enregistrés sans téléphone.",
+    exemple: "Le dernier fournisseur est 061 : « Nouveau fournisseur » propose 062. Le client STE009 PHARMACIE DE NUIT s'enregistre sans numéro.",
+    ou: "Achats → Fournisseurs ; Clients → Modifier.",
+    lien: { nom: "Fournisseurs", path: "/achats?onglet=fournisseurs" },
+  },
+  {
     id: "bon-transfert-de-vers",
     date: "2026-12-19",
     titre: "Bon de transfert : « De » et « Vers » au choix, plusieurs articles",

@@ -58,6 +58,8 @@ const handlePhoneKeyDown = (e) => {
 // onSuccess(clientEnregistré) · initial : préremplissage en création · onUseExisting(client) : choisir le doublon trouvé
 const ClientFormModal = ({ show, onClose, onSuccess, client = null, initial = null, onUseExisting = null }) => {
   const isEdit = Boolean(client);
+  // ✅ Client professionnel (code GOV… gouvernemental / STE… société) : téléphone facultatif
+  const telFacultatif = /^(GOV|STE)\d+$/i.test(String(client?.code || "").trim());
 
   const [formData, setFormData] = useState({
     nom: "",
@@ -204,7 +206,7 @@ const ClientFormModal = ({ show, onClose, onSuccess, client = null, initial = nu
     setExistingClient(null);
 
     if (!formData.nom.trim()) return setError("Le nom est obligatoire");
-    if (!formData.phone.trim()) return setError("Le téléphone est obligatoire");
+    if (!formData.phone.trim() && !telFacultatif) return setError("Le téléphone est obligatoire");
 
     setLoading(true);
     try {
@@ -494,7 +496,7 @@ const ClientFormModal = ({ show, onClose, onSuccess, client = null, initial = nu
                       size={11}
                       style={{ marginRight: "6px", color: "var(--gray-400)" }}
                     />
-                    Téléphone <span style={{ color: "var(--danger)" }}>*</span>
+                    Téléphone {telFacultatif ? <span style={{ color: "var(--gray-400)", fontWeight: 400 }}>(facultatif)</span> : <span style={{ color: "var(--danger)" }}>*</span>}
                   </label>
                   <div style={{ position: "relative" }}>
                     <input
@@ -504,7 +506,7 @@ const ClientFormModal = ({ show, onClose, onSuccess, client = null, initial = nu
                       onChange={handleChange}
                       onKeyDown={handlePhoneKeyDown}
                       onBlur={handlePhoneBlur}
-                      required
+                      required={!telFacultatif}
                       maxLength={8}
                       inputMode="numeric"
                       className="form-control-modern"
