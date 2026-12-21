@@ -360,24 +360,7 @@ const formatPannes = (pannes) => {
   {formatPannes(reparation.panneType)}
 </div>
 
-          {reparation.problemeDeclare && (
-            <>
-              <div style={{
-                fontSize: "10.5px", fontWeight: "700", color: "#6b7280",
-                textTransform: "uppercase", letterSpacing: "0.3px",
-                marginBottom: "8px",
-              }}>
-                Description
-              </div>
-              <div style={{
-                padding: "12px 16px", background: "#f9fafb",
-                borderRadius: "10px", fontSize: "13px",
-                color: "#4b5563", lineHeight: 1.6,
-              }}>
-                {reparation.problemeDeclare}
-              </div>
-            </>
-          )}
+          {/* Description : affichée en haut uniquement si en cours > 48 h ou non réparé */}
         </div>}
 
         {/* DATES */}
