@@ -98,6 +98,58 @@ const FactureAchatEditor = ({
         {edit.paiement === "CREDIT" && !edit.fournisseurRef && (
           <div className="at-alert at-alert-warning mb-3">Facture à crédit : choisissez le fournisseur pour suivre ce que vous lui devez (« Ce que je dois »).</div>
         )}
+        {/* ✅ Acompte payé maintenant (facture à crédit) ou traite / chèque pour toute la facture : règlement créé à la validation */}
+        {(() => {
+          const titreTotal = ["TRAITE", "CHEQUE"].includes(edit.paiement);
+          const acompte = edit.paiement === "CREDIT";
+          if (!titreTotal && !acompte) return null;
+          if (titreTotal && !edit.fournisseurRef) {
+            return <div className="at-hint mb-3" style={{ fontStyle: "normal" }}>Choisissez le fournisseur dans la liste pour suivre {edit.paiement === "TRAITE" ? "cette traite" : "ce chèque"} jusqu'au débit (sinon la facture est comptée payée tout de suite).</div>;
+          }
+          const ac = edit.acompte || { montant: "", mode: "ESPECES" };
+          const t = edit.titre || {};
+          const setAc = (k, v) => setEdit((x) => ({ ...x, acompte: { ...(x.acompte || { montant: "", mode: "ESPECES" }), [k]: v } }));
+          const setT = (k, v) => setEdit((x) => ({ ...x, titre: { ...(x.titre || {}), [k]: v } }));
+          const modeTitre = titreTotal ? edit.paiement : ac.mode;
+          const avecTitre = ["TRAITE", "CHEQUE"].includes(modeTitre) && (titreTotal || Number(ac.montant) > 0);
+          const reste = Math.max(0, Math.round((tot.net - (edit.montantRegle || 0)) * 1000) / 1000);
+          return (
+            <div className="card-modern mb-3" style={{ padding: 12 }}>
+              <b style={{ fontSize: 13.5 }}>{titreTotal ? `${edit.paiement === "TRAITE" ? "Traite" : "Chèque"} pour toute la facture (${tnd(reste)})` : "Acompte payé maintenant (facultatif)"}</b>
+              <div className="at-hint mb-2" style={{ fontStyle: "normal" }}>
+                {titreTotal
+                  ? "La facture est enregistrée à crédit, couverte par ce titre : il reste « à débiter » jusqu'au débit bancaire (onglet « Traites & chèques émis »)."
+                  : `Laissez vide si rien n'est payé. À la validation, l'acompte est enregistré sur cette facture ; le reste (${tnd(Math.max(0, Math.round((reste - (Number(ac.montant) || 0)) * 1000) / 1000))}) reste à payer.`}
+              </div>
+              <div className="row g-2">
+                {acompte && (
+                  <>
+                    <Field label="Montant de l'acompte" col="col-6 col-md-3"><input type="number" min="0" step="0.001" className="form-control-modern" value={ac.montant} onChange={(e) => setAc("montant", e.target.value)} /></Field>
+                    <Field label="Mode" col="col-6 col-md-3">
+                      <select className="form-control-modern" value={ac.mode} onChange={(e) => setAc("mode", e.target.value)}>
+                        {MODES_ACHAT.filter(([v]) => v !== "CREDIT").map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                      </select>
+                    </Field>
+                  </>
+                )}
+                {(avecTitre || (acompte && ac.mode === "VIREMENT")) && <Field label="N° (traite, chèque, virement)" col="col-6 col-md-3"><input className="form-control-modern" value={t.reference || ""} onChange={(e) => setT("reference", e.target.value)} /></Field>}
+                {avecTitre && (
+                  <>
+                    <Field label="Banque" col="col-6 col-md-3"><input className="form-control-modern" value={t.banque || ""} onChange={(e) => setT("banque", e.target.value)} /></Field>
+                    <Field label="Compte débité" col="col-6 col-md-3"><input className="form-control-modern" value={t.compteBancaire || ""} onChange={(e) => setT("compteBancaire", e.target.value)} placeholder="ex. BIAT 0123" /></Field>
+                    {acompte && <Field label="Échéance du titre" col="col-6 col-md-3"><input type="date" className="form-control-modern" value={t.dateEcheance || ""} onChange={(e) => setT("dateEcheance", e.target.value)} /></Field>}
+                    <div className="col-12 col-md-6 d-flex align-items-end">
+                      <label className="d-flex align-items-center gap-2 mb-2" style={{ cursor: "pointer" }}>
+                        <input type="checkbox" checked={!!t.nonRemis} onChange={(e) => setT("nonRemis", e.target.checked)} />
+                        Préparé, pas encore remis au fournisseur
+                      </label>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        })()}
         {edit.montantRegle > 0 && (
           <div className="at-alert at-alert-info mb-3">
             Avances déjà payées au fournisseur sur les bons de livraison : <b>{tnd(edit.montantRegle)}</b>. Elles sont déduites : reste à payer {tnd(Math.max(0, Math.round((tot.net - edit.montantRegle) * 1000) / 1000))} (mode « À crédit »).

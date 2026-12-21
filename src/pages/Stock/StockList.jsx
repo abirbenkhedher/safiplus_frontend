@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useFiltreMemoire } from "../../utils/filtresMemoire";
-import { usePeriode } from "../../utils/atelier";
+import { PERIODES_VENTE, bornesPeriodeVente, libellePeriodeVente, dateCourte } from "../../utils/periodesVente";
 import { useAuth } from "../../context/AuthContext";
 import { peutVoirCouts } from "../../utils/droitsCouts";
 import { useSearchParams } from "react-router-dom";
@@ -26,7 +26,7 @@ import CataloguePicker from "../../components/stock/CataloguePicker";
 import { useCatalogue } from "../../hooks/useCatalogue";
 import { classerArticles } from "../../api/catalogue";
 import { FormModal } from "../../components/atelier/ui";
-import StockHistory from "./StockHistory";
+import FicheArticle from "./FicheArticle";
 import { blockInGlobalView } from "../../utils/boutiqueStorage";
 import { informer } from "../../utils/dialog";
 import StatCard from "../../components/common/StatCard";
@@ -79,8 +79,13 @@ const StockList = () => {
   const [loading, setLoading] = useState(true);
 
   const [filters, setFilters] = useFiltreMemoire("stock:filters", DEFAULT_FILTERS);
-  // ✅ Période des quantités vendues (colonne « Vendu ») — ce mois par défaut
-  const [periodeVendus, setPeriodeVendus] = usePeriode("stock-vendus");
+  // ✅ Cahier V1.9 §1 : « Quantité vendue » — année en cours (1er janvier → aujourd'hui) par défaut,
+  //    période et boutique gardées pendant la recherche, la pagination et le retour à la liste
+  const [choixVendus, setChoixVendus] = useFiltreMemoire("stock:vendus", () => ({ mode: "annee", libre: {}, boutique: "" }));
+  const periodeVendus = bornesPeriodeVente(choixVendus.mode, choixVendus.libre);
+  const boutiquesVendus = user?.boutiquesAccessibles || [];
+  const porteeVendus = choixVendus.boutique === "toutes" ? "Toutes mes boutiques"
+    : (boutiquesVendus.find((b) => String(b._id) === String(choixVendus.boutique))?.nom || (isAllBoutiques ? "Boutique de chaque article" : "Boutique connectée"));
 
   const [showForm, setShowForm] = useState(false);
   const [achatOccasion, setAchatOccasion] = useState(false);
@@ -126,6 +131,7 @@ const StockList = () => {
       if (usage) params.usage = usage;
       if (periodeVendus.from) params.vendusDu = periodeVendus.from;
       if (periodeVendus.to) params.vendusAu = periodeVendus.to;
+      if (choixVendus.boutique) params.vendusBoutique = choixVendus.boutique;
       const [res, statsRes, defRes] = await Promise.all([
         getStock(params),
         getStockStats(),
@@ -167,7 +173,7 @@ const StockList = () => {
   useEffect(() => {
     load();
     // eslint-disable-next-line
-  }, [filters, usage, periodeVendus.from, periodeVendus.to]);
+  }, [filters, usage, periodeVendus.from, periodeVendus.to, choixVendus.boutique]);
 
   // ✅ Bouton « + Nouveau → Produit » de l'en-tête : /stock?nouveau=1
   const [sp, setSp] = useSearchParams();
@@ -615,21 +621,20 @@ const StockList = () => {
         ),
       },
       {
-        // ✅ Quantité vendue sur la période choisie (retours déduits) ; pièces : montées en réparation
-        name: "Vendu (période)",
-        selector: (row) => (row.vendus?.vendu || 0) + (row.vendus?.reparation || 0),
+        // ✅ Cahier V1.9 §1 : quantité vendue sur la période (ventes validées, retours déduits ;
+        //    hors consommations atelier, transferts, inventaires). 0 sans vente ; tri sur tous les résultats
+        name: "Qté vendue",
+        selector: (row) => row.vendus?.vendu || 0,
         sortable: true,
         center: true,
-        width: "130px",
+        width: "120px",
         cell: (row) => {
           const v = row.vendus?.vendu || 0;
-          const r = row.vendus?.reparation || 0;
-          if (!v && !r) return <span style={{ color: "var(--gray-400)" }}>0</span>;
           return (
-            <div style={{ textAlign: "center", lineHeight: 1.3 }}>
-              {(v !== 0 || !r) && <div style={{ fontWeight: 800, fontSize: 14, color: "var(--gray-900)" }} title="Vendu (comptoir, factures), retours déduits">{v}</div>}
-              {r !== 0 && <div style={{ fontSize: 11, color: "var(--gray-600)" }} title="Pièces montées en réparation">{r} en réparation</div>}
-            </div>
+            <span style={{ fontWeight: v ? 800 : 400, fontSize: v ? 14 : 13, color: v ? "var(--gray-900)" : "var(--gray-400)" }}
+              title={`Vendu du ${dateCourte(periodeVendus.from)} au ${dateCourte(periodeVendus.to)} (${porteeVendus}), retours déduits`}>
+              {v}
+            </span>
           );
         },
       },
@@ -739,7 +744,7 @@ const StockList = () => {
       },
     ],
     // eslint-disable-next-line
-    [busyId, editQte, canDelete]
+    [busyId, editQte, canDelete, periodeVendus.from, periodeVendus.to, porteeVendus]
   );
 
   const handleSelectedRowsChange = ({ selectedRows: rows }) => {
@@ -890,16 +895,41 @@ const StockList = () => {
             </div>
           </div>
 
-          {/* ✅ Période de la colonne « Vendu » */}
+          {/* ✅ Cahier V1.9 §1 : période et boutique de la colonne « Qté vendue » */}
           <div className="filter-item filter-item-periode">
-            <label className="form-label" style={{ fontSize: 12, marginBottom: 2 }}>Vendu du</label>
-            <input type="date" className="form-control-modern" value={periodeVendus.from}
-              onChange={(e) => setPeriodeVendus({ ...periodeVendus, from: e.target.value })} />
+            <label className="form-label" style={{ fontSize: 12, marginBottom: 2 }}>Qté vendue</label>
+            <select className="form-control-modern" value={choixVendus.mode}
+              onChange={(e) => setChoixVendus({ ...choixVendus, mode: e.target.value, libre: e.target.value === "libre" ? periodeVendus : choixVendus.libre })}>
+              {PERIODES_VENTE.map((p) => <option key={p.v} value={p.v}>{libellePeriodeVente(p.v)}</option>)}
+            </select>
           </div>
-          <div className="filter-item filter-item-periode">
-            <label className="form-label" style={{ fontSize: 12, marginBottom: 2 }}>au</label>
-            <input type="date" className="form-control-modern" value={periodeVendus.to}
-              onChange={(e) => setPeriodeVendus({ ...periodeVendus, to: e.target.value })} />
+          {choixVendus.mode === "libre" && (
+            <>
+              <div className="filter-item filter-item-periode">
+                <label className="form-label" style={{ fontSize: 12, marginBottom: 2 }}>Du</label>
+                <input type="date" className="form-control-modern" value={periodeVendus.from}
+                  onChange={(e) => e.target.value && setChoixVendus({ ...choixVendus, libre: { ...periodeVendus, from: e.target.value } })} />
+              </div>
+              <div className="filter-item filter-item-periode">
+                <label className="form-label" style={{ fontSize: 12, marginBottom: 2 }}>au</label>
+                <input type="date" className="form-control-modern" value={periodeVendus.to}
+                  onChange={(e) => e.target.value && setChoixVendus({ ...choixVendus, libre: { ...periodeVendus, to: e.target.value } })} />
+              </div>
+            </>
+          )}
+          {boutiquesVendus.length > 1 && (
+            <div className="filter-item filter-item-periode">
+              <label className="form-label" style={{ fontSize: 12, marginBottom: 2 }}>Ventes de</label>
+              <select className="form-control-modern" value={choixVendus.boutique}
+                onChange={(e) => setChoixVendus({ ...choixVendus, boutique: e.target.value })}>
+                <option value="">{isAllBoutiques ? "Boutique de chaque article" : "Boutique connectée"}</option>
+                {boutiquesVendus.map((b) => <option key={b._id} value={b._id}>{b.nom}</option>)}
+                <option value="toutes">Toutes mes boutiques et dépôts</option>
+              </select>
+            </div>
+          )}
+          <div className="filter-item" style={{ alignSelf: "flex-end", fontSize: 12, color: "var(--gray-600)", paddingBottom: 8 }}>
+            Ventes du <b>{dateCourte(periodeVendus.from)}</b> au <b>{dateCourte(periodeVendus.to)}</b> · {porteeVendus}
           </div>
 
           {hasActiveFilters && (
@@ -1048,8 +1078,9 @@ const StockList = () => {
           onSelectedRowsChange={handleSelectedRowsChange}
           clearSelectedRows={toggleCleared}
           viewIcon={<FaHistory size={12} />}
-          viewTitle="Historique"
+          viewTitle="Fiche et historique (ou double-clic sur la ligne)"
           onView={(row) => setHistoryFor(row)}
+          onRowDoubleClicked={(row) => setHistoryFor(row)}
           onEdit={
             canWrite
               ? (row) => {
@@ -1152,7 +1183,7 @@ const StockList = () => {
       )}
 
       {historyFor && (
-        <StockHistory stock={historyFor} onClose={() => setHistoryFor(null)} />
+        <FicheArticle stock={historyFor} periode={periodeVendus} onClose={() => setHistoryFor(null)} onChanged={load} />
       )}
 
       {canDelete && showDelete && toDelete && (

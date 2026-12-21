@@ -5,7 +5,8 @@ import { useAuth } from "../../context/AuthContext";
 
 // ============================================================
 // ✅ Boutiques où l'article est vendu (même référence = même article)
-// Création : la boutique actuelle est cochée ; cocher une autre boutique y crée la fiche (stock 0).
+// Création : TOUTES les boutiques sont cochées par défaut, avec une quantité de départ pour chacune ;
+//   à l'enregistrement, la fiche est copiée telle quelle (mêmes champs, même référence) dans chaque boutique cochée.
 // Modification : décocher = plus vendu dans cette boutique (stock et historique gardés).
 // Le parent garde la sélection (onChange) et appelle enregistrerBoutiquesVente() après l'enregistrement.
 // ============================================================
@@ -16,6 +17,11 @@ const BoutiquesVente = ({ stockId = null, onChange, style }) => {
   const [liste, setListe] = useState(null); // [{ boutique, nom, courante, present, vendu, quantite }]
   const [choix, setChoix] = useState(null); // Set des boutiques cochées
   const [initial, setInitial] = useState("");
+  const [quantites, setQuantites] = useState({}); // création : { boutiqueId: quantité de départ }
+  const signaler = (c, q) => {
+    if (stockId) { const cle = [...c].sort().join(","); onChange?.(cle === initial ? null : [...c]); return; } // null = rien à changer
+    onChange?.({ boutiques: [...c], quantites: Object.fromEntries([...c].map((b) => [b, Number(q[b]) || 0])) });
+  };
 
   useEffect(() => {
     let actif = true;
@@ -31,8 +37,9 @@ const BoutiquesVente = ({ stockId = null, onChange, style }) => {
       const l = orgBoutiques.map((b) => ({ boutique: b._id, nom: b.nom, courante: b._id === activeBoutique, present: b._id === activeBoutique, vendu: b._id === activeBoutique }))
         .sort((a, b) => (b.courante - a.courante) || String(a.nom).localeCompare(String(b.nom), "fr"));
       setListe(l);
-      const c = new Set(activeBoutique ? [activeBoutique] : []);
-      setChoix(c); setInitial([...c].sort().join(","));
+      const c = new Set(l.map((x) => x.boutique)); // ✅ toutes cochées par défaut
+      setChoix(c); setInitial(""); setQuantites({});
+      if (l.length > 1) onChange?.({ boutiques: [...c], quantites: {} });
     }
     return () => { actif = false; };
   }, [stockId, orgBoutiques.map((b) => b._id).join(","), activeBoutique]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -42,8 +49,12 @@ const BoutiquesVente = ({ stockId = null, onChange, style }) => {
     const c = new Set(choix);
     if (c.has(b)) c.delete(b); else c.add(b);
     setChoix(c);
-    const cle = [...c].sort().join(",");
-    onChange?.(cle === initial ? null : [...c]); // null = rien à changer
+    signaler(c, quantites);
+  };
+  const changerQuantite = (b, v) => {
+    const q = { ...quantites, [b]: v === "" ? "" : Math.max(0, Math.floor(Number(v) || 0)) };
+    setQuantites(q);
+    signaler(choix, q);
   };
   return (
     <div style={{ border: "1px solid var(--gray-200, #e5e7eb)", borderRadius: 10, padding: "8px 12px", ...style }}>
@@ -54,14 +65,22 @@ const BoutiquesVente = ({ stockId = null, onChange, style }) => {
             <input type="checkbox" checked={choix.has(x.boutique)} onChange={() => basculer(x.boutique)} />
             <span>
               <b>{x.nom}</b>{x.courante ? " (ici)" : ""}
+              {!stockId && x.courante && <span className="at-muted"> · quantité du formulaire</span>}
               {stockId && x.present && <span className="at-muted"> · stock {x.quantite}</span>}
               {stockId && !x.present && <span className="at-muted"> · pas encore créé</span>}
             </span>
+            {!stockId && !x.courante && choix.has(x.boutique) && (
+              <input type="number" min="0" step="1" className="form-control form-control-sm" style={{ width: 80 }}
+                placeholder="Qté" value={quantites[x.boutique] ?? ""} title={`Quantité de départ à ${x.nom}`}
+                onChange={(e) => changerQuantite(x.boutique, e.target.value)} />
+            )}
           </label>
         ))}
       </div>
       <div className="at-muted" style={{ fontSize: 11.5, marginTop: 4 }}>
-        Coché : l'article y est vendu (créé avec la même référence, stock 0, s'il n'existe pas). Décoché : plus proposé à la vente là-bas ; son stock et son historique restent.
+        {stockId
+          ? "Coché : l'article y est vendu (créé avec la même référence, stock 0, s'il n'existe pas). Décoché : plus proposé à la vente là-bas ; son stock et son historique restent."
+          : "Toutes les boutiques cochées recevront le même produit (mêmes informations, même référence) avec la quantité indiquée (vide = 0). Décochez celles où il n'est pas vendu."}
       </div>
     </div>
   );

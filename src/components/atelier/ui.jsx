@@ -183,17 +183,22 @@ export const Field = ({ label, children, col = "col-12", hint }) => (
 // ✅ Pagination intégrée (20 / 50 / 100 / Tous) : seules les lignes de la page sont affichées.
 //    pagination={false} seulement pour une liste courte et fixe (ex. lignes d'un document).
 //    footer : ligne(s) de total sous le tableau (<tr>…</tr>), toujours visibles.
-export const Table = ({ cols: colsBrutes, rows, empty = "Aucune donnée pour cette période", emptyGuide = null, rowKey = (r, i) => r._id || i, tableId, choixColonnes = true, rowClassName, pagination = true, parPage = 20, footer = null }) => {
+export const Table = ({ cols: colsBrutes, rows, empty = "Aucune donnée pour cette période", emptyGuide = null, rowKey = (r, i) => r._id || i, tableId, choixColonnes = true, rowClassName, pagination = true, parPage = 20, footer = null, onRowDoubleClick }) => {
   const pg = usePagination(rows || [], parPage);
   const lignes = pagination ? pg.visibles : (rows || []);
   const { user } = useAuth();
   const toutes = colsBrutes.filter(Boolean);
   const cleDe = (c) => c.id || (typeof c.label === "string" && c.label.trim() ? c.label.trim() : null);
   const infos = toutes.filter(cleDe).map((c) => ({
-    cle: cleDe(c), label: typeof c.label === "string" ? c.label : cleDe(c), fixe: !!c.fixe || c === toutes[0],
+    cle: cleDe(c), label: typeof c.label === "string" ? c.label : cleDe(c), fixe: !!c.fixe || c === toutes[0], masqueParDefaut: !!c.masqueParDefaut,
   }));
   const idTableau = tableId || idTableauAuto(infos.map((c) => c.cle));
-  const [masquees, setMasquees] = useColonnesMasquees(idTableau, user?._id || user?.id);
+  const [masqueesEnr, setMasqueesEnr] = useColonnesMasquees(idTableau, user?._id || user?.id);
+  // Colonnes facultatives (masqueParDefaut) : cachées tant que l'utilisateur ne les affiche pas (« +clé » gardé)
+  const parDefaut = infos.filter((c) => c.masqueParDefaut && !c.fixe).map((c) => c.cle);
+  const enr = new Set(masqueesEnr);
+  const masquees = [...masqueesEnr.filter((k) => !k.startsWith("+")), ...parDefaut.filter((k) => !enr.has(`+${k}`) && !enr.has(k))];
+  const setMasquees = (liste) => { const st = new Set(liste); setMasqueesEnr([...liste.filter((k) => !parDefaut.includes(k)), ...parDefaut.filter((k) => !st.has(k)).map((k) => `+${k}`)]); };
   const avecChoix = choixColonnes && infos.filter((c) => !c.fixe).length >= 3;
   const caches = new Set(avecChoix ? masquees : []);
   const fixes = new Set(infos.filter((c) => c.fixe).map((c) => c.cle));
@@ -221,7 +226,7 @@ export const Table = ({ cols: colsBrutes, rows, empty = "Aucune donnée pour cet
           </tr>
         )}
         {lignes.map((r, i) => (
-          <tr key={rowKey(r, i)} className={rowClassName?.(r) || undefined}>
+          <tr key={rowKey(r, i)} className={rowClassName?.(r) || undefined} onDoubleClick={onRowDoubleClick ? () => onRowDoubleClick(r) : undefined} style={onRowDoubleClick ? { cursor: "pointer" } : undefined}>
             {cols.map((c, j) => (
               <td key={j} className={c.right ? "text-end at-num" : ""}>
                 {c.render ? c.render(r) : r[c.key]}

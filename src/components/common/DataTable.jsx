@@ -87,6 +87,7 @@ const DataTable = ({
   paginationPerPage = 20,
   paginationRowsPerPageOptions = PAGE_SIZES,
   onRowClicked,
+  onRowDoubleClicked, // ✅ V1.9 §2 : double-clic sur une ligne (ex. fiche article)
   selectableRows = false,
   onSelectedRowsChange,
   clearSelectedRows = false,
@@ -191,10 +192,22 @@ const DataTable = ({
         cle: cleDe(c),
         label: c.nomColonne || (typeof c.name === 'string' ? c.name : cleDe(c)),
         fixe: !!c.fixe || estAction(c) || c === premiere,
+        masqueParDefaut: !!c.masqueParDefaut,
       }));
   }, [finalColumns]);
   const idTableau = tableId || idTableauAuto(infosColonnes.map((c) => c.cle));
-  const [masquees, setMasquees] = useColonnesMasquees(idTableau, user?._id || user?.id);
+  const [masqueesEnregistrees, setMasqueesEnregistrees] = useColonnesMasquees(idTableau, user?._id || user?.id);
+  // ✅ Colonnes facultatives (masqueParDefaut) : cachées tant que l'utilisateur ne les a pas
+  //    affichées ; son choix « afficher » est gardé sous la forme « +clé »
+  const parDefaut = useMemo(() => infosColonnes.filter((c) => c.masqueParDefaut && !c.fixe).map((c) => c.cle), [infosColonnes]);
+  const masquees = useMemo(() => {
+    const st = new Set(masqueesEnregistrees);
+    return [...masqueesEnregistrees.filter((k) => !k.startsWith('+')), ...parDefaut.filter((k) => !st.has(`+${k}`) && !st.has(k))];
+  }, [masqueesEnregistrees, parDefaut]);
+  const setMasquees = (liste) => {
+    const st = new Set(liste);
+    setMasqueesEnregistrees([...liste.filter((k) => !parDefaut.includes(k)), ...parDefaut.filter((k) => !st.has(k)).map((k) => `+${k}`)]);
+  };
   const avecChoix = choixColonnes && infosColonnes.filter((c) => !c.fixe).length >= 2;
   const colonnesAffichees = useMemo(() => {
     if (!avecChoix || !masquees.length) return finalColumns;
@@ -312,6 +325,7 @@ const DataTable = ({
         highlightOnHover
         pointerOnHover={!!onRowClicked}
         onRowClicked={onRowClicked}
+        onRowDoubleClicked={onRowDoubleClicked}
         selectableRows={selectableRows}
         onSelectedRowsChange={onSelectedRowsChange}
         clearSelectedRows={clearSelectedRows}

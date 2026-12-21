@@ -19,6 +19,7 @@ import {
 import { getClient } from '../../api/clients';
 import ReparationModal from '../../components/reparations/ReparationModal';
 import SoldeClient from '../../components/commercial/SoldeClient';
+import CompteClient from './CompteClient';
 import Pagination from '../../components/common/Pagination';
 import { usePagination } from '../../utils/pagination';
 
@@ -40,6 +41,7 @@ const STATUTS_OCC = {
 const ClientDetail = () => {
   const navigate = useNavigate();
   const { id } = useParams();
+  const [versionCompte, setVersionCompte] = useState(0); // ✅ V1.9 §5 : relire le compte après un encaissement
   const [client, setClient] = useState(null);
   const [reparations, setReparations] = useState([]);
   const [ventes, setVentes] = useState([]);
@@ -138,7 +140,7 @@ const ClientDetail = () => {
         </button>
 
         {/* ✅ Ventes : ce que le client doit (ou son crédit) + encaissement en un clic */}
-        <SoldeClient clientId={id} label={client?.nom} onChange={loadClient} />
+        <SoldeClient clientId={id} label={client?.nom} onChange={() => { loadClient(); setVersionCompte((v) => v + 1); }} />
 
         {/* EN-TÊTE CLIENT */}
         <div className="card-modern mb-3" style={{ 
@@ -394,6 +396,9 @@ const ClientDetail = () => {
             </div>
           </div>
         </div>
+
+        {/* ✅ Cahier V1.9 §5 : compte détaillé (crédit libre, titres, documents) */}
+        <CompteClient clientId={id} client={client} version={versionCompte} />
 
         {/* DÉTAILS DU CRÉDIT */}
         <div className="card-modern mb-3">

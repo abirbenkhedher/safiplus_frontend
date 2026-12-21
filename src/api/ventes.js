@@ -52,7 +52,23 @@ export const getReglements = (params) => apiClient.get("/reglements", { params }
 export const createReglement = (data) => apiClient.post("/reglements", data, idem());
 export const affecterReglement = (id, data) => apiClient.post(`/reglements/${id}/affecter`, data, idem());
 export const annulerReglement = (id, motif) => apiClient.post(`/reglements/${id}/annuler`, { motif }, idem());
-export const etatCheque = (id, etat) => apiClient.post(`/reglements/${id}/cheque`, { etat }, idem());
+export const etatCheque = (id, etat, extra = {}) => apiClient.post(`/reglements/${id}/cheque`, { etat, ...extra }, idem());
+// ✅ Cahier V1.9 §6 : portefeuille des traites / chèques et remplacement d'un titre
+export const getTitres = (params) => apiClient.get("/reglements/titres", { params });
+export const remplacerTitre = (id, body) => apiClient.post(`/reglements/${id}/remplacer`, body, idem());
+// ✅ Cahier V1.9 §8–10 : compte client (portée boutique), relevé Excel, échéances clients
+const telechargerExcel = async (url, params, nom) => {
+  const r = await apiClient.get(url, { params: { ...params, format: "xlsx" }, responseType: "blob" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(r.data);
+  a.download = nom;
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+export const getCompteClient = (id, params) => apiClient.get(`/clients/${id}/compte`, { params });
+export const exporterReleveClient = (id, params, nom = "releve-client") => telechargerExcel(`/clients/${id}/compte`, params, `${nom}.xlsx`);
+export const getEcheancesClients = (params) => apiClient.get("/reglements/echeances-clients", { params });
+export const exporterEcheancesClients = (params) => telechargerExcel("/reglements/echeances-clients", params, "echeances-clients.xlsx");
 export const getFacturesImpayees = (client) => apiClient.get("/reglements/impayees", { params: { client } });
 export const getReleve = (clientId) => apiClient.get(`/reglements/releve/${clientId}`);
 export const getSolde = (clientId) => apiClient.get(`/reglements/solde/${clientId}`);

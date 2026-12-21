@@ -5,6 +5,8 @@ import { FaPlus, FaEye, FaFileInvoice, FaCheckCircle, FaUndo, FaMoneyBillWave, F
 import { getDepenses, createDepense, updateDepense } from "../../api/depenses";
 import { getFournisseurs, getParametresAtelier, validerDepense, getAvoirsFournisseur, getCompteursAchats, getDettesFournisseurs } from "../../api/atelier";
 import DettesFournisseurs from "./DettesFournisseurs";
+import EcheancesFournisseurs from "./EcheancesFournisseurs";
+import TitresFournisseurs from "./TitresFournisseurs";
 import PropositionAchat from "./PropositionAchat";
 import { useAuth } from "../../context/AuthContext";
 import FactureAchatEditor from "./FactureAchatEditor";
@@ -30,6 +32,7 @@ import { r3, ligneAchatVide, ligneAchatNeuve, calcDocAchat, paiementAchat } from
 const ONGLETS = [
   ["factures", "Factures d'achat"], ["commandes", "Bons de commande"], ["receptions", "Bons de livraison"],
   ["avoirs", "Retours & avoirs"], ["propositions", "Que commander ?"], ["dettes", "Ce que je dois"],
+  ["echeances", "Échéances fournisseurs"], ["titres", "Traites & chèques émis"],
 ];
 const PASTILLES = { factures: "factures", commandes: "commandes", receptions: "livraisons" };
 const TITRES_PASTILLE = { factures: "brouillon(s) à finaliser", commandes: "brouillon(s) à finaliser", receptions: "bon(s) de livraison à facturer" };
@@ -102,7 +105,10 @@ const Achats = () => {
     setEdit({
       _id: d._id, numero: d.numero, famille: d.famille?._id || d.famille || "", fournisseurRef: d.fournisseurRef?._id || d.fournisseurRef || "",
       factureNumero: d.factureNumero || "", dateDepense: isoDay(new Date(d.dateDepense)),
-      paiement: d.paiementDiffere ? "CREDIT" : d.modePaiement || "ESPECES", modeReel: d.modePaiement || "ESPECES",
+      // ✅ Traite / chèque pour toute la facture : enregistrée « à crédit » + titre suivi (reglementSaisi, montant null)
+      paiement: d.paiementDiffere ? (d.reglementSaisi?.mode && d.reglementSaisi.montant === null ? d.reglementSaisi.mode : "CREDIT") : d.modePaiement || "ESPECES", modeReel: d.modePaiement || "ESPECES",
+      acompte: d.reglementSaisi?.mode && d.reglementSaisi.montant !== null ? { montant: d.reglementSaisi.montant, mode: d.reglementSaisi.mode } : { montant: "", mode: "ESPECES" },
+      titre: { reference: d.reglementSaisi?.reference || "", banque: d.reglementSaisi?.banque || "", compteBancaire: d.reglementSaisi?.compteBancaire || "", dateEcheance: d.reglementSaisi?.dateEcheance ? isoDay(new Date(d.reglementSaisi.dateEcheance)) : "", nonRemis: !!d.reglementSaisi?.nonRemis },
       dateEcheance: d.dateEcheance ? isoDay(new Date(d.dateEcheance)) : "", prixSaisis: d.prixSaisis || "HT",
       appliquerTimbre: Number(d.timbreFiscal) > 0, conditionsPaiement: d.conditionsPaiement || "", observation: d.observation || "",
       remiseGlobaleType: d.remiseGlobaleType || "pct", remiseGlobaleValeur: d.remiseGlobaleValeur || "",
@@ -141,11 +147,21 @@ const Achats = () => {
     }
     setBusy(true); setErreurSaisie(null);
     try {
-      const credit = edit.paiement === "CREDIT";
+      // ✅ Traite / chèque pour toute la facture (fournisseur connu) : à crédit + titre suivi jusqu'au débit
+      const titreTotal = ["TRAITE", "CHEQUE"].includes(edit.paiement) && !!edit.fournisseurRef;
+      const credit = edit.paiement === "CREDIT" || titreTotal;
+      const t = edit.titre || {};
+      const ac = edit.acompte || {};
+      const reglementSaisi = titreTotal
+        ? { montant: null, mode: edit.paiement, reference: t.reference, banque: t.banque, compteBancaire: t.compteBancaire, dateEcheance: edit.dateEcheance || t.dateEcheance || null, nonRemis: !!t.nonRemis }
+        : edit.paiement === "CREDIT" && Number(ac.montant) > 0
+          ? { montant: Number(ac.montant), mode: ac.mode || "ESPECES", reference: t.reference, banque: t.banque, compteBancaire: t.compteBancaire, dateEcheance: t.dateEcheance || null, nonRemis: !!t.nonRemis }
+          : null;
       const body = {
+        reglementSaisi,
         type: "ACHAT", famille: edit.famille || null, fournisseurRef: edit.fournisseurRef || null, fournisseur: f?.nom || "",
         factureNumero: edit.factureNumero, dateDepense: edit.dateDepense,
-        modePaiement: credit ? (edit.modeReel || "VIREMENT") : edit.paiement, paiementDiffere: credit,
+        modePaiement: titreTotal ? edit.paiement : credit ? (edit.modeReel || "VIREMENT") : edit.paiement, paiementDiffere: credit,
         dateEcheance: ["CREDIT", "TRAITE"].includes(edit.paiement) ? edit.dateEcheance || null : null,
         prixSaisis: edit.prixSaisis || "HT", timbreFiscal: timbre, conditionsPaiement: edit.conditionsPaiement, observation: edit.observation,
         remiseGlobaleType: edit.remiseGlobaleType || "pct", remiseGlobaleValeur: Number(edit.remiseGlobaleValeur) || 0,
@@ -159,8 +175,8 @@ const Achats = () => {
       const id = edit._id || r?.data?.data?._id;
       if (valider && id) {
         try {
-          await validerDepense(id);
-          setMsg({ type: "success", text: "Facture d'achat créée : stock et coûts mis à jour" });
+          const rv = await validerDepense(id);
+          setMsg({ type: rv?.data?.avertissement ? "warning" : "success", text: rv?.data?.message || "Facture d'achat créée : stock et coûts mis à jour" });
         } catch (e) {
           // Brouillon bien enregistré : on reste dans le formulaire pour corriger puis revalider
           setEditRaw((x) => ({ ...x, _id: id }));
@@ -235,7 +251,9 @@ const Achats = () => {
         ) : l];
       })} />
 
-      {onglet === "dettes" ? <DettesFournisseurs onFactureCreee={factureDepuisReceptions} />
+      {onglet === "echeances" ? <EcheancesFournisseurs />
+        : onglet === "titres" ? <TitresFournisseurs />
+        : onglet === "dettes" ? <DettesFournisseurs onFactureCreee={factureDepuisReceptions} />
         : onglet === "receptions" ? <ReceptionsFournisseur onFactureCreee={factureDepuisReceptions} />
           : onglet === "avoirs" ? <AvoirsFournisseur onOuvrirFacture={(id) => setViewId(id)} />
             : onglet === "propositions" ? (

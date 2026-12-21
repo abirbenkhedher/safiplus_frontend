@@ -6,7 +6,8 @@ import { errMsg } from "../../utils/atelier";
 export const enregistrerBoutiquesVente = async (stockId, selection) => {
   if (!stockId || !selection) return null;
   try {
-    const r = await apiClient.put(`/stock/${stockId}/boutiques`, { boutiques: selection });
+    const corps = Array.isArray(selection) ? { boutiques: selection } : selection; // création : { boutiques, quantites }
+    const r = await apiClient.put(`/stock/${stockId}/boutiques`, corps);
     if (r?.data?.message) informer({ title: "Boutiques", message: r.data.message, variant: r.data.data?.erreurs?.length ? "warning" : "success" });
     return r?.data?.data || null;
   } catch (e) {

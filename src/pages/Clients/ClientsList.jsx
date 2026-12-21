@@ -45,6 +45,16 @@ const DEFAULT_FILTERS = {
   paymentStatus: 'all',
   hasReparations: 'all',
   topClients: 'all',
+  // ✅ Cahier V1.9 §4 : filtres et tri sur le compte (crédit libre)
+  compte: 'all',
+  montantMin: '',
+  tri: '',
+};
+
+const dt = (v) => `${(Number(v) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} DT`;
+const ETATS_COMPTE = {
+  credit: ['Crédit libre', 'badge-modern-warning'], retard: ['En retard', 'badge-modern-danger'],
+  titres: ['Titres en attente', 'badge-modern-primary'], avance: ['Avance', 'badge-modern-success'], solde: ['Soldé', 'badge-modern-gray'],
 };
 
 const ClientsList = () => {
@@ -79,6 +89,7 @@ const ClientsList = () => {
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(DEFAULT_PER_PAGE);
   const [totalCount, setTotalCount] = useState(0);
+  const [totaux, setTotaux] = useState(null); // ✅ crédit libre de TOUS les clients filtrés
 
   // ============================================================
   // ✅ Filtres + recherche debouncée
@@ -101,9 +112,14 @@ const ClientsList = () => {
       if (filters.paymentStatus !== 'all') params.paymentStatus = filters.paymentStatus;
       if (filters.hasReparations !== 'all') params.hasReparations = filters.hasReparations;
       if (filters.topClients !== 'all') params.topClients = filters.topClients;
+      params.avecCompte = 1;
+      if (filters.compte && filters.compte !== 'all') params.compte = filters.compte;
+      if (filters.montantMin !== undefined && filters.montantMin !== '') params.montantMin = filters.montantMin;
+      if (filters.tri) params.tri = filters.tri;
 
       const response = await getClients(params);
       setClients(response.data || []);
+      setTotaux(response.totaux || null);
       setTotalCount(
         Number(response?.pagination?.total) ||
           Number(response?.total) ||
@@ -373,6 +389,7 @@ const ClientsList = () => {
     },
     {
       name: 'Payé',
+      masqueParDefaut: true,
       selector: (row) => row.totalPaye,
       sortable: true,
       cell: (row) => (
@@ -383,6 +400,8 @@ const ClientsList = () => {
     },
     {
       name: 'Restant',
+      nomColonne: 'Restant réparations',
+      masqueParDefaut: true,
       selector: (row) => row.totalRestant,
       sortable: true,
       cell: (row) => {
@@ -401,6 +420,35 @@ const ClientsList = () => {
           </strong>
         );
       },
+    },
+    {
+      // ✅ Cahier V1.9 §4 : ce qu'il reste à réclamer (crédit libre) ; les traites / chèques
+      //    reçus sont déjà déduits mais restent signalés tant qu'ils ne sont pas encaissés
+      name: 'Reste à payer',
+      selector: (row) => row.compte?.creditLibre || 0,
+      sortable: true,
+      right: true,
+      minWidth: '140px',
+      cell: (row) => {
+        const c = row.compte || {};
+        const titres = (c.traites || 0) + (c.cheques || 0);
+        return (
+          <div style={{ textAlign: 'right', lineHeight: 1.3 }}>
+            <strong style={{ color: c.creditLibre > 0 ? 'var(--danger)' : 'var(--gray-500)' }}>{dt(c.creditLibre)}</strong>
+            {titres > 0 && <div style={{ fontSize: 11, color: 'var(--primary)', fontWeight: 600 }} title="Traites / chèques reçus, pas encore encaissés">+ {dt(titres)} en titres</div>}
+            {c.echu > 0 && <div style={{ fontSize: 11, color: 'var(--danger)' }}>dont {dt(c.echu)} échu</div>}
+          </div>
+        );
+      },
+    },
+    { name: 'Achats cumulés', masqueParDefaut: true, selector: (row) => row.compte?.achats || 0, sortable: true, right: true, cell: (row) => dt(row.compte?.achats) },
+    { name: 'Créance totale', masqueParDefaut: true, selector: (row) => row.compte?.creanceTotale || 0, sortable: true, right: true, cell: (row) => dt(row.compte?.creanceTotale) },
+    { name: 'Dernier achat', masqueParDefaut: true, selector: (row) => row.compte?.dernierAchat || '', sortable: true, cell: (row) => (row.compte?.dernierAchat ? new Date(row.compte.dernierAchat).toLocaleDateString('fr-FR') : '—') },
+    { name: 'Dernier règlement', masqueParDefaut: true, selector: (row) => row.compte?.dernierReglement || '', sortable: true, cell: (row) => (row.compte?.dernierReglement ? new Date(row.compte.dernierReglement).toLocaleDateString('fr-FR') : '—') },
+    { name: 'Documents à crédit', masqueParDefaut: true, selector: (row) => row.compte?.nbDocumentsCredit || 0, sortable: true, center: true, cell: (row) => row.compte?.nbDocumentsCredit || 0 },
+    {
+      name: 'État du compte', masqueParDefaut: true, selector: (row) => row.compte?.etat || '', sortable: true,
+      cell: (row) => { const e = ETATS_COMPTE[row.compte?.etat] || ETATS_COMPTE.solde; return <span className={`badge-modern ${e[1]}`}>{e[0]}</span>; },
     },
     {
       name: 'Statut',
@@ -574,9 +622,9 @@ const ClientsList = () => {
         {[
           { label: 'Total clients', value: stats.totalClients, icon: <FaUsers />, color: 'var(--primary)', bg: 'rgba(var(--primary-rgb), 0.1)' },
           { label: 'Actifs (page)', value: stats.activeClients, icon: <FaUserCheck />, color: '#10b981', bg: 'rgba(16, 185, 129, 0.1)' },
-          { reparations: true, label: 'Impayés (page)', value: stats.unpaidClients, icon: <FaWallet />, color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.1)' },
-          { reparations: true, label: 'À recevoir (page)', value: `${stats.totalRestant.toFixed(2)} DT`, icon: <FaMoneyBillWave />, color: '#ef4444', bg: 'rgba(239, 68, 68, 0.1)', isText: true },
-        ].filter((stat) => !(voirDettes && stat.reparations)).map((stat, i) => (
+          { label: 'Clients avec crédit', value: totaux?.nbAvecCredit ?? stats.unpaidClients, icon: <FaWallet />, color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.1)' },
+          { label: 'Reste à payer (filtrés)', value: dt(totaux?.creditLibre), icon: <FaMoneyBillWave />, color: '#ef4444', bg: 'rgba(239, 68, 68, 0.1)', isText: true },
+        ].map((stat, i) => (
           <div key={i} className="col-6 col-lg-3">
             <StatCard icon={stat.icon} label={stat.label} value={stat.value} color={stat.color} bg={stat.bg} />
           </div>
@@ -650,6 +698,26 @@ const ClientsList = () => {
             <option value="20">🥉 Top 20 clients</option>
           </select>
 
+          <select name="compte" className="form-control-modern" style={{ height: '42px' }} value={filters.compte || 'all'} onChange={handleFilterChange} title="Compte du client">
+            <option value="all">Tous les comptes</option>
+            <option value="credit">Crédit libre positif</option>
+            <option value="nul">Crédit libre nul</option>
+            <option value="solde">Compte entièrement soldé</option>
+            <option value="traite">Avec traite à encaisser</option>
+            <option value="cheque">Avec chèque à encaisser</option>
+            <option value="retard">En retard (échu)</option>
+            <option value="avance">Avec avance</option>
+          </select>
+
+          <input type="number" min="0" step="0.001" name="montantMin" className="form-control-modern" style={{ height: '42px' }}
+            placeholder="Reste à payer ≥ (DT)" value={filters.montantMin ?? ''} onChange={handleFilterChange} />
+
+          <select name="tri" className="form-control-modern" style={{ height: '42px' }} value={filters.tri || ''} onChange={handleFilterChange} title="Ordre de la liste">
+            <option value="">Plus récents d'abord</option>
+            <option value="reste_desc">Reste à payer : du plus grand</option>
+            <option value="reste_asc">Reste à payer : du plus petit</option>
+          </select>
+
           {hasActiveFilters && (
             <button
               className="btn-modern btn-modern-outline"
@@ -665,6 +733,13 @@ const ClientsList = () => {
           <div style={{ marginTop: '10px', fontSize: '11.5px', color: 'var(--gray-500)', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span>🔎</span>
             <span>{totalCount} résultat(s) avec filtres actifs</span>
+          </div>
+        )}
+        {totaux && (
+          <div style={{ marginTop: '10px', fontSize: '12.5px', color: 'var(--gray-700)', display: 'flex', flexWrap: 'wrap', gap: '6px 18px' }}>
+            <span>Reste à payer des {totalCount} client(s) filtré(s) : <b style={{ color: 'var(--danger)' }}>{dt(totaux.creditLibre)}</b></span>
+            {totaux.titres > 0 && <span>Traites et chèques à encaisser : <b>{dt(totaux.titres)}</b> (créance totale {dt(totaux.creanceTotale)})</span>}
+            {totaux.avance > 0 && <span>Avances : <b>{dt(totaux.avance)}</b></span>}
           </div>
         )}
       </div>
@@ -769,7 +844,7 @@ const ClientsList = () => {
       <style>{`
         .clients-filters-grid {
           display: grid;
-          grid-template-columns: 2fr 1fr 1fr 1fr auto;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 10px;
           align-items: center;
         }

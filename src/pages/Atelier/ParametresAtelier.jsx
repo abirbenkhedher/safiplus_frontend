@@ -331,6 +331,11 @@ const ParametresAtelier = () => {
                     onChange={(v) => set("commerce", { ...(form.commerce || {}), caisseObligatoire: v })} />
                 </div>
                 <div className="col-12">
+                  <Toggle id="titres-plafond" label="Limite de crédit des employés : compter les traites et chèques reçus tant qu'ils ne sont pas encaissés (sinon ils libèrent la limite dès leur réception)"
+                    checked={!!form.commerce?.titresDansPlafond} disabled={!canEdit}
+                    onChange={(v) => set("commerce", { ...(form.commerce || {}), titresDansPlafond: v })} />
+                </div>
+                <div className="col-12">
                   <Toggle id="fournisseurs-hors-caisse" label="Les paiements aux fournisseurs ne passent pas par la caisse (factures d'achat, paiements et avances fournisseur payés avec un autre argent que le tiroir)"
                     checked={!!form.commerce?.fournisseursHorsCaisse} disabled={!canEdit}
                     onChange={(v) => set("commerce", { ...(form.commerce || {}), fournisseursHorsCaisse: v })} />

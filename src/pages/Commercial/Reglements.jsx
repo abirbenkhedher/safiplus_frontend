@@ -1,25 +1,31 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { FaHandHoldingUsd, FaPlus, FaBan, FaUndoAlt, FaPrint, FaCheck, FaTimes, FaEye, FaLink } from "react-icons/fa";
+import { FaHandHoldingUsd, FaPlus, FaBan, FaUndoAlt, FaPrint, FaEye, FaLink } from "react-icons/fa";
 import {
-  getJournal, getCreances, getReleve, getReglements, annulerReglement, etatCheque, affecterReglement, modeLabel, MODES_REGLEMENT,
+  getJournal, getCreances, getReleve, annulerReglement, affecterReglement, modeLabel, MODES_REGLEMENT,
   getParametresVente,
 } from "../../api/ventes";
 import { useAuth } from "../../context/AuthContext";
 import { blockInGlobalView } from "../../utils/boutiqueStorage";
 import { Page, PageHeader, Alert, Table, PeriodeFilter, IconBtn, Kpi, Tabs, Card } from "../../components/atelier/ui";
 import { usePeriode, tnd, dateFr, errMsg, askMotif } from "../../utils/atelier";
-import { confirmer } from "../../utils/dialog";
 import { ClientPicker } from "../../components/commercial/commun";
 import { clientLabel } from "../../components/commercial/calculs";
 import ReglementModal from "../../components/commercial/ReglementModal";
 import DocumentView from "../../components/commercial/DocumentView";
+import ActionsTitre from "../../components/commercial/ActionsTitre";
+import EcheancesClients from "./EcheancesClients";
+import { getTitres } from "../../api/ventes";
+
+// ✅ Cahier V1.9 §6 : filtres du portefeuille de titres
+const STATUTS_TITRE = [["attente", "À encaisser (tous)"], ["en_portefeuille", "En portefeuille"], ["remis_banque", "Remis à la banque"], ["a_echeance", "À échéance aujourd'hui"], ["echu", "Échus non encaissés"], ["encaisse", "Encaissés"], ["rejete", "Rejetés"], ["remplace", "Remplacés"], ["annule", "Annulés"], ["", "Tous"]];
+const TON_TITRE = { en_portefeuille: "primary", remis_banque: "primary", a_echeance: "warning", echu: "danger", encaisse: "success", rejete: "danger", remplace: "gray", annule: "gray" };
 
 // ============================================================
 // ✅ Règlements clients : journal, chèques, créances, relevé
 // ============================================================
 // ✅ « Qui me doit » en premier (onglet par défaut)
-const ONGLETS = [["creances", "Qui me doit"], ["journal", "Paiements reçus"], ["cheques", "Chèques & traites"], ["releve", "Relevé client"]];
+const ONGLETS = [["creances", "Qui me doit"], ["journal", "Paiements reçus"], ["cheques", "Chèques & traites"], ["echeances", "Échéances clients"], ["releve", "Relevé client"]];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const imprimerReleve = (r) => {
@@ -47,6 +53,8 @@ const Reglements = () => {
   const [mode, setMode] = useState("");
   const [journal, setJournal] = useState(null);
   const [cheques, setCheques] = useState([]);
+  const [titresTot, setTitresTot] = useState(null);
+  const [filtreTitre, setFiltreTitre] = useState({ statut: "attente", mode: "", banque: "", echeanceDu: "", echeanceAu: "" });
   const [creances, setCreances] = useState([]);
   const [client, setClient] = useState(sp.get("client") ? { id: sp.get("client"), label: "" } : null);
   const [releve, setReleve] = useState(null);
@@ -56,7 +64,8 @@ const Reglements = () => {
   const [params, setParams] = useState(null);
 
   const loadJournal = () => getJournal({ from: range.from, to: range.to }).then((r) => setJournal(r.data.data)).catch((e) => setMsg({ text: errMsg(e) }));
-  const loadCheques = () => getReglements({ mode: "CHEQUE,TRAITE", statut: "valide", etatCheque: "en_portefeuille" }).then((r) => setCheques(r.data.data)).catch((e) => setMsg({ text: errMsg(e) }));
+  const loadCheques = () => getTitres(Object.fromEntries(Object.entries(filtreTitre).filter(([, v]) => v)))
+    .then((r) => { setCheques(r.data.data.lignes); setTitresTot(r.data.data.totaux); }).catch((e) => setMsg({ text: errMsg(e) }));
   const loadCreances = () => getCreances().then((r) => setCreances(r.data.data)).catch((e) => setMsg({ text: errMsg(e) }));
   const loadReleve = () => {
     if (!client?.id) return;
@@ -64,7 +73,7 @@ const Reglements = () => {
   };
   const reload = () => { if (tab === "journal") loadJournal(); if (tab === "cheques") loadCheques(); if (tab === "creances") loadCreances(); if (tab === "releve") loadReleve(); };
 
-  useEffect(() => { reload(); }, [tab, range, client?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { reload(); }, [tab, range, client?.id, filtreTitre]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { getParametresVente().then((r) => setParams(r.data.data)).catch(() => {}); }, []);
   const changeTab = (t) => { setTab(t); setSp(t === "creances" ? {} : { tab: t, ...(t === "releve" && client?.id ? { client: client.id } : {}) }, { replace: true }); };
   const voirReleve = (id, label) => { setReleve(null); setClient({ id, label }); setTab("releve"); setSp({ tab: "releve", client: id }, { replace: true }); };
@@ -130,27 +139,46 @@ const Reglements = () => {
       )}
 
       {tab === "cheques" && (
-        <Table rows={cheques} empty="Aucun chèque ni traite en portefeuille" cols={[
-          { label: "N°", render: (r) => <b>{r.numero}</b> },
-          { label: "Reçu le", render: (r) => dateFr(r.date) },
-          { label: "Échéance", render: (r) => dateFr(r.dateEcheance) },
-          { label: "Client", render: (r) => r.client?.nom },
-          { label: "Effet", render: (r) => <span><b>{r.mode === "TRAITE" ? "Traite" : "Chèque"}</b> {[r.reference, r.banque].filter(Boolean).join(" · ")}</span> },
-          { label: "Montant", right: true, render: (r) => <b>{tnd(r.montant)}</b> },
-          {
-            label: "", render: (r) => canPay && (
-              <div className="at-actions">
-                <IconBtn title="Encaissé (banque)" tone="success" onClick={() => act(() => etatCheque(r._id, "encaisse"), r.mode === "TRAITE" ? "Traite encaissée" : "Chèque encaissé")}><FaCheck /></IconBtn>
-                <IconBtn title="Impayé (rejeté)" tone="danger" onClick={async () => {
-                  if (await confirmer({ title: r.mode === "TRAITE" ? "Traite impayée" : "Chèque impayé", message: `Le règlement ${r.numero} sera annulé et les factures redeviendront à payer.`, confirmText: "Confirmer" })) {
-                    act(() => etatCheque(r._id, "impaye"), `${r.mode === "TRAITE" ? "Traite impayée" : "Chèque impayé"} : règlement annulé`);
-                  }
-                }}><FaTimes /></IconBtn>
-              </div>
-            ),
-          },
-        ]} />
+        <>
+          <div className="d-flex flex-wrap gap-2 align-items-end mb-2">
+            <select className="form-control-modern" style={{ maxWidth: 220 }} value={filtreTitre.statut} onChange={(e) => setFiltreTitre({ ...filtreTitre, statut: e.target.value })}>
+              {STATUTS_TITRE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+            <select className="form-control-modern" style={{ maxWidth: 150 }} value={filtreTitre.mode} onChange={(e) => setFiltreTitre({ ...filtreTitre, mode: e.target.value })}>
+              <option value="">Traites et chèques</option><option value="TRAITE">Traites</option><option value="CHEQUE">Chèques</option>
+            </select>
+            <input className="form-control-modern" style={{ maxWidth: 160 }} placeholder="Banque" value={filtreTitre.banque} onChange={(e) => setFiltreTitre({ ...filtreTitre, banque: e.target.value })} />
+            <div><label className="form-label" style={{ fontSize: 12, marginBottom: 2 }}>Échéance du</label><input type="date" className="form-control-modern" value={filtreTitre.echeanceDu} onChange={(e) => setFiltreTitre({ ...filtreTitre, echeanceDu: e.target.value })} /></div>
+            <div><label className="form-label" style={{ fontSize: 12, marginBottom: 2 }}>au</label><input type="date" className="form-control-modern" value={filtreTitre.echeanceAu} onChange={(e) => setFiltreTitre({ ...filtreTitre, echeanceAu: e.target.value })} /></div>
+          </div>
+          {titresTot && (
+            <div className="row g-3 mb-3">
+              <div className="col-6 col-lg-3"><Kpi tone="primary" label="À encaisser" value={tnd(titresTot.attente)} /></div>
+              <div className="col-6 col-lg-3"><Kpi tone="danger" label="Échus non encaissés" value={tnd(titresTot.echu)} /></div>
+              <div className="col-6 col-lg-3"><Kpi tone="success" label="Encaissés" value={tnd(titresTot.encaisse)} /></div>
+              <div className="col-6 col-lg-3"><Kpi tone="danger" label="Rejetés" value={tnd(titresTot.rejete)} /></div>
+            </div>
+          )}
+          <Table rows={cheques} empty="Aucun chèque ni traite pour ces filtres" cols={[
+            { label: "Titre", render: (r) => <span><b>{r.mode === "TRAITE" ? "Traite" : "Chèque"}</b> n° {r.reference || "—"}<div className="text-muted small">{r.numero}</div></span> },
+            { label: "Client", render: (r) => r.client?.nom },
+            { label: "Banque", render: (r) => r.banque || "—" },
+            { label: "Émission", render: (r) => dateFr(r.dateEmission) },
+            { label: "Réception", render: (r) => dateFr(r.date) },
+            { label: "Échéance", render: (r) => <b>{dateFr(r.dateEcheance)}</b> },
+            { label: "Montant", right: true, render: (r) => <b>{tnd(r.montant)}</b> },
+            { label: "Documents", render: (r) => (r.affectations || []).map((a) => a.document?.numero).filter(Boolean).join(", ") || "Avance" },
+            { label: "Boutique", render: (r) => r.boutiqueNom },
+            { label: "Compte bancaire", render: (r) => r.compteBancaire || "—" },
+            { label: "Encaissé le", render: (r) => dateFr(r.dateEncaissement) },
+            { label: "Statut", render: (r) => <span className={`badge-modern badge-modern-${TON_TITRE[r.statutTitre] || "gray"}`} title={r.motifRejet || r.motifAnnulation || ""}>{r.libelleStatut}</span> },
+            { label: "Observation", render: (r) => <span className="small">{[r.motifRejet, r.remplacePar ? `remplacé par ${r.remplacePar.reference || r.remplacePar.numero}` : "", r.remplaceTitre ? `remplace ${r.remplaceTitre.reference || r.remplaceTitre.numero}` : "", r.observation].filter(Boolean).join(" · ") || "—"}</span> },
+            { label: "", render: (r) => canPay && <ActionsTitre titre={r} onDone={(t) => { setMsg({ type: "success", text: t }); reload(); }} onError={(t) => setMsg({ text: t })} /> },
+          ]} />
+        </>
       )}
+
+      {tab === "echeances" && <EcheancesClients />}
 
       {tab === "creances" && (
         <>

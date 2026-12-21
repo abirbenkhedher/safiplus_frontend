@@ -125,6 +125,23 @@ export const getDettesFournisseurs = () => apiClient.get("/achats/dettes");
 export const getDetteFournisseur = (id) => apiClient.get(`/achats/dettes/${id}`);
 export const createReglementFournisseur = (data) => apiClient.post("/achats/reglements", data, idem());
 export const annulerReglementFournisseur = (id, motif) => apiClient.post(`/achats/reglements/${id}/annuler`, { motif }, idem());
+// ✅ Cahier V1.9 §11–17 : comptes fournisseurs, traites / chèques émis, échéances
+const telechargerXlsx = async (url, params, nom) => {
+  const r = await apiClient.get(url, { params: { ...params, format: "xlsx" }, responseType: "blob" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(r.data);
+  a.download = nom;
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+export const getComptesFournisseurs = (params) => apiClient.get("/achats/fournisseurs/comptes", { params });
+export const getCompteFournisseur = (id, params) => apiClient.get(`/achats/fournisseurs/${id}/compte`, { params });
+export const exporterReleveFournisseur = (id, params, nom = "releve-fournisseur") => telechargerXlsx(`/achats/fournisseurs/${id}/compte`, params, `${nom}.xlsx`);
+export const getEcheancesFournisseurs = (params) => apiClient.get("/achats/echeances-fournisseurs", { params });
+export const exporterEcheancesFournisseurs = (params) => telechargerXlsx("/achats/echeances-fournisseurs", params, "echeances-fournisseurs.xlsx");
+export const getTitresFournisseurs = (params) => apiClient.get("/achats/titres", { params });
+export const actionTitreFournisseur = (id, action, body = {}) => apiClient.post(`/achats/reglements/${id}/titre/${action}`, body, idem());
+export const remplacerTitreFournisseur = (id, body) => apiClient.post(`/achats/reglements/${id}/remplacer`, body, idem());
 export const getSuiviFactureAchat = (id) => apiClient.get(`/achats/factures/${id}/suivi`);
 export const retourFournisseur = (id, data) => apiClient.post(`/achats/factures/${id}/retour`, data, idem());
 // ✅ §2.3 lot 3 : proposition d'achat → bons de commande par fournisseur
