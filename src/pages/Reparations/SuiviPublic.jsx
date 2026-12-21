@@ -295,6 +295,26 @@ const formatPannes = (pannes) => {
                 ⏳ En attente de traitement
               </p>
             )}
+
+            {/* ✅ Observation de l'atelier : en cours depuis plus de 48 h ou non réparé */}
+            {reparation.observationClient?.texte && (
+              <div style={{
+                marginTop: "16px", padding: "12px 14px", textAlign: "left",
+                background: "#fffbeb", border: "1px solid #fde68a", borderRadius: "12px",
+              }}>
+                <div style={{ fontSize: "12px", fontWeight: "700", color: "#92400e", marginBottom: "4px" }}>
+                  📝 Message de l'atelier
+                  {reparation.observationClient.date && (
+                    <span style={{ fontWeight: 500, color: "#b45309" }}>
+                      {" "}· {new Date(reparation.observationClient.date).toLocaleDateString("fr-FR")}
+                    </span>
+                  )}
+                </div>
+                <div style={{ fontSize: "13.5px", color: "#78350f", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                  {reparation.observationClient.texte}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

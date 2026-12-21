@@ -12,6 +12,15 @@
 export const NOUVEAUTES = [
   // (les anciennes nouveautés ont été retirées le 2026-12-11 ; l'assistant les connaît toujours)
   {
+    id: "suivi-qr-observation",
+    date: "2026-12-21",
+    titre: "Le client voit votre observation en scannant le QR code",
+    aQuoiCa: "Quand une réparation est « en cours » depuis plus de 48 h, ou au statut « non réparé », la page de suivi ouverte avec le QR code du ticket affiche au client la dernière observation écrite sur le dossier (« Message de l'atelier »). Dans les autres cas, rien n'est affiché. Écrivez donc des observations lisibles par le client.",
+    exemple: "Téléphone reçu lundi, encore en cours mercredi, observation « Pièce commandée, arrivée prévue jeudi » : le client la voit en scannant son ticket.",
+    ou: "Atelier → Modifier la réparation → Observations ; visible sur la page de suivi du QR code.",
+    module: "atelier",
+  },
+  {
     id: "ajouter-ici-meme-reference",
     date: "2026-12-21",
     titre: "Ajouter dans ma boutique un article qui existe dans une autre",
