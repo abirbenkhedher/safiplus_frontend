@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
-import { FaStore, FaSearch } from "react-icons/fa";
-import { getDisponibiliteBoutiques } from "../../api/stock";
+import { FaStore, FaSearch, FaPlus } from "react-icons/fa";
+import { getDisponibiliteBoutiques, getStockReferentiels } from "../../api/stock";
+import apiClient from "../../api/client";
+import ProduitForm from "./ProduitForm";
+import { informer } from "../../utils/dialog";
 import { useAuth } from "../../context/AuthContext";
 import { Page, PageHeader, Alert, Card } from "../../components/atelier/ui";
 import { ScanButton } from "../../components/common/ScanCode";
@@ -13,7 +16,19 @@ import { tnd, errMsg } from "../../utils/atelier";
 // Jamais de coût d'achat, de ventes ni de caisse. Même article = même référence.
 // ============================================================
 const StockBoutiques = () => {
-  const { activeBoutique } = useAuth();
+  const { activeBoutique, hasPermission } = useAuth();
+  const peutAjouter = hasPermission("stock");
+  const [ajout, setAjout] = useState(null); // { modele, referentiels } : « Ajouter ici »
+  // ✅ « Ajouter ici » : même fiche (même référence) créée dans MA boutique, sans transfert
+  const ajouterIci = async (reference) => {
+    try {
+      const [m, refs] = await Promise.all([apiClient.get("/stock/boutiques/modele", { params: { reference } }), getStockReferentiels()]);
+      const d = m.data.data;
+      if (d?.dejaIci) { informer({ title: "Déjà là", message: `La référence ${reference} existe déjà dans cette boutique (« ${d.dejaIci.designation} »).`, variant: "info" }); return; }
+      if (!d?.fiche) { informer({ title: "Introuvable", message: `Aucune fiche « ${reference} » dans les autres boutiques.`, variant: "warning" }); return; }
+      setAjout({ modele: d, referentiels: refs.data.data });
+    } catch (e) { setMsg({ text: errMsg(e) }); }
+  };
   const [search, setSearch] = useState("");
   const [data, setData] = useState(null);
   const [msg, setMsg] = useState(null);
@@ -81,6 +96,9 @@ const StockBoutiques = () => {
                               <b style={{ color: Number(x.quantite) > 0 ? "#059669" : "#dc2626" }}>{x.quantite} {x.unite}</b>
                               {x.prix != null && <div className="at-muted" style={{ fontSize: 11.5 }}>{tnd(x.prix)}</div>}
                             </>
+                          ) : String(b._id) === ici && peutAjouter && a.reference ? (
+                            <button type="button" className="btn-modern btn-modern-outline btn-sm" title="Créer la même fiche dans cette boutique (même référence, sans transfert)"
+                              onClick={() => ajouterIci(a.reference)}><FaPlus /> Ajouter ici</button>
                           ) : <span className="at-muted" title="Article absent de cette boutique (ou référence différente)">—</span>}
                         </td>
                       );
@@ -91,6 +109,10 @@ const StockBoutiques = () => {
             </table>
           </div>
         )
+      )}
+      {ajout && (
+        <ProduitForm referentiels={ajout.referentiels} modele={ajout.modele} onClose={() => setAjout(null)}
+          onSaved={() => { setAjout(null); chercher(); }} />
       )}
     </Page>
   );

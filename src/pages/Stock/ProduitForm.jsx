@@ -33,7 +33,7 @@ import QuickCreateModeleModal from "../../components/reparations/QuickCreateMode
 const r3 = (v) => Math.round((Number(v) || 0) * 1000) / 1000;
 const idOf = (x) => (x && typeof x === "object" ? x._id : x) || "";
 
-const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, codeInitial = "", onReferentielsChange }) => {
+const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, codeInitial = "", onReferentielsChange, modele: modeleRecu = null }) => {
   const isEdit = !!stock;
   // ✅ ADMIN ou permission « Modifier tous les champs d'un produit » : rien n'est grisé
   const { isAdmin, hasPermission, hasAnyPermission, orgBoutiques = [] } = useAuth();
@@ -84,6 +84,10 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
     observation: stock?.observation || "",
   });
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
+  // ✅ « Ajouter ici » : copie de la fiche de même référence d'une autre boutique (tout reste modifiable)
+  const [modele, setModele] = useState(isEdit ? null : modeleRecu); // { source: { nom }, fiche }
+  const [modeleApplique, setModeleApplique] = useState(false);
+  const [suggestion, setSuggestion] = useState(null); // référence tapée qui existe ailleurs / ici
 
   useEffect(() => {
     getParametresAtelier().then((r) => {
@@ -99,6 +103,34 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
       }
     }).catch((e) => setErr(errMsg(e)));
   }, [stock]);
+
+  useEffect(() => {
+    if (!modele?.fiche || modeleApplique || !params) return;
+    const m = modele.fiche;
+    const t = Number(m.tauxTVA ?? 0);
+    const prix = Number(m.prixVente ?? m.prixIndicatif ?? 0);
+    const cat = referentiels.categories.find((c) => c._id === idOf(m.categorie));
+    setF((x) => ({
+      ...x,
+      designation: m.designation || x.designation, famille: cat ? idOf(cat.famille) : x.famille,
+      categorie: idOf(m.categorie), typeArticle: idOf(m.typeArticle), objet: idOf(m.objet), marque: idOf(m.marque), modele: idOf(m.modele),
+      code: m.code || x.code, reference: m.reference || x.reference, catalogue: idOf(m.catalogue), unite: m.unite || x.unite,
+      usage: m.usage === "mixte" ? "mixte" : "vente", tvaSource: m.tvaSource || "article", tauxTVA: m.tauxTVA ?? x.tauxTVA,
+      ...(params.prixTTC === false ? { puHT: prix, puTTC: r3(prix * (1 + t / 100)) } : { puTTC: prix, puHT: r3(prix / (1 + t / 100)) }),
+      ...(m.prixAchat !== null && m.prixAchat !== undefined ? { prixAchat: r3(m.prixAchat), prixAchatTTC: versTTC(r3(m.prixAchat), t) } : {}),
+      prixReparation: m.prixIndicatif ?? x.prixReparation, seuilAlerte: m.seuilAlerte ?? x.seuilAlerte, observation: m.observation || x.observation,
+    }));
+    setModeleApplique(true); setSuggestion(null);
+  }, [modele, modeleApplique, params]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const ref = String(f.reference || "").trim();
+    if (isEdit || modele || ref.length < 2) { setSuggestion(null); return undefined; } // eslint-disable-line react-hooks/set-state-in-effect
+    const t = setTimeout(() => {
+      apiClient.get("/stock/boutiques/modele", { params: { reference: ref } })
+        .then((r) => setSuggestion(r.data?.data?.fiche || r.data?.data?.dejaIci ? { ...r.data.data, ref } : null)).catch(() => setSuggestion(null));
+    }, 500);
+    return () => clearTimeout(t);
+  }, [f.reference, isEdit, modele]);
 
   // ✅ §2.8 Taux de la catégorie (niveau du catalogue, sinon type d'article) ; null = non renseigné (0 %)
   const [tauxCat, setTauxCat] = useState(null);
@@ -192,12 +224,27 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
           } : {};
           return updateStock(stock._id, { ...commun, ...complet, ...extra, ...(toutesBoutiques ? { toutesBoutiques: true } : {}) });
         }
-        return createStock({
-          ...commun, ...extra,
-          categorie: f.categorie || null, typeArticle: f.typeArticle, objet: f.objet || null, marque: f.marque || null, modele: f.modele || null,
+        // ✅ Copie d'une autre boutique (même référence) : créée avec SON nom et SON classement
+        //    (le contrôle « même référence = même produit » passe), puis vos changements appliqués à cette fiche
+        const copie = modele?.fiche && f.reference.trim() === String(modele.fiche.reference || "") ? modele.fiche : null;
+        const identite = copie
+          ? { designation: copie.designation, categorie: idOf(copie.categorie) || null, typeArticle: idOf(copie.typeArticle), objet: idOf(copie.objet) || null, marque: idOf(copie.marque) || null, modele: idOf(copie.modele) || null, qualite: idOf(copie.qualite) || null }
+          : { categorie: f.categorie || null, typeArticle: f.typeArticle, objet: f.objet || null, marque: f.marque || null, modele: f.modele || null };
+        const cree = await createStock({
+          ...commun, ...extra, ...identite,
           quantite: Number(f.quantite) || 0,
           ...(f.prixAchat !== "" ? { coutUnitaire: Number(f.prixAchat) } : {}),
         });
+        if (copie && cree?.data?.data?._id) {
+          const voulu = { designation: f.designation.trim(), categorie: f.categorie || null, typeArticle: f.typeArticle, objet: f.objet || null, marque: f.marque || null, modele: f.modele || null };
+          const change = Object.fromEntries(Object.entries(voulu).filter(([k, v]) => String(v || "") !== String(identite[k] || "")));
+          if (Object.keys(change).length) {
+            try { const u = await updateStock(cree.data.data._id, { ...change, confirmerDoublon: true }); return u; } catch (e2) {
+              informer({ title: "Produit ajouté", message: `Le produit est ajouté avec le nom et le classement de l'autre boutique ; vos changements n'ont pas pu être appliqués : ${errMsg(e2)}`, variant: "warning" });
+            }
+          }
+        }
+        return cree;
       };
       r = await envoyer();
       if (r === null) { setBusy(false); return; }
@@ -250,6 +297,21 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
     <FormModal show size="lg" title={isEdit ? "Modifier le produit" : "Nouveau produit"} onClose={onClose} onSubmit={save} busy={busy}
       enforceFocus={false} keyboard={!quickMarque && !quickModele}>
       <Alert msg={err} onClose={() => setErr(null)} />
+      {modele?.fiche && (
+        <div className="at-alert at-alert-info mb-2">
+          <span>Copie de la fiche de <b>{modele.source?.nom}</b> (même référence <b>{modele.fiche.reference}</b>, sans transfert). Tout reste modifiable :
+            saisissez la quantité de cette boutique ; le nom et le classement changés ne s'appliquent qu'ici.</span>
+        </div>
+      )}
+      {!modele && suggestion?.fiche && (
+        <div className="at-alert at-alert-warning mb-2">
+          <span>La référence <b>{suggestion.ref}</b> existe à <b>{suggestion.source?.nom}</b> (« {suggestion.fiche.designation} »).</span>
+          <button type="button" className="btn-modern btn-modern-primary btn-sm" onClick={() => { setModele(suggestion); setModeleApplique(false); }}>Reprendre sa fiche</button>
+        </div>
+      )}
+      {!modele && suggestion?.dejaIci && (
+        <div className="at-alert at-alert-warning mb-2"><span>La référence <b>{suggestion.ref}</b> existe déjà dans cette boutique (« {suggestion.dejaIci.designation} »).</span></div>
+      )}
       {/* ✅ §2.4 Même modification dans les autres boutiques (fiches de même référence) */}
       {isEdit && isAdmin() && orgBoutiques.length > 1 && (
         <label className="d-flex align-items-center gap-2 mt-2" style={{ fontSize: 13, cursor: "pointer" }}>

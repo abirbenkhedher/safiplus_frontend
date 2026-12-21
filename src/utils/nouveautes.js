@@ -12,6 +12,15 @@
 export const NOUVEAUTES = [
   // (les anciennes nouveautés ont été retirées le 2026-12-11 ; l'assistant les connaît toujours)
   {
+    id: "ajouter-ici-meme-reference",
+    date: "2026-12-21",
+    titre: "Ajouter dans ma boutique un article qui existe dans une autre",
+    aQuoiCa: "Un article existe dans une boutique mais pas dans la vôtre ? Dans Produits → « Stock des boutiques », cliquez sur « Ajouter ici » dans la colonne de votre boutique : le formulaire « Nouveau produit » s'ouvre rempli avec sa fiche (même référence, nom, classement, TVA, prix de vente et prix d'achat). Tout reste modifiable ; saisissez la quantité de votre boutique. Aucun transfert : le stock de l'autre boutique ne bouge pas. Dans « Nouveau produit », taper une référence qui existe ailleurs propose aussi « Reprendre sa fiche ».",
+    exemple: "Les SIM Ooredoo sont dans « test 2 » mais pas dans « test 1 » : depuis test 1, « Ajouter ici », quantité 50, enregistrer.",
+    ou: "Produits → Stock des boutiques → « Ajouter ici » ; Produits → Nouveau produit → Référence interne.",
+    lien: { nom: "Stock des boutiques", path: "/stock?onglet=boutiques" },
+  },
+  {
     id: "tableaux-pagination",
     date: "2026-12-20",
     titre: "Tous les tableaux ont le même aspect et une pagination",
