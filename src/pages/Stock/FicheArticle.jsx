@@ -10,6 +10,7 @@ import FactureAchatView from "../Atelier/FactureAchatView";
 import { errMsg } from "../../utils/atelier";
 import { dateCourte } from "../../utils/periodesVente";
 import "../../styles/atelier.css";
+import BoutonOuvrir from "../../components/common/BoutonOuvrir";
 
 // ============================================================
 // ✅ Cahier V1.9 §2–3 — Fiche article (double-clic dans la liste des articles)
@@ -230,6 +231,13 @@ const FicheArticle = ({ stock, periode, onClose, onChanged }) => {
                 {"dernierCoutAchat" in a && <Info label="Dernier prix d'achat HT">{dt3(a.dernierCoutAchat)}</Info>}
                 {"cmp" in a && <Info label="CMUP HT">{dt3(a.cmp)}</Info>}
                 <Info label="Prix de vente">{dt3(a.prixVente)}</Info>
+                {a.prixGros !== null && a.prixGros !== undefined && <Info label="Prix de gros (revendeurs)">{dt3(a.prixGros)}</Info>}
+                {a.promo && (
+                  <Info label="Prix promo en cours">
+                    <b style={{ color: "#dc2626" }}>{dt3(a.promo.prix)}</b>
+                    <span className="at-muted" style={{ fontSize: 12 }}> jusqu'au {String(a.promo.dateFin).split("-").reverse().join("/")}{a.promo.libelle ? ` · ${a.promo.libelle}` : ""}</span>
+                  </Info>
+                )}
               </div>
 
               {/* Stock par boutique */}
@@ -332,7 +340,7 @@ const FicheArticle = ({ stock, periode, onClose, onChanged }) => {
                     {(hist?.lignes || []).map((l) => (
                       <tr key={l._id} onDoubleClick={() => ouvrir(l)} style={{ cursor: l.documentId ? "pointer" : undefined, opacity: chargement ? 0.6 : 1 }}
                         title={l.documentId ? "Double-clic : ouvrir le justificatif" : undefined}>
-                        {cols.map(([t, f, right]) => <td key={t} className={right ? "text-end at-num" : ""}>{f(l)}</td>)}
+                        {cols.map(([t, f, right], j) => <td key={t} className={right ? "text-end at-num" : ""}>{j === 0 && l.documentId && <BoutonOuvrir onClick={() => ouvrir(l)} titre="Ouvrir le justificatif" />}{f(l)}</td>)}
                       </tr>
                     ))}
                   </tbody>

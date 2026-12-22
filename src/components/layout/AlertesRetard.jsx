@@ -127,8 +127,8 @@ const AlertesRetard = () => {
           border: "none",
           background: isOpen
             ? "linear-gradient(135deg, #ef4444, #dc2626)"
-            : "linear-gradient(135deg, #fef2f2, #fee2e2)",
-          color: isOpen ? "white" : "#dc2626",
+            : "linear-gradient(135deg, var(--alerte-fond), var(--alerte-fond-2))",
+          color: isOpen ? "white" : "var(--alerte-texte)",
           cursor: "pointer",
           display: "flex",
           alignItems: "center",
@@ -160,7 +160,7 @@ const AlertesRetard = () => {
             alignItems: "center",
             justifyContent: "center",
             padding: "0 5px",
-            border: "2px solid white",
+            border: "2px solid var(--surface)",
             boxShadow: "0 2px 6px rgba(0,0,0,0.2)",
             animation: "badgePulse 1.5s ease-in-out infinite",
           }}
@@ -190,8 +190,8 @@ const AlertesRetard = () => {
           <div
             style={{
               padding: "16px 18px",
-              background: "linear-gradient(135deg, #fee2e2, #fef2f2)",
-              borderBottom: "1px solid #fecaca",
+              background: "linear-gradient(135deg, var(--alerte-fond-2), var(--alerte-fond))",
+              borderBottom: "1px solid var(--alerte-bord)",
               display: "flex",
               alignItems: "center",
               gap: "10px",
@@ -219,7 +219,7 @@ const AlertesRetard = () => {
                 style={{
                   fontSize: "13px",
                   fontWeight: "800",
-                  color: "#991b1b",
+                  color: "var(--alerte-texte-fort)",
                 }}
               >
                 Alertes de délai
@@ -227,7 +227,7 @@ const AlertesRetard = () => {
               <div
                 style={{
                   fontSize: "11.5px",
-                  color: "#dc2626",
+                  color: "var(--alerte-texte)",
                   fontWeight: "600",
                 }}
               >
@@ -242,7 +242,7 @@ const AlertesRetard = () => {
                 borderRadius: "6px",
                 border: "none",
                 background: "var(--surface)",
-                color: "#991b1b",
+                color: "var(--alerte-texte-fort)",
                 cursor: "pointer",
                 display: "flex",
                 alignItems: "center",
@@ -278,7 +278,7 @@ const AlertesRetard = () => {
                   background: "var(--surface)",
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.background = "#fef2f2";
+                  e.currentTarget.style.background = "var(--alerte-fond)";
                   e.currentTarget.style.paddingLeft = "22px";
                 }}
                 onMouseLeave={(e) => {
@@ -292,9 +292,9 @@ const AlertesRetard = () => {
                     width: "40px",
                     height: "40px",
                     borderRadius: "10px",
-                    background: "linear-gradient(135deg, #fee2e2, #fef2f2)",
-                    border: "1px solid #fecaca",
-                    color: "#dc2626",
+                    background: "linear-gradient(135deg, var(--alerte-fond-2), var(--alerte-fond))",
+                    border: "1px solid var(--alerte-bord)",
+                    color: "var(--alerte-texte)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -321,7 +321,7 @@ const AlertesRetard = () => {
                         fontFamily: "monospace",
                         fontSize: "12.5px",
                         fontWeight: "800",
-                        color: "#991b1b",
+                        color: "var(--alerte-texte-fort)",
                       }}
                     >
                       {rep.numero}
@@ -356,7 +356,7 @@ const AlertesRetard = () => {
                   <div
                     style={{
                       fontSize: "11px",
-                      color: "#dc2626",
+                      color: "var(--alerte-texte)",
                       fontWeight: "600",
                       marginTop: "2px",
                     }}
@@ -367,7 +367,7 @@ const AlertesRetard = () => {
 
                 <FaChevronRight
                   size={12}
-                  style={{ color: "#dc2626", flexShrink: 0 }}
+                  style={{ color: "var(--alerte-texte)", flexShrink: 0 }}
                 />
               </div>
             ))}

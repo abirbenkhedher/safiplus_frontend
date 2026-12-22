@@ -15,7 +15,7 @@ import { ClientPicker } from "../../components/commercial/commun";
 //   part). Filtres : client, boutique, vendeur, caissier, banque, type, statut, échéance du / au.
 // ============================================================
 const VIDE = { client: "", clientLabel: "", boutique: "", vendeur: "", caissier: "", banque: "", type: "", statut: "", du: "", au: "" };
-const TYPES = [["", "Tous les types"], ["CREDIT", "Crédit libre (factures, tickets)"], ["TRAITE", "Traites"], ["CHEQUE", "Chèques"], ["REPARATION", "Réparations non facturées"], ["OCCASION", "Tranches occasion"]];
+const TYPES = [["", "Tous les types"], ["CREDIT", "Crédit libre (factures, tickets)"], ["TRAITE", "Traites"], ["CHEQUE", "Chèques"], ["REPARATION", "Réparations non facturées"], ["OCCASION", "Tranches occasion"], ["ANCIEN", "Anciens soldes (sans facture)"]];
 const STATUTS = [["", "Tous les statuts"], ["echu", "Échus"], ["aujourdhui", "À échéance aujourd'hui"], ["a_venir", "À venir"], ["sans_echeance", "Sans échéance"], ["en_portefeuille", "Titres en portefeuille"], ["remis_banque", "Titres remis à la banque"]];
 const TON = { echu: "danger", aujourdhui: "warning", a_venir: "primary", sans_echeance: "gray" };
 const MOIS = (k) => { const [a, m] = k.split("-"); return new Date(Number(a), Number(m) - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }); };

@@ -152,3 +152,6 @@ export const getAvoirsFournisseur = (params) => apiClient.get("/achats/avoirs", 
 export const getCompteursAchats = () => apiClient.get("/achats/compteurs");
 // ✅ Avance au fournisseur sur un bon de livraison pas encore facturé
 export const payerAvanceReception = (id, data) => apiClient.post(`/achats/receptions/${id}/avance`, data, idem());
+// ✅ Cahier V1.9 §14 : anciennes dettes fournisseur sans document
+export const createAncienSoldeFournisseur = (fournisseurId, data) => apiClient.post(`/achats/fournisseurs/${fournisseurId}/anciens-soldes`, data, idem());
+export const annulerAncienSoldeFournisseur = (id, motif) => apiClient.post(`/achats/anciens-soldes/${id}/annuler`, { motif }, idem());

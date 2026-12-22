@@ -49,3 +49,7 @@ export const useFiltreMemoire = (cle, initial) => {
 };
 
 export const viderFiltresMemoire = () => memoire.clear();
+
+// ✅ V1.9 §19 : accès direct (position de défilement, tri, page des tableaux), mêmes règles d'effacement
+export const lireMemoire = (cle) => memoire.get(cle);
+export const ecrireMemoire = (cle, v) => { if (cle) memoire.set(cle, v); };

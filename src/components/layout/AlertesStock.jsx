@@ -218,6 +218,15 @@ const styles = `
   [data-theme="dark"] .as-item:hover { background: #2a2416; }
   [data-theme="dark"] .as-name { color: #e5e7eb; }
   [data-theme="dark"] .as-foot { background: #151821; border-color: #2d3140; }
+  [data-theme="dark"] .as-btn:not(.open) { background: rgba(251, 191, 36, 0.14); color: #fbbf24; }
+  [data-theme="dark"] .as-badge { border-color: var(--surface); }
+  [data-theme="dark"] .as-head { background: rgba(251, 191, 36, 0.12); border-bottom-color: rgba(251, 191, 36, 0.3); }
+  [data-theme="dark"] .as-title { color: #fcd34d; }
+  [data-theme="dark"] .as-sub, [data-theme="dark"] .as-state.faible { color: #fbbf24; }
+  [data-theme="dark"] .as-close { color: #fcd34d; }
+  [data-theme="dark"] .as-dot.rupture { background: rgba(248, 113, 113, 0.15); color: #f87171; border-color: rgba(248, 113, 113, 0.35); }
+  [data-theme="dark"] .as-dot.faible { background: rgba(251, 191, 36, 0.14); color: #fbbf24; border-color: rgba(251, 191, 36, 0.35); }
+  [data-theme="dark"] .as-state.rupture { color: #f87171; }
 `;
 
 export default AlertesStock;

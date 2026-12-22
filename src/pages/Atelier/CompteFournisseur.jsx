@@ -1,11 +1,13 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { FaChevronDown, FaChevronRight, FaPrint, FaFileExcel, FaMoneyBillWave, FaHandHoldingUsd } from "react-icons/fa";
+import { FaChevronDown, FaChevronRight, FaPrint, FaFileExcel, FaMoneyBillWave, FaHandHoldingUsd, FaHistory } from "react-icons/fa";
 import { getCompteFournisseur, exporterReleveFournisseur } from "../../api/atelier";
 import { useAuth } from "../../context/AuthContext";
 import { FormModal, Tabs } from "../../components/atelier/ui";
 import TableauCompte from "../../components/commercial/TableauCompte";
 import ActionsTitreFournisseur from "../../components/commercial/ActionsTitreFournisseur";
 import ReglementFournisseurModal from "./ReglementFournisseurModal";
+import BoutonOuvrir from "../../components/common/BoutonOuvrir";
+import { AncienSoldeModal, OngletAnciensSoldes } from "../../components/commercial/AnciensSoldes";
 import FactureAchatView from "./FactureAchatView";
 import { MODES_FOURNISSEUR } from "./modesFournisseur";
 import { errMsg } from "../../utils/atelier";
@@ -22,7 +24,7 @@ import { dt, jour, heure, somme, periodeReleve, imprimerReleve } from "../../uti
 //   remise, débit, rejet, remplacement ; relevé PDF / Excel.
 // ============================================================
 const ETATS = [["", "Tous les documents"], ["Crédit libre", "Crédit libre"], ["En retard", "En retard"], ["Couverte par titre", "Couverte par titre"], ["Soldée", "Soldées"], ["Payée comptant", "Payées comptant"], ["Annulée", "Annulées"]];
-const ONGLETS = [["documents", "Documents"], ["articles", "Articles achetés"], ["reglements", "Règlements"], ["libres", "Crédits libres"], ["traites", "Traites"], ["cheques", "Chèques"], ["avances", "Avances et acomptes"], ["retours", "Retours et avoirs"], ["echeances", "Échéances"], ["releve", "Relevé"]];
+const ONGLETS = [["documents", "Documents"], ["articles", "Articles achetés"], ["reglements", "Règlements"], ["libres", "Crédits libres"], ["traites", "Traites"], ["cheques", "Chèques"], ["avances", "Avances et acomptes"], ["retours", "Retours et avoirs"], ["anciens", "Anciens soldes"], ["echeances", "Échéances"], ["releve", "Relevé"]];
 const TON = { emis: "#b45309", remis: "var(--primary)", a_echeance: "#b45309", echu: "var(--danger)", debite: "var(--success)", rejete: "var(--danger)", remplace: "var(--gray-500)", annule: "var(--gray-500)" };
 const ATTENTE = ["emis", "remis", "a_echeance", "echu"];
 const modeLabel = (m) => (MODES_FOURNISSEUR.find(([v]) => v === m) || [m, m])[1];
@@ -50,6 +52,7 @@ const CompteFournisseur = ({ fournisseurId, onClose, onChange }) => {
   const [au, setAu] = useState("");
   const [payer, setPayer] = useState(null);
   const [facture, setFacture] = useState(null);
+  const [ancien, setAncien] = useState(false); // §14 : saisie d'une ancienne dette
 
   useEffect(() => {
     let actif = true;
@@ -89,8 +92,8 @@ const CompteFournisseur = ({ fournisseurId, onClose, onChange }) => {
       ["Statut", (r) => <>{etatTitre(r)}{r.motifRejet && <div className="small text-muted">{r.motifRejet}</div>}{r.remplacePar && <div className="small text-muted">Remplacé par {r.remplacePar}</div>}{r.remplace && <div className="small text-muted">Remplace {r.remplace}</div>}</>],
       ["", actions],
     ];
-    const ouvrirFacture = (d) => { if (d?._id) setFacture(d._id); };
-    const facturesDues = (data.documents || []).filter((d) => d.creditLibre > 0 && d.statut !== "Annulée").map((d) => ({ _id: d._id, numero: d.numero, factureNumero: d.factureNumero, date: d.date, creditLibre: d.creditLibre }));
+    const ouvrirFacture = (d) => { if (d?.source === "AncienSolde") setOnglet("anciens"); else if (d?._id) setFacture(d._id); };
+    const facturesDues = (data.documents || []).filter((d) => d.source !== "AncienSolde" && d.creditLibre > 0 && d.statut !== "Annulée").map((d) => ({ _id: d._id, numero: d.numero, factureNumero: d.factureNumero, date: d.date, creditLibre: d.creditLibre }));
     const imprimer = () => imprimerReleve({
       titre: "Relevé de compte fournisseur", tiers: { nom: f.nom, code: f.reference, phone: f.telephone }, p: periodeReleve(data.releve || [], du, au), du, au,
       echeances: data.echeances, portee: nomPortee, colTitres: "Titres non débités", colTotal: "Total dû",
@@ -113,6 +116,7 @@ const CompteFournisseur = ({ fournisseurId, onClose, onChange }) => {
           {canPay && (
             <>
               <button type="button" className="btn-modern btn-modern-primary btn-sm" onClick={() => ouvrirPayer({ montantMax: c.creditLibre, factures: facturesDues })}><FaMoneyBillWave /> Payer / avance</button>
+              <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => setAncien(true)} title="Dette d'avant SAFITECK ou sans facture : sans achat, stock ni dépense"><FaHistory /> Ancien solde</button>
               {c.avance > 0 && <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => ouvrirPayer({ montantMax: c.avance, remboursement: true })}><FaHandHoldingUsd /> Argent rendu</button>}
             </>
           )}
@@ -179,9 +183,9 @@ const CompteFournisseur = ({ fournisseurId, onClose, onChange }) => {
                     return (
                       <Fragment key={d._id}>
                         <tr onDoubleClick={() => ouvrirFacture(d)} style={{ cursor: "pointer", opacity: d.statut === "Annulée" ? 0.55 : 1 }}>
-                          <td style={{ width: 28 }}>{d.lignes?.length > 0 && <button type="button" className="at-icon-btn" onClick={() => basculer(String(d._id))} aria-label={ouvert ? "Masquer les articles" : "Voir les articles"}>{ouvert ? <FaChevronDown size={10} /> : <FaChevronRight size={10} />}</button>}</td>
+                          <td style={{ width: 28, whiteSpace: "nowrap" }}><BoutonOuvrir onClick={() => ouvrirFacture(d)} titre="Ouvrir la facture" />{d.lignes?.length > 0 && <button type="button" className="at-icon-btn" onClick={() => basculer(String(d._id))} aria-label={ouvert ? "Masquer les articles" : "Voir les articles"}>{ouvert ? <FaChevronDown size={10} /> : <FaChevronRight size={10} />}</button>}</td>
                           <td>{jour(d.date)} <span className="text-muted small">{heure(d.date)}</span></td>
-                          <td><b>{d.numero}</b></td><td>{d.factureNumero || "—"}</td><td>{d.boutique || "—"}</td>
+                          <td><b>{d.numero}</b>{d.source === "AncienSolde" && <div className="small text-muted">{d.libelleType}{d.motif ? ` · ${d.motif}` : ""}</div>}</td><td>{d.factureNumero || "—"}</td><td>{d.boutique || "—"}</td>
                           <td className="text-end at-num">{dt(d.total)}</td><td className="text-end at-num">{dt(d.regle)}</td>
                           <td className="text-end at-num">{d.traites ? <b style={{ color: "var(--primary)" }}>{dt(d.traites)}</b> : "—"}</td>
                           <td className="text-end at-num">{d.cheques ? <b style={{ color: "var(--primary)" }}>{dt(d.cheques)}</b> : "—"}</td>
@@ -248,6 +252,13 @@ const CompteFournisseur = ({ fournisseurId, onClose, onChange }) => {
             cols={[["Date", (a) => jour(a.date)], ["N°", (a) => <b>{a.numero}</b>], ["Type", (a) => (a.nature === "retour" ? "Retour d'articles" : "Avoir")], ["Facture", (a) => a.facture || "—"], ["Motif", (a) => a.motif], ["Boutique", (a) => a.boutique || "—"], ["Montant", (a) => dt(a.montant), 1]]}
             total={["Total", "", "", "", "", "", dt(somme(data.avoirs || [], "montant"))]} />
         )}
+        {onglet === "anciens" && (
+          <OngletAnciensSoldes
+            tiers="fournisseur" tiersId={fournisseurId} rows={data.anciensSoldes || []} canPay={canPay}
+            onRegler={(a) => ouvrirPayer({ montantMax: a.reste, ancienSolde: a })}
+            onDone={(t) => apres(true, t)} onError={(t) => apres(false, t)}
+          />
+        )}
         {onglet === "echeances" && (
           <TableauCompte rows={data.echeances || []} vide="Aucune échéance en cours"
             cols={[["Échéance", (e) => <span style={{ color: e.date && new Date(e.date) < new Date(new Date().toDateString()) ? "var(--danger)" : undefined }}>{e.date ? jour(e.date) : "Sans échéance"}</span>], ["Type", (e) => e.type], ["N°", (e) => <b>{e.numero || "—"}</b>], ["Factures", (e) => (e.documents || []).join(", ") || "—"], ["Banque", (e) => e.banque || "—"], ["Montant", (e) => dt(e.montant), 1], ["Statut", (e) => e.statut]]}
@@ -283,6 +294,15 @@ const CompteFournisseur = ({ fournisseurId, onClose, onChange }) => {
       {payer && f && (
         <ReglementFournisseurModal fournisseur={f} {...payer} onClose={() => setPayer(null)}
           onSaved={(r) => { setPayer(null); apres(true, `${r.numero} enregistré : ${dt(r.montant)} DT`); }} />
+      )}
+      {ancien && f && (
+        <AncienSoldeModal
+          tiers="fournisseur" tiersId={fournisseurId} nom={f.nom}
+          boutiques={data?.parBoutique?.lignes || null}
+          boutiqueParDefaut={boutique && boutique !== "toutes" ? boutique : (data?.portee?.courante !== "toutes" ? data?.portee?.courante || "" : "")}
+          onClose={() => setAncien(false)}
+          onSaved={(a) => { setAncien(false); setOnglet("anciens"); apres(true, `${a.numero} enregistré : ${dt(a.montant)} DT`); }}
+        />
       )}
       {facture && <FactureAchatView id={facture} params={{}} canValidate={false} canCancel={false} onClose={() => setFacture(null)} onChanged={() => setMaj((v) => v + 1)} onEdit={() => {}} />}
     </FormModal>

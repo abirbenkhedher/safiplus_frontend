@@ -12,6 +12,40 @@
 export const NOUVEAUTES = [
   // (les anciennes nouveautés ont été retirées le 2026-12-21 ; l'assistant les connaît toujours)
   {
+    id: "prix-de-gros-revendeurs",
+    date: "2026-12-22",
+    titre: "Prix de gros pour les clients revendeurs",
+    aQuoiCa: "Donnez à un produit un « Prix de gros » (facultatif, par boutique) et cochez « Client revendeur » sur la fiche de vos clients professionnels (réparateurs, magasins…). À la vente comptoir et sur les factures, devis et BL, un client revendeur paie automatiquement le prix de gros (badge GROS, prix normal barré) ; les autres clients paient le prix normal. Si une promotion est en cours, le prix le plus bas des deux est proposé. Le prix reste modifiable à la main.",
+    exemple: "Écran iPhone 11 vendu 120 DT, prix de gros 95 DT : un particulier paie 120 DT ; « Phone Sfax » (client revendeur) paie 95 DT.",
+    ou: "Stock → Produits → modifier un produit → « Prix de gros » ; Clients → modifier un client → « Client revendeur ».",
+    lien: { nom: "Produits", path: "/stock" },
+  },
+  {
+    id: "prix-promotionnel-programme",
+    date: "2026-12-22",
+    titre: "Prix promotionnel programmé : vendu à un autre prix du … au …, puis retour automatique",
+    aQuoiCa: "Programmez une promotion sur un ou plusieurs articles : un nouveau prix ou une remise en %, avec une date de début et une date de fin, dans une ou plusieurs boutiques. Pendant la période, la vente comptoir et les factures proposent le prix promo (badge PROMO, prix normal barré). Le prix de vente normal n'est jamais modifié : le lendemain de la date de fin, il revient tout seul, sans rien faire. On peut programmer à l'avance, arrêter une promotion avant sa fin, et voir combien d'articles ont été vendus en promo.",
+    exemple: "Chargeur 45 W vendu 35 DT : promotion à 25 DT du 21/11/2026 au 05/12/2026 → il passe à 25 DT à la caisse jusqu'au 05/12, et revient à 35 DT le 06/12 au matin.",
+    ou: "Stock → onglet « Promotions » → « Programmer une promotion ».",
+    lien: { nom: "Promotions", path: "/stock?onglet=promotions" },
+  },
+  {
+    id: "listes-retour-meme-endroit",
+    date: "2026-12-22",
+    titre: "Les listes se retrouvent comme vous les avez laissées ; « Consulter » sur téléphone",
+    aQuoiCa: "Quand vous ouvrez une fiche, un compte ou une autre page puis revenez sur une liste (articles, clients, fournisseurs, échéances…), vous retrouvez le même tri, la même page, le même nombre de lignes par page et le même endroit dans la page, en plus des filtres, de la recherche et des colonnes choisies. Tout s'efface avec « Effacer les filtres », en rechargeant la page ou à la déconnexion. Sur téléphone et tablette, là où il fallait un double-clic, un bouton 👁 « Consulter » ouvre la fiche, l'historique ou le document. Les totaux des listes de traites et chèques comptent toutes les lignes, même quand la liste est très longue. Annuler un paiement fournisseur ou un ancien solde demande le droit « annuler une opération », comme pour les clients.",
+    exemple: "Liste des articles triée par « Qté vendue », page 3 : vous ouvrez la fiche d'un article, vous la fermez ou revenez de la vente comptoir → vous êtes toujours page 3, au même endroit, avec le même tri.",
+    ou: "Toutes les listes ; sur téléphone : bouton 👁 au début de la ligne.",
+  },
+  {
+    id: "anciens-soldes-sans-document",
+    date: "2026-12-22",
+    titre: "Anciennes créances et dettes : reprendre ce qu'on vous doit (ou ce que vous devez) d'avant SAFITECK",
+    aQuoiCa: "Dans le compte d'un client ou d'un fournisseur, le bouton « Ancien solde » enregistre un montant dû d'avant SAFITECK, ou un crédit sans facture enregistrée : date d'origine, montant, motif, observation, boutique, et si vous les avez l'échéance et la référence (n° de l'ancienne facture, du carnet…). Le montant s'ajoute au « Reste à payer », au relevé et aux échéances, sans créer de vente, d'achat, de mouvement de stock, de dépense, de chiffre d'affaires ni de bénéfice. On le règle ensuite comme d'habitude (espèces, virement, chèque, traite), en une ou plusieurs fois, depuis l'onglet « Anciens soldes ». Un administrateur peut aussi saisir une régularisation, qui augmente ou diminue le reste à payer. Tant qu'un ancien solde n'a reçu aucun règlement, on peut l'annuler avec un motif.",
+    exemple: "Ahmed vous devait 350 DT sur l'ancien carnet : Ancien solde → 350 DT, motif « Ancien carnet » → son reste à payer passe à 350 DT. Il donne un chèque de 200 DT : « Régler » → il reste 150 DT, plus 200 DT de chèque à encaisser. ABC Distribution : ancienne facture de 2 500 DT → reste à payer 2 500 DT, payée par traite le mois suivant.",
+    ou: "Clients → fiche client → Compte du client → « Ancien solde » ; Achats → Fournisseurs (double-clic) → « Ancien solde » ; onglet « Anciens soldes » des deux comptes.",
+  },
+  {
     id: "facture-achat-acompte-traite",
     date: "2026-12-21",
     titre: "Facture d'achat : acompte payé tout de suite, ou traite / chèque suivi",

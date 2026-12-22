@@ -13,7 +13,8 @@ import { MODES_FOURNISSEUR } from "./modesFournisseur";
 
 const r3 = (v) => Math.round((Number(v) || 0) * 1000) / 1000;
 
-const ReglementFournisseurModal = ({ fournisseur, montantMax, facture = null, factures = null, remboursement = false, onClose, onSaved }) => {
+// ancienSolde : { _id, numero, reste } → paiement d'une ancienne dette sans document (V1.9 §14)
+const ReglementFournisseurModal = ({ fournisseur, montantMax, facture = null, factures = null, remboursement = false, ancienSolde = null, onClose, onSaved }) => {
   const [f, setF] = useState({ montant: montantMax > 0 ? montantMax : "", mode: "ESPECES", reference: "", dateEcheance: "", date: isoDay(), banque: "", compteBancaire: "", dateEmission: "", nonRemis: false, avance: false, observation: "" });
   const [choix, setChoix] = useState({}); // factureId → montant (répartition choisie)
   const [err, setErr] = useState(null);
@@ -21,7 +22,7 @@ const ReglementFournisseurModal = ({ fournisseur, montantMax, facture = null, fa
   const avecRef = ["CHEQUE", "TRAITE", "VIREMENT"].includes(f.mode);
   const titre = ["CHEQUE", "TRAITE"].includes(f.mode);
   const choixActifs = Object.entries(choix).filter(([, m]) => Number(m) > 0);
-  const repartition = !remboursement && !facture && !f.avance && choixActifs.length > 0;
+  const repartition = !remboursement && !facture && !ancienSolde && !f.avance && choixActifs.length > 0;
   const totalChoix = r3(choixActifs.reduce((s, [, m]) => s + Number(m), 0));
   const appliquer = (n) => {
     setChoix(n);
@@ -44,7 +45,8 @@ const ReglementFournisseurModal = ({ fournisseur, montantMax, facture = null, fa
         fournisseurRef: fournisseur._id, sens: remboursement ? "REMBOURSEMENT" : "PAIEMENT", montant, mode: f.mode,
         reference: f.reference, dateEcheance: f.dateEcheance || null, date: f.date, observation: f.observation,
         ...(titre && !remboursement ? { banque: f.banque, compteBancaire: f.compteBancaire, dateEmission: f.dateEmission || null, nonRemis: f.nonRemis } : {}),
-        ...(f.avance && !remboursement ? { avance: true } : {}),
+        ...(f.avance && !remboursement && !ancienSolde ? { avance: true } : {}),
+        ...(ancienSolde ? { ancienSolde: ancienSolde._id } : {}),
         ...(facture && !remboursement && !f.avance ? { affectations: [{ depense: facture._id, montant }] } : {}),
         ...(repartition ? { affectations: choixActifs.map(([depense, m]) => ({ depense, montant: r3(m) })) } : {}),
       });
@@ -54,12 +56,14 @@ const ReglementFournisseurModal = ({ fournisseur, montantMax, facture = null, fa
   };
 
   return (
-    <FormModal show size={factures?.length ? "lg" : undefined} title={remboursement ? `Argent rendu par ${fournisseur.nom}` : `Payer ${fournisseur.nom}`} submitLabel={remboursement ? "Enregistrer" : "Payer"}
+    <FormModal show size={factures?.length ? "lg" : undefined} title={remboursement ? `Argent rendu par ${fournisseur.nom}` : ancienSolde ? `Payer l'ancien solde ${ancienSolde.numero}` : `Payer ${fournisseur.nom}`} submitLabel={remboursement ? "Enregistrer" : "Payer"}
       busy={busy} onClose={onClose} onSubmit={submit}>
       <Alert msg={err} onClose={() => setErr(null)} />
       <div className="at-hint mb-3" style={{ fontStyle: "normal" }}>
         {remboursement
           ? `Crédit chez ce fournisseur : ${tnd(montantMax)}.`
+          : ancienSolde
+            ? `Ancien solde ${ancienSolde.numero} — reste à payer ${tnd(montantMax)}. Ce paiement ne touche aucune facture.`
           : f.avance
             ? "Avance sans facture : elle diminue ce que vous devez à ce fournisseur."
             : facture
@@ -70,7 +74,7 @@ const ReglementFournisseurModal = ({ fournisseur, montantMax, facture = null, fa
         {f.mode === "ESPECES" && " Espèces : le montant est compté dans la caisse ouverte."}
         {titre && !remboursement && (f.nonRemis ? " Pas encore remis : la dette reste à payer jusqu'à la remise au fournisseur." : " Remis au fournisseur : la dette est couverte, le titre reste « à débiter » jusqu'au débit.")}
       </div>
-      {!remboursement && !facture && !f.avance && factures?.length > 0 && (
+      {!remboursement && !facture && !ancienSolde && !f.avance && factures?.length > 0 && (
         <div className="at-table-wrap mb-3" style={{ maxHeight: 220, overflowY: "auto" }}>
           <table className="at-table">
             <thead><tr><th /><th>Facture</th><th>Date</th><th className="text-end">Reste</th><th className="text-end">À régler</th></tr></thead>
@@ -120,7 +124,7 @@ const ReglementFournisseurModal = ({ fournisseur, montantMax, facture = null, fa
             )}
           </>
         )}
-        {!remboursement && !facture && (
+        {!remboursement && !facture && !ancienSolde && (
           <div className="col-12">
             <label className="d-flex align-items-center gap-2" style={{ cursor: "pointer" }}>
               <input type="checkbox" checked={f.avance} onChange={(e) => { setChoix({}); setF({ ...f, avance: e.target.checked }); }} />

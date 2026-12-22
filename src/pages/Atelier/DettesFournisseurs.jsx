@@ -5,6 +5,7 @@ import { confirmer } from "../../utils/dialog";
 import { Alert, Table, FormModal, IconBtn, Kpi } from "../../components/atelier/ui";
 import { tnd, dateFr, errMsg, askMotif } from "../../utils/atelier";
 import ReglementFournisseurModal from "./ReglementFournisseurModal";
+import { useAuth } from "../../context/AuthContext";
 import { MODES_FOURNISSEUR } from "./modesFournisseur";
 
 // ============================================================
@@ -14,6 +15,7 @@ import { MODES_FOURNISSEUR } from "./modesFournisseur";
 const modeLabel = (m) => (MODES_FOURNISSEUR.find(([v]) => v === m) || [m, m])[1];
 
 const DettesFournisseurs = ({ onFactureCreee }) => {
+  const peutAnnuler = useAuth().hasPermission("operations_annuler"); // ✅ V1.9 §19
   const [data, setData] = useState(null);
   const [detail, setDetail] = useState(null);
   const [payer, setPayer] = useState(null); // { fournisseur, montantMax, facture?, remboursement? }
@@ -119,7 +121,7 @@ const DettesFournisseurs = ({ onFactureCreee }) => {
               {
                 label: "", render: (r) => (r.statut === "annule"
                   ? <span className="badge-modern badge-modern-danger" title={r.motifAnnulation}>Annulé</span>
-                  : <IconBtn title="Annuler (chèque rejeté, erreur…)" tone="danger" onClick={async () => {
+                  : peutAnnuler && <IconBtn title="Annuler (chèque rejeté, erreur…)" tone="danger" onClick={async () => {
                     const m = await askMotif("Motif d'annulation :");
                     if (m) { try { await annulerReglementFournisseur(r._id, m); apres(`${r.numero} annulé`); } catch (e) { setMsg({ text: errMsg(e) }); } }
                   }}><FaBan /></IconBtn>),

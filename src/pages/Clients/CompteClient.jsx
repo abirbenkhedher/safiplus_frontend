@@ -1,12 +1,14 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaChevronDown, FaChevronRight, FaPrint, FaFileExcel, FaHandHoldingUsd } from "react-icons/fa";
+import { FaChevronDown, FaChevronRight, FaPrint, FaFileExcel, FaHandHoldingUsd, FaHistory } from "react-icons/fa";
 import { errMsg } from "../../utils/atelier";
 import { useAuth } from "../../context/AuthContext";
 import { Tabs } from "../../components/atelier/ui";
 import ActionsTitre from "../../components/commercial/ActionsTitre";
 import { modeLabel, getCompteClient, exporterReleveClient } from "../../api/ventes";
 import ReglementModal from "../../components/commercial/ReglementModal";
+import BoutonOuvrir from "../../components/common/BoutonOuvrir";
+import { AncienSoldeModal, OngletAnciensSoldes } from "../../components/commercial/AnciensSoldes";
 import { clientLabel } from "../../components/commercial/calculs";
 import { blockInGlobalView } from "../../utils/boutiqueStorage";
 import "../../styles/atelier.css";
@@ -22,7 +24,7 @@ import "../../styles/atelier.css";
 const dt = (v) => (v === null || v === undefined ? "—" : Number(v).toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }));
 const jour = (d) => (d ? new Date(d).toLocaleDateString("fr-FR") : "—");
 const heure = (d) => (d ? new Date(d).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "");
-const TYPES = { FACTURE: "Facture", TICKET: "Ticket", BL: "Bon de livraison", AVOIR: "Avoir", RETOUR: "Bon de retour", REPARATION: "Réparation", OCCASION: "Vente occasion" };
+const TYPES = { FACTURE: "Facture", TICKET: "Ticket", BL: "Bon de livraison", AVOIR: "Avoir", RETOUR: "Bon de retour", REPARATION: "Réparation", OCCASION: "Vente occasion", ANCIEN_SOLDE: "Ancien solde" };
 const ETATS = [["", "Tous les documents"], ["Crédit libre", "Crédit libre"], ["En retard", "En retard"], ["Couvert par titre", "Couvert par titre"], ["Soldé", "Soldés"], ["À facturer", "BL à facturer"], ["Annulé", "Annulés"]];
 
 // Petit tableau générique des onglets : colonnes [titre, rendu, droite?], total facultatif
@@ -34,7 +36,7 @@ const Tableau = ({ cols, rows, vide = "Aucune ligne", onOpen, total }) => (
         {rows.length === 0 && <tr><td colSpan={cols.length} className="at-empty">{vide}</td></tr>}
         {rows.map((r, i) => (
           <tr key={r._id || i} onDoubleClick={onOpen ? () => onOpen(r) : undefined} style={{ cursor: onOpen ? "pointer" : undefined, opacity: r.statut === "annule" || r.statut === "Annulé" ? 0.55 : 1 }}>
-            {cols.map(([, f, d], j) => <td key={j} className={d ? "text-end at-num" : undefined}>{f(r)}</td>)}
+            {cols.map(([, f, d], j) => <td key={j} className={d ? "text-end at-num" : undefined}>{j === 0 && onOpen && <BoutonOuvrir onClick={() => onOpen(r)} titre="Ouvrir" />}{f(r)}</td>)}
           </tr>
         ))}
       </tbody>
@@ -44,7 +46,7 @@ const Tableau = ({ cols, rows, vide = "Aucune ligne", onOpen, total }) => (
 );
 const somme = (rows, k) => rows.reduce((s, r) => s + Math.round((Number(r[k]) || 0) * 1000), 0) / 1000;
 const TON_TITRE = { en_portefeuille: "var(--primary)", remis_banque: "var(--primary)", a_echeance: "#b45309", echu: "var(--danger)", encaisse: "var(--success)", impaye: "var(--danger)", remplace: "var(--gray-500)", annule: "var(--gray-500)" };
-const ONGLETS = [["documents", "Documents"], ["articles", "Articles achetés"], ["reglements", "Règlements"], ["libres", "Crédits libres"], ["traites", "Traites"], ["cheques", "Chèques"], ["avances", "Avances et acomptes"], ["retours", "Retours et avoirs"], ["echeances", "Échéances"], ["releve", "Relevé"]];
+const ONGLETS = [["documents", "Documents"], ["articles", "Articles achetés"], ["reglements", "Règlements"], ["libres", "Crédits libres"], ["traites", "Traites"], ["cheques", "Chèques"], ["avances", "Avances et acomptes"], ["retours", "Retours et avoirs"], ["anciens", "Anciens soldes"], ["echeances", "Échéances"], ["releve", "Relevé"]];
 // §7 / §9 : relevé sur une période (même calcul que le serveur pour l'Excel)
 const periodeReleve = (tout, du, au) => {
   const debut = du ? new Date(`${du}T00:00:00`) : null;
@@ -98,6 +100,7 @@ const CompteClient = ({ clientId, client = null, version = 0, onChange }) => {
   const [au, setAu] = useState("");
   const [boutique, setBoutique] = useState(""); // §8 : "" boutique connectée, id, "toutes"
   const [reglement, setReglement] = useState(null);
+  const [ancien, setAncien] = useState(false); // §14 : saisie d'une ancienne créance
   const { hasPermission } = useAuth();
   const canPay = hasPermission("reglements");
 
@@ -144,7 +147,9 @@ const CompteClient = ({ clientId, client = null, version = 0, onChange }) => {
     if (d.source === "DocumentVente") navigate(`/ventes?doc=${d._id}`);
     else if (d.source === "Reparation") navigate(`/reparations/${d._id}`);
     else if (d.source === "VenteOccasion") navigate("/ventes-occasion");
+    else if (d.source === "AncienSolde") setOnglet("anciens");
   };
+  const fait = (ok, text) => { setNote({ ok, text }); if (ok) { setMaj((v) => v + 1); onChange?.(); } };
 
   return (
     <div className="card-modern mb-3" style={{ padding: 16 }}>
@@ -163,6 +168,7 @@ const CompteClient = ({ clientId, client = null, version = 0, onChange }) => {
         {canPay && (
           <>
             <button type="button" className="btn-modern btn-modern-primary btn-sm" onClick={() => { if (!blockInGlobalView()) setReglement({ remboursement: false }); }}><FaHandHoldingUsd /> Encaisser / avance</button>
+            <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => setAncien(true)} title="Créance d'avant SAFITECK ou sans facture : sans vente, stock ni chiffre d'affaires"><FaHistory /> Ancien solde</button>
             <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => { setOnglet("traites"); }}>Traites</button>
             <button type="button" className="btn-modern btn-modern-outline btn-sm" onClick={() => { setOnglet("cheques"); }}>Chèques</button>
           </>
@@ -235,7 +241,8 @@ const CompteClient = ({ clientId, client = null, version = 0, onChange }) => {
               return (
                 <Fragment key={d._id}>
                   <tr onDoubleClick={() => ouvrir(d)} style={{ cursor: "pointer", opacity: d.statut === "Annulé" ? 0.55 : 1 }} title="Double-clic : ouvrir le document">
-                    <td style={{ width: 28 }}>
+                    <td style={{ width: 28, whiteSpace: "nowrap" }}>
+                      <BoutonOuvrir onClick={() => ouvrir(d)} titre="Ouvrir le document" />
                       {d.lignes?.length > 0 && (
                         <button type="button" className="at-icon-btn" onClick={() => basculer(String(d._id))} aria-label={ouvert ? "Masquer les articles" : "Voir les articles"}>
                           {ouvert ? <FaChevronDown size={10} /> : <FaChevronRight size={10} />}
@@ -243,7 +250,7 @@ const CompteClient = ({ clientId, client = null, version = 0, onChange }) => {
                       )}
                     </td>
                     <td>{jour(d.date)} <span className="text-muted small">{heure(d.date)}</span></td>
-                    <td><b>{d.numero || "—"}</b> <span className="text-muted small">{TYPES[d.type] || d.type}</span></td>
+                    <td><b>{d.numero || "—"}</b> <span className="text-muted small">{d.libelleType || TYPES[d.type] || d.type}</span>{d.motif && <div className="small text-muted">{d.motif}</div>}</td>
                     <td>{d.boutique || "—"}</td><td>{d.vendeur || "—"}</td><td>{d.caissier || "—"}</td>
                     <td className="text-end at-num">{dt(d.total)}</td>
                     <td className="text-end at-num">{dt(d.encaisse)}</td>
@@ -349,6 +356,13 @@ const CompteClient = ({ clientId, client = null, version = 0, onChange }) => {
           />
         );
       })()}
+      {onglet === "anciens" && (
+        <OngletAnciensSoldes
+          tiers="client" tiersId={clientId} rows={data.anciensSoldes || []} canPay={canPay}
+          onRegler={(a) => { if (!blockInGlobalView()) setReglement({ remboursement: false, ancienSolde: a }); }}
+          onDone={(t) => fait(true, t)} onError={(t) => fait(false, t)}
+        />
+      )}
       {onglet === "echeances" && (
         <Tableau
           rows={data.echeances || []} vide="Aucune échéance en cours"
@@ -383,8 +397,18 @@ const CompteClient = ({ clientId, client = null, version = 0, onChange }) => {
         <ReglementModal
           client={{ id: clientId, label: client ? clientLabel(client) : "" }}
           remboursement={reglement.remboursement}
+          ancienSolde={reglement.ancienSolde || null}
           onClose={() => setReglement(null)}
           onSaved={(r) => { setReglement(null); setNote({ ok: true, text: `Règlement ${r.numero} enregistré` }); setMaj((v) => v + 1); onChange?.(); }}
+        />
+      )}
+      {ancien && (
+        <AncienSoldeModal
+          tiers="client" tiersId={clientId} nom={client ? clientLabel(client) : ""}
+          boutiques={data.parBoutique?.lignes || null}
+          boutiqueParDefaut={boutique && boutique !== "toutes" ? boutique : (data.portee?.courante !== "toutes" ? data.portee?.courante || "" : "")}
+          onClose={() => setAncien(false)}
+          onSaved={(a) => { setAncien(false); setOnglet("anciens"); fait(true, `${a.numero} enregistré : ${dt(a.montant)} DT`); }}
         />
       )}
     </div>

@@ -6,6 +6,7 @@ import {
   getArticlesComptoir, getFavorisComptoir, venteComptoir, getComptoirJour, getParametresVente, nouvelleCleVente, MODES_REGLEMENT, MODE_CREDIT, modeLabel, getSolde,
 } from "../../api/ventes";
 import { getStockReferentiels, getAutresBoutiques } from "../../api/stock";
+import { getClient } from "../../api/clients";
 import ProduitForm from "../Stock/ProduitForm";
 import RetourClientModal from "../../components/commercial/RetourClientModal";
 import GrilleComptoirModal from "../../components/commercial/GrilleComptoirModal";
@@ -56,6 +57,7 @@ const Comptoir = () => {
   const majResultats = (l) => { setResultats(l); setSurligne(-1); };
   const [panier, setPanier] = useState([]);
   const [client, setClient] = useState(null);
+  const [revendeur, setRevendeur] = useState(false); // ✅ client revendeur : prix de gros
   // ✅ Commercial qui a réalisé la vente (vide = le caissier) ; gardé d'une vente à l'autre
   const [commercial, setCommercial] = useState(null);
   const [mixte, setMixte] = useState(false);
@@ -107,7 +109,19 @@ const Comptoir = () => {
   };
 
   const prixSaisis = baseCommerce(params);
-  const prixDe = (a) => prixVersBase(a.prix, params, prixSaisis, a.tauxTVA ?? params?.tauxTVA ?? 19);
+  // ✅ Prix promotionnel en cours (le prix normal n'est jamais modifié)
+  const prixNormalDe = (a) => prixVersBase(a.prix, params, prixSaisis, a.tauxTVA ?? params?.tauxTVA ?? 19);
+  // ✅ Prix de gros (client revendeur) ; avec une promo en même temps : le plus bas des deux
+  const tarifDe = (a, rev = revendeur) => {
+    const t = a.tauxTVA ?? params?.tauxTVA ?? 19;
+    const normal = prixNormalDe(a);
+    const promo = a.promo ? prixVersBase(a.promo.prix, params, prixSaisis, t) : null;
+    const gros = rev && a.prixGros !== null && a.prixGros !== undefined ? prixVersBase(a.prixGros, params, prixSaisis, t) : null;
+    if (promo !== null && (gros === null || promo <= gros)) return { prix: promo, promotion: a.promo._id, tarifGros: false, prixNormal: normal };
+    if (gros !== null) return { prix: gros, promotion: null, tarifGros: true, prixNormal: normal };
+    return { prix: normal, promotion: null, tarifGros: false, prixNormal: null };
+  };
+  const prixDe = (a) => tarifDe(a).prix;
   const tva = Number(params?.tauxTVA ?? 19);
   const tot = calcTotaux(panier, prixSaisis);
   const recuTotal = mixte ? r3(paiements.reduce((s, p) => s + (Number(p.montant) || 0), 0)) : (recu === "" ? tot.net : Number(recu) || 0);
@@ -165,6 +179,21 @@ const Comptoir = () => {
     getSolde(client.id).then((r) => { if (actif) setCredit(Number(r.data.data?.creditDisponible) || 0); }).catch(() => {});
     return () => { actif = false; };
   }, [client?.id]);
+  // ✅ Client revendeur ? (prix de gros) — lu sur la fiche du client choisi
+  useEffect(() => {
+    if (!client?.id) { setRevendeur(false); return undefined; }
+    let actif = true;
+    getClient(client.id).then((r) => { if (actif) setRevendeur(!!r?.data?.revendeur); }).catch(() => { if (actif) setRevendeur(false); });
+    return () => { actif = false; };
+  }, [client?.id]);
+  // Client changé : les lignes au prix automatique suivent (gros ↔ normal) ; un prix tapé à la main reste
+  useEffect(() => {
+    setPanier((p) => p.map((l) => {
+      if (l.type !== "article" || !l.art || Math.abs(Number(l.prixUnitaire) - Number(l.prixAuto)) >= 0.0005) return l;
+      const t = tarifDe(l.art, revendeur);
+      return { ...l, prixUnitaire: t.prix, prixAuto: t.prix, promotion: t.promotion, tarifGros: t.tarifGros, prixNormal: t.prixNormal };
+    }));
+  }, [revendeur]); // eslint-disable-line react-hooks/exhaustive-deps
   const creditClient = client?.id ? credit : 0;
   const modes = [...MODES_REGLEMENT, ...(creditClient > 0 ? [MODE_CREDIT] : [])];
 
@@ -173,7 +202,11 @@ const Comptoir = () => {
       const i = p.findIndex((l) => l.stock === a._id);
       if (i >= 0) return p.map((l, j) => (j === i ? { ...l, quantite: Number(l.quantite) + 1 } : l));
       // cmp : coût moyen HT (seulement si autorisé) — affiché à l'écran, jamais envoyé ni imprimé
-      return [...p, { type: "article", stock: a._id, designation: a.designation, code: a.code, dispo: a.quantite, quantite: 1, prixUnitaire: prixDe(a), remisePct: 0, tauxTVA: a.tauxTVA ?? tva, cmp: a.cmp ?? null }];
+      const t = tarifDe(a);
+      // art : de quoi recalculer le prix si le client change (revendeur ou non)
+      return [...p, { type: "article", stock: a._id, designation: a.designation, code: a.code, dispo: a.quantite, quantite: 1, prixUnitaire: t.prix, remisePct: 0, tauxTVA: a.tauxTVA ?? tva, cmp: a.cmp ?? null,
+        promotion: t.promotion, tarifGros: t.tarifGros, prixAuto: t.prix, prixNormal: t.prixNormal,
+        art: { prix: a.prix, promo: a.promo || null, prixGros: a.prixGros ?? null, tauxTVA: a.tauxTVA ?? null } }];
     });
     setSearch("");
     majResultats([]);
@@ -226,7 +259,7 @@ const Comptoir = () => {
   const produitCree = (st) => {
     setCreation(null);
     chargerFavoris();
-    if (st) ajouter({ _id: st._id, designation: nomArticle(st), code: st.code || "", quantite: st.quantite, prix: Number(st.prixVente ?? st.prixIndicatif) || 0, tauxTVA: st.tauxTVA ?? null });
+    if (st) ajouter({ _id: st._id, designation: nomArticle(st), code: st.code || "", quantite: st.quantite, prix: Number(st.prixVente ?? st.prixIndicatif) || 0, prixGros: st.prixGros ?? null, tauxTVA: st.tauxTVA ?? null });
   };
 
   const reinitialiser = () => {
@@ -254,6 +287,7 @@ const Comptoir = () => {
         lignes: panier.map((l) => ({
           type: l.type, stock: l.stock || null, designation: l.type === "libre" ? l.designation : "",
           quantite: Number(l.quantite), prixUnitaire: Number(l.prixUnitaire), remisePct: Number(l.remisePct) || 0, tauxTVA: Number(l.tauxTVA) || 0,
+          promotion: l.promotion || null, prixNormal: l.prixNormal ?? null, tarifGros: !!l.tarifGros,
         })),
         paiements: mixte
           ? paiements.filter((p) => Number(p.montant) > 0).map((p) => ({ mode: p.mode, montant: Number(p.montant) }))
@@ -404,7 +438,7 @@ const Comptoir = () => {
                     <div key={a._id} role="button" className={`at-picker-item ${i === surligne ? "at-picker-item-actif" : ""}`}
                       ref={i === surligne ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}
                       onMouseEnter={() => setSurligne(i)} onClick={() => ajouter(a)}>
-                      <b>{a.designation}</b>{a.code ? ` · ${a.code}` : ""} — {tnd(prixDe(a))}
+                      <b>{a.designation}</b>{a.code ? ` · ${a.code}` : ""} — {(() => { const t = tarifDe(a); return t.prixNormal !== null ? <><s className="at-muted">{tnd(t.prixNormal)}</s> <span className={t.promotion ? "comptoir-promo" : "comptoir-promo comptoir-gros"}>{t.promotion ? "PROMO" : "GROS"}</span> </> : null; })()}{tnd(prixDe(a))}
                       <span className="at-muted"> (stock {a.quantite})</span>
                     </div>
                   ))}
@@ -434,6 +468,9 @@ const Comptoir = () => {
                     {l.type === "libre"
                       ? <input className="form-control-modern" placeholder="Désignation (service…)" value={l.designation} onChange={(e) => setLigne(i, { designation: e.target.value })} />
                       : <><b>{l.designation}</b>{l.code ? <span className="at-muted"> · {l.code}</span> : null}{depasse && <div style={{ color: "#ef4444", fontSize: 12 }}>Stock disponible : {l.dispo}</div>}
+                        {(l.promotion || l.tarifGros) && Math.abs(Number(l.prixUnitaire) - Number(l.prixAuto)) < 0.0005 && (
+                          <div style={{ fontSize: 12 }}><span className={l.promotion ? "comptoir-promo" : "comptoir-promo comptoir-gros"}>{l.promotion ? "PROMO" : "GROS"}</span> prix normal <s>{tnd(l.prixNormal)}</s></div>
+                        )}
                         {l.ailleurs && (depasse || Number(l.dispo) <= 0) && (() => {
                           const dispo = l.ailleurs.filter((x) => Number(x.quantite) > 0);
                           return (
@@ -489,7 +526,7 @@ const Comptoir = () => {
                   <button key={a._id} type="button" className="comptoir-tuile" onClick={() => ajouter(a)}
                     title={`${a.designation} — stock ${a.quantite}`}>
                     <span className="comptoir-tuile-nom">{a.designation}</span>
-                    <span className="comptoir-tuile-prix">{tnd(prixDe(a))}</span>
+                    <span className="comptoir-tuile-prix">{(() => { const t = tarifDe(a); return t.prixNormal !== null ? <><span className={t.promotion ? "comptoir-promo" : "comptoir-promo comptoir-gros"}>{t.promotion ? "PROMO" : "GROS"}</span> <s className="at-muted" style={{ fontWeight: 400, fontSize: 12 }}>{tnd(t.prixNormal)}</s> </> : null; })()}{tnd(prixDe(a))}</span>
                     <span className="comptoir-tuile-stock" style={{ color: Number(a.quantite) > 0 ? undefined : "#ef4444" }}>Stock {a.quantite}</span>
                   </button>
                 ))}
@@ -626,6 +663,8 @@ const Comptoir = () => {
         .comptoir-tuile:focus-visible { outline: 2px solid var(--primary, #0f766e); outline-offset: 2px; }
         .comptoir-tuile-nom { font-weight: 600; font-size: 13.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
         .comptoir-tuile-prix { font-weight: 700; font-size: 15px; margin-top: auto; }
+        .comptoir-gros { background: #2563eb !important; }
+        .comptoir-promo { display: inline-block; background: #dc2626; color: #fff; font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 8px; letter-spacing: .3px; }
         .comptoir-tuile-stock { font-size: 11.5px; opacity: .7; }
       `}</style>
       {creation && (

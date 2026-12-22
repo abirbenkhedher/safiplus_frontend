@@ -16,7 +16,7 @@ import { useFiltreMemoire } from "../../utils/filtresMemoire";
 //   boutique, type, statut, échéance du / au.
 // ============================================================
 const VIDE = { fournisseur: "", boutique: "", banque: "", compteBancaire: "", type: "", statut: "", du: "", au: "" };
-const TYPES = [["", "Tous les types"], ["CREDIT", "Crédit libre (factures)"], ["TRAITE", "Traites"], ["CHEQUE", "Chèques"]];
+const TYPES = [["", "Tous les types"], ["CREDIT", "Crédit libre (factures)"], ["TRAITE", "Traites"], ["CHEQUE", "Chèques"], ["ANCIEN", "Anciens soldes (sans facture)"]];
 const STATUTS = [["", "Tous les statuts"], ["echu", "Échus"], ["aujourdhui", "À échéance aujourd'hui"], ["a_venir", "À venir"], ["sans_echeance", "Sans échéance"], ["emis", "Titres émis, pas encore remis"], ["remis", "Titres remis au fournisseur"]];
 const TON = { echu: "danger", aujourdhui: "warning", a_venir: "primary", sans_echeance: "gray" };
 const MOIS = (k) => { const [a, m] = k.split("-"); return new Date(Number(a), Number(m) - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }); };
@@ -109,7 +109,7 @@ const EcheancesFournisseurs = () => {
           { label: "Compte", render: (r) => r.compteBancaire || "—" },
           { label: "Montant", right: true, render: (r) => <b>{tnd(r.montant)}</b> },
           { label: "Statut", render: (r) => <span><span className={`badge-modern badge-modern-${TON[r.statut] || "gray"}`}>{r.libelleStatut}</span>{r.libelleEtat && <span className="text-muted small"> · {r.libelleEtat}</span>}</span> },
-          canPay && { label: "", render: (r) => r.type !== "CREDIT" && <ActionsTitreFournisseur titre={{ ...r, statut: "valide" }} onDone={(t) => { setMsg({ type: "success", text: t }); setVersion((v) => v + 1); }} onError={(t) => setMsg({ text: t })} /> },
+          canPay && { label: "", render: (r) => ["TRAITE", "CHEQUE"].includes(r.type) && <ActionsTitreFournisseur titre={{ ...r, statut: "valide" }} onDone={(t) => { setMsg({ type: "success", text: t }); setVersion((v) => v + 1); }} onError={(t) => setMsg({ text: t })} /> },
         ]} />
       {compte && <CompteFournisseur fournisseurId={compte} onClose={() => setCompte(null)} onChange={() => setVersion((v) => v + 1)} />}
     </>

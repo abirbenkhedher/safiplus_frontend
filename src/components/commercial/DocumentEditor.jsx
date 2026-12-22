@@ -15,6 +15,7 @@ import RemiseInput from "../common/RemiseInput";
 import { useArticles } from "../../hooks/useAtelierRefs";
 import { tnd, errMsg, isoDay, articleLabel, nomArticle } from "../../utils/atelier";
 import { ClientPicker, CommercialSelect } from "./commun";
+import { getClient } from "../../api/clients";
 import { calcLigne, calcTotaux, clientLabel, baseCommerce, prixVersBase } from "./calculs";
 
 // ============================================================
@@ -68,8 +69,19 @@ const versFormulaire = (doc, params) => ({
     stockSorti: !!l.stockSorti,
     origineDocument: l.origineDocument || null,
     ligneOrigine: l.ligneOrigine || null, // transformation partielle : lien vers la ligne d'origine
+    promotion: l.promotion || null, prixNormal: l.prixNormal ?? null, tarifGros: !!l.tarifGros, // ✅ vendu au prix promo / de gros
   })),
 });
+
+// ✅ Prix proposé : promo en cours, prix de gros (client revendeur) — le plus bas — sinon prix normal. Jamais sur un avoir.
+const tarifArticle = (a, tvaArticle, base, rev, params, avoir) => {
+  const normal = a ? prixVersBase(a.prixVente ?? a.prixIndicatif, params, base, tvaArticle) : 0;
+  const promo = a?.promo && !avoir ? prixVersBase(a.promo.prix, params, base, tvaArticle) : null;
+  const gros = rev && !avoir && a && a.prixGros !== null && a.prixGros !== undefined ? prixVersBase(a.prixGros, params, base, tvaArticle) : null;
+  if (promo !== null && (gros === null || promo <= gros)) return { prix: promo, promotion: a.promo._id, tarifGros: false, prixNormal: normal };
+  if (gros !== null) return { prix: gros, promotion: null, tarifGros: true, prixNormal: normal };
+  return { prix: normal, promotion: null, tarifGros: false, prixNormal: null };
+};
 
 const ligneVide = (type, tva, avoir) => ({ type, stock: "", reparation: null, code: "", designation: "", quantite: 1, prixUnitaire: 0, puTTC: "", puHT: "", remiseType: "pct", remisePct: "", remiseMontant: "", tauxTVA: tva, retourStock: avoir });
 /** Ligne laissée vide (dernière ligne de saisie) : ignorée à l'enregistrement. */
@@ -93,6 +105,28 @@ const EditeurDocument = ({ doc, params, onClose, onSaved }) => {
   const [nouveaux, setNouveaux] = useState([]);
   const [creation, setCreation] = useState(null); // { i, texte }
   const tous = useMemo(() => [...articles, ...nouveaux], [articles, nouveaux]);
+  // ✅ Client revendeur ? (prix de gros) — lu sur la fiche du client du document
+  const [revendeur, setRevendeur] = useState(false);
+  useEffect(() => {
+    if (!f.client) { setRevendeur(false); return undefined; }
+    let actif = true;
+    getClient(f.client).then((r) => { if (actif) setRevendeur(!!r?.data?.revendeur); }).catch(() => { if (actif) setRevendeur(false); });
+    return () => { actif = false; };
+  }, [f.client]);
+  // Client changé : les lignes choisies ici au prix automatique suivent (gros ↔ normal) ; prix tapé à la main ou
+  // lignes d'un document déjà enregistré : inchangés
+  useEffect(() => {
+    setF((x) => ({
+      ...x,
+      lignes: x.lignes.map((l) => {
+        if (l.type !== "article" || !l.stock || l.prixAuto === null || l.prixAuto === undefined || Math.abs(Number(l.prixUnitaire) - Number(l.prixAuto)) >= 0.0005) return l;
+        const a = tous.find((y) => y._id === l.stock);
+        if (!a) return l;
+        const t = tarifArticle(a, l.tauxTVA, x.prixSaisis, revendeur, params, x.type === "AVOIR");
+        return { ...l, prixUnitaire: t.prix, ...prixDeux(t.prix, l.tauxTVA, x.prixSaisis), promotion: t.promotion, tarifGros: t.tarifGros, prixNormal: t.prixNormal, prixAuto: t.prix };
+      }),
+    }));
+  }, [revendeur]); // eslint-disable-line react-hooks/exhaustive-deps
   const optionsArticles = useMemo(() => tous.map((a) => ({
     value: a._id, code: a.code || "", reference: a.reference || "", label: `${articleLabel(a)} (stock ${a.quantite ?? 0})`,
     affichage: a.reference || a.code || articleLabel(a), // ✅ colonne « Référence » des documents
@@ -137,7 +171,8 @@ const EditeurDocument = ({ doc, params, onClose, onSaved }) => {
         if (j !== i) return { ...l, prixUnitaire: Number(base === "TTC" ? l.puTTC : l.puHT) || 0 };
         const puTTC = champ === "ttc" ? v : (v === "" ? "" : r3(Number(v) * coef(l.tauxTVA)));
         const puHT = champ === "ht" ? v : (v === "" ? "" : r3(Number(v) / coef(l.tauxTVA)));
-        return { ...l, puTTC, puHT, prixUnitaire: base === "TTC" ? Number(puTTC) || 0 : Number(puHT) || 0 };
+        // Prix changé à la main : ce n'est plus le prix promo
+        return { ...l, puTTC, puHT, prixUnitaire: base === "TTC" ? Number(puTTC) || 0 : Number(puHT) || 0, promotion: null, tarifGros: false, prixNormal: null };
       }),
     };
   });
@@ -169,9 +204,10 @@ const EditeurDocument = ({ doc, params, onClose, onSaved }) => {
   const choisirArticle = (i, id, objet = null) => {
     const a = objet || tous.find((x) => x._id === id);
     const tvaArticle = a && a.tauxTVA !== null && a.tauxTVA !== undefined ? a.tauxTVA : tva;
-    const pu = a ? prixVersBase(a.prixVente ?? a.prixIndicatif, params, f.prixSaisis, tvaArticle) : 0;
+    const t = tarifArticle(a, tvaArticle, f.prixSaisis, revendeur, params, avoir);
     // ✅ La désignation s'écrit tout de suite (nom de l'article), modifiable
-    setLigne(i, { stock: id || "", designation: a ? nomArticle(a) : "", prixUnitaire: pu, code: a?.code || "", tauxTVA: tvaArticle, ...prixDeux(pu, tvaArticle, f.prixSaisis) });
+    setLigne(i, { stock: id || "", designation: a ? nomArticle(a) : "", prixUnitaire: t.prix, code: a?.code || "", tauxTVA: tvaArticle, ...prixDeux(t.prix, tvaArticle, f.prixSaisis),
+      promotion: t.promotion, tarifGros: t.tarifGros, prixNormal: t.prixNormal, prixAuto: a ? t.prix : null });
     if (id) focusChamp(i, "qte"); // article choisi → quantité
   };
   /** Entrée dans une ligne : ligne suivante (créée si c'est la dernière). */
@@ -248,6 +284,7 @@ const EditeurDocument = ({ doc, params, onClose, onSaved }) => {
           tauxTVA: Number(l.tauxTVA) || 0, retourStock: l.retourStock,
           origineDocument: l.origineDocument || null,
           ligneOrigine: l.ligneOrigine || null,
+          promotion: l.promotion || null, prixNormal: l.prixNormal ?? null, tarifGros: !!l.tarifGros,
         })),
       };
       const r = f._id ? await updateDocument(f._id, body) : await createDocument(body);
@@ -423,6 +460,12 @@ const EditeurDocument = ({ doc, params, onClose, onSaved }) => {
                       <div className="doc-etat-mini">
                         <span style={manque ? { color: "#dc2626", fontWeight: 700 } : undefined}>Stock {dispo} {a.unite || ""}{manque ? " — insuffisant" : ""}</span>
                         {avoir && <span> · {f.nature === "retour" ? "↩ revient en stock" : "ne revient pas en stock"}</span>}
+                      </div>
+                    )}
+                    {(l.promotion || l.tarifGros) && (
+                      <div className="doc-etat-mini" title={l.promotion ? "Prix promotionnel en cours : le prix normal revient après la date de fin" : "Prix de gros (client revendeur)"}>
+                        <span style={{ color: l.promotion ? "#b91c1c" : "#1d4ed8", fontWeight: 700 }}>{l.promotion ? "PROMO" : "GROS"}</span>
+                        {l.prixNormal !== null && l.prixNormal !== undefined && <span> · prix normal <s>{tnd(l.prixNormal)}</s></span>}
                       </div>
                     )}
                   </td>

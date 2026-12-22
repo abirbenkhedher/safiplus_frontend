@@ -114,3 +114,6 @@ export const MODES_REGLEMENT = [
 // ✅ AVOIR = paiement par le crédit du client (avoirs, avances) : pas d'argent qui entre
 export const MODE_CREDIT = ["AVOIR", "Crédit client"];
 export const modeLabel = (m) => ([...MODES_REGLEMENT, MODE_CREDIT].find(([v]) => v === m) || [m, m])[1];
+// ✅ Cahier V1.9 §14 : anciennes créances sans document
+export const createAncienSoldeClient = (clientId, data) => apiClient.post(`/clients/${clientId}/anciens-soldes`, data, idem());
+export const annulerAncienSoldeClient = (clientId, id, motif) => apiClient.post(`/clients/${clientId}/anciens-soldes/${id}/annuler`, { motif }, idem());

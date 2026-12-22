@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useFiltreMemoire } from '../../utils/filtresMemoire';
+import { usePositionRetour, estTactile, estEtroit } from '../../utils/positionMemoire';
 import EtatVide from "../aide/EtatVide";
 import DataTableRDTC from 'react-data-table-component';
 import { FaEdit, FaTrash, FaEye, FaFileExcel, FaSearch } from 'react-icons/fa';
@@ -46,7 +47,6 @@ const customStyles = {
     style: {
       minHeight: '46px',
       fontSize: '13px',
-      '&:not(:last-of-type)': { borderBottomColor: 'var(--gray-100)' },
       color: 'var(--gray-700)',
       transition: 'background 150ms ease',
     },
@@ -114,7 +114,11 @@ const DataTable = ({
   choixColonnes = true,
 }) => {
   // ✅ Recherche conservée (tableau identifié par tableId) : cf. utils/filtresMemoire
-  const [search, setSearch] = useFiltreMemoire(tableId ? `dt:${tableId}` : null, '');
+  const [search, setSearchBrut] = useFiltreMemoire(tableId ? `dt:${tableId}` : null, '');
+  // ✅ V1.9 §19 : sur téléphone / tablette, pas de double-clic → bouton « Consulter l'historique »
+  const tactile = estTactile();
+  const vue = onView || (tactile && onRowDoubleClicked ? onRowDoubleClicked : null);
+  const titreVue = onView ? viewTitle : "Consulter l'historique";
 
   const filteredData = useMemo(() => {
     if (paginationServer) return data;
@@ -138,22 +142,24 @@ const DataTable = ({
 
   const finalColumns = useMemo(() => {
     const cols = [...columns];
-    if (actions && (onView || onEdit || onDelete)) {
-      cols.push({
+    if (actions && (vue || onEdit || onDelete)) {
+      // ✅ V1.9 §19 : écran étroit → boutons juste après la 1re colonne (visibles sans défiler)
+      cols.splice(estEtroit() ? Math.min(1, cols.length) : cols.length, 0, {
         name: 'Actions',
         // 36px par bouton (cible tactile) + 4px d'écart + 32px de marges de cellule
-        width: actionsWidth || `${Math.max(1, [onView, onEdit, onDelete].filter(Boolean).length) * 40 + 32}px`,
+        width: actionsWidth || `${Math.max(1, [vue, onEdit, onDelete].filter(Boolean).length) * 40 + 32}px`,
         center: true,
         cell: (row) => (
           <div className="d-flex gap-1 justify-content-center">
-            {onView && (
+            {vue && (
               <button
                 className="btn-icon"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onView(row);
+                  vue(row);
                 }}
-                title={viewTitle}                // ✅ Tooltip personnalisable
+                title={titreVue}                // ✅ Tooltip personnalisable
+                aria-label={titreVue}
               >
                 {viewIcon || <FaEye size={12} />}  {/* ✅ Icône personnalisable */}
               </button>
@@ -176,7 +182,7 @@ const DataTable = ({
       });
     }
     return cols;
-  }, [columns, actions, onView, onEdit, onDelete, actionsWidth, viewIcon, viewTitle]);
+  }, [columns, actions, vue, onEdit, onDelete, actionsWidth, viewIcon, titreVue]);
 
   // ✅ Choix des colonnes affichées (réglage de l'utilisateur, gardé sur son compte)
   //    Clé d'une colonne : `id`, sinon son titre (texte). Colonne sans titre texte : toujours affichée.
@@ -209,6 +215,13 @@ const DataTable = ({
     setMasqueesEnregistrees([...liste.filter((k) => !parDefaut.includes(k)), ...parDefaut.filter((k) => !st.has(k)).map((k) => `+${k}`)]);
   };
   const avecChoix = choixColonnes && infosColonnes.filter((c) => !c.fixe).length >= 2;
+
+  // ✅ V1.9 §19 : tri, page, lignes par page et position gardés au retour (comme les filtres)
+  const [tri, setTri] = useFiltreMemoire(`tri:${idTableau}`, null);
+  const [pageMem, setPageMem] = useFiltreMemoire(paginationServer ? null : `page:${idTableau}`, 1);
+  const [parPageMem, setParPageMem] = useFiltreMemoire(paginationServer ? null : `parpage:${idTableau}`, paginationPerPage);
+  const setSearch = (v) => { setSearchBrut(v); setPageMem(1); };
+  usePositionRetour(idTableau, !loading && (data || []).length > 0);
   const colonnesAffichees = useMemo(() => {
     if (!avecChoix || !masquees.length) return finalColumns;
     const caches = new Set(masquees);
@@ -222,10 +235,20 @@ const DataTable = ({
   // Pagination serveur : « Tous » = la librairie renvoie paginationTotalRows
   // → on le traduit en ALL_ROWS pour que la page demande limit=all.
   const showAllServer = paginationServer && paginationPerPage === ALL_ROWS;
+  // Pagination locale : « Tous » gardé comme ALL_ROWS (la liste peut grandir)
+  const nbLocal = (filteredData || []).length;
+  const parPageLocal = parPageMem === ALL_ROWS ? Math.max(nbLocal, 1) : (Number(parPageMem) || paginationPerPage);
+  const pageLocale = nbLocal ? Math.min(Number(pageMem) || 1, Math.max(1, Math.ceil(nbLocal / parPageLocal))) : (Number(pageMem) || 1);
   const effectivePerPage = showAllServer
     ? Math.max(Number(paginationTotalRows) || 0, 1)
-    : paginationPerPage;
+    : paginationServer ? paginationPerPage : parPageLocal;
   const handleChangeRowsPerPage = (rows, page) => {
+    if (!paginationServer) {
+      setParPageMem(paginationRowsPerPageOptions.includes(rows) ? rows : ALL_ROWS);
+      setPageMem(page || 1);
+      onChangeRowsPerPage?.(rows, page);
+      return;
+    }
     if (!onChangeRowsPerPage) return;
     const isAll = paginationServer && !paginationRowsPerPageOptions.includes(rows);
     onChangeRowsPerPage(isAll ? ALL_ROWS : rows, isAll ? 1 : page);
@@ -311,9 +334,13 @@ const DataTable = ({
         paginationServer={paginationServer}
         paginationTotalRows={paginationTotalRows}
         paginationPerPage={effectivePerPage}
-        paginationDefaultPage={paginationDefaultPage}
+        paginationDefaultPage={paginationServer ? paginationDefaultPage : pageLocale}
+        {...(paginationServer ? {} : { paginationPage: pageLocale })}
         paginationRowsPerPageOptions={paginationRowsPerPageOptions}
-        onChangePage={onChangePage}
+        onChangePage={paginationServer ? onChangePage : (p, total) => { setPageMem(p); onChangePage?.(p, total); }}
+        defaultSortFieldId={tri?.id ?? null}
+        defaultSortAsc={tri ? tri.asc : true}
+        onSort={(col, dir) => { if (col?.id !== undefined) setTri({ id: col.id, asc: dir === 'asc' }); }}
         onChangeRowsPerPage={handleChangeRowsPerPage}
         paginationComponentOptions={{
           rowsPerPageText: 'Lignes par page:',

@@ -68,6 +68,7 @@ const ClientFormModal = ({ show, onClose, onSuccess, client = null, initial = nu
     email: "",
     adresse: "",
     matriculeFiscal: "",
+    revendeur: false,
     zone: "",
     codeFidelite: "",
     isActive: true,
@@ -104,6 +105,7 @@ const ClientFormModal = ({ show, onClose, onSuccess, client = null, initial = nu
               email: client.email || "",
               adresse: client.adresse || "",
               matriculeFiscal: client.matriculeFiscal || "",
+              revendeur: !!client.revendeur,
               zone: client.zone || "",
               codeFidelite: client.codeFidelite || "",
               isActive: client.isActive !== undefined ? client.isActive : true,
@@ -115,6 +117,7 @@ const ClientFormModal = ({ show, onClose, onSuccess, client = null, initial = nu
               email: "",
               adresse: "",
               matriculeFiscal: "",
+              revendeur: false,
               zone: "",
               codeFidelite: "",
               isActive: true,
@@ -184,6 +187,7 @@ const ClientFormModal = ({ show, onClose, onSuccess, client = null, initial = nu
         email: existingClient.email || "",
         adresse: existingClient.adresse || "",
         matriculeFiscal: existingClient.matriculeFiscal || "",
+        revendeur: !!existingClient.revendeur,
         zone: existingClient.zone || "",
         codeFidelite: existingClient.codeFidelite || "",
         isActive: existingClient.isActive,
@@ -635,6 +639,15 @@ const ClientFormModal = ({ show, onClose, onSuccess, client = null, initial = nu
                   placeholder="Ex: 1234567/A/M/000"
                   style={{ width: "100%" }}
                 />
+              </div>
+
+              {/* ✅ Prix de gros : ce client paie le prix de gros des articles qui en ont un */}
+              <div style={{ marginBottom: "18px" }}>
+                <label className="d-flex align-items-center gap-2" style={{ cursor: "pointer", fontWeight: 600 }}>
+                  <input type="checkbox" name="revendeur" checked={!!formData.revendeur} onChange={handleChange} />
+                  Client revendeur (prix de gros)
+                </label>
+                <div className="at-muted" style={{ fontSize: 12 }}>À la vente, les articles qui ont un prix de gros lui sont proposés à ce prix (ou au prix promo s'il est plus bas).</div>
               </div>
 
               {/* ✅ ZONE — SearchSelect + bouton "+" (comme les pannes, sélection unique) */}

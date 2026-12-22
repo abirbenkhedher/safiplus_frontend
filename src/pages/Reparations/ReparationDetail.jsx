@@ -467,12 +467,12 @@ const ReparationDetail = () => {
                 background: isDelete
                   ? "var(--danger-light)"
                   : isDiag
-                  ? "#fef3c7"
+                  ? "var(--warning-light)"
                   : isSAV
-                  ? "#fed7aa"
+                  ? "rgba(249, 115, 22, 0.15)"
                   : isDateModif
-                  ? "#e0e7ff" // ✅ bleu clair
-                  : "#d1fae5",
+                  ? "var(--primary-light)" // ✅ bleu clair (suit le mode sombre)
+                  : "var(--success-light)",
                 borderLeft: `3px solid ${
                   isDelete
                     ? "var(--danger)"

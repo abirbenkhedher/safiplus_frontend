@@ -170,7 +170,7 @@ const ClientDetail = () => {
                     {client.nom}
                   </h1>
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span className="badge-modern badge-modern-primary">{client.code}</span>
+                    {client.code && <span className="badge-modern badge-modern-primary">{client.code}</span>}
                     <span className={`badge-modern ${client.isActive ? 'badge-modern-success' : 'badge-modern-gray'}`}>
                       {client.isActive ? '✓ Actif' : '✗ Inactif'}
                     </span>

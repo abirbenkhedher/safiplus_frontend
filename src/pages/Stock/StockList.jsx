@@ -525,6 +525,14 @@ const StockList = () => {
           return (
             <div style={{ textAlign: "right" }}>
               {vente !== null && ligne("Vente", vente, "#10b981")}
+              {/* ✅ Prix promotionnel en cours (le prix de vente normal ne change pas) */}
+              {vente !== null && row.promo && (
+                <div style={{ whiteSpace: "nowrap", lineHeight: 1.35 }} title={`Promotion jusqu'au ${String(row.promo.dateFin).split("-").reverse().join("/")} : prix normal ensuite`}>
+                  <span style={{ fontSize: "10px", fontWeight: 800, color: "#fff", background: "#dc2626", borderRadius: 8, padding: "0 5px", marginRight: 4 }}>PROMO</span>
+                  <span style={{ fontSize: "13px", fontWeight: 700, color: "#dc2626" }}>{fmt(row.promo.prix)}</span>
+                </div>
+              )}
+              {vente !== null && row.prixGros !== null && row.prixGros !== undefined && ligne("Gros", Number(row.prixGros), "#2563eb")}
               {rep !== null && ligne("Rép.", rep, "var(--gray-700)")}
             </div>
           );

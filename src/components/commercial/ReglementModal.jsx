@@ -12,13 +12,14 @@ import { ClientPicker } from "./commun";
 const r3 = (v) => Math.round((Number(v) || 0) * 1000) / 1000;
 
 // toutCocher : toutes les factures impayées du client sont cochées (encaissement depuis « Qui me doit »)
-const ReglementModal = ({ client: clientInit, factureId, toutCocher = false, remboursement = false, modeInitial, echeanceInitiale, onClose, onSaved }) => {
+// ancienSolde : { _id, numero, reste } → règlement d'une ancienne créance sans document (V1.9 §14)
+const ReglementModal = ({ client: clientInit, factureId, toutCocher = false, remboursement = false, modeInitial, echeanceInitiale, ancienSolde = null, onClose, onSaved }) => {
   const [client, setClient] = useState(clientInit || null);
   const [factures, setFactures] = useState([]);
   const [choix, setChoix] = useState({}); // id → montant
   const [montantManuel, setMontantManuel] = useState(false); // ✅ sinon le montant suit le total affecté
   const [solde, setSolde] = useState(null);
-  const [f, setF] = useState({ mode: modeInitial || "ESPECES", montant: "", date: isoDay(), reference: "", banque: "", dateEcheance: echeanceInitiale ? String(echeanceInitiale).slice(0, 10) : "", etatCheque: "en_portefeuille", observation: "" });
+  const [f, setF] = useState({ mode: modeInitial || "ESPECES", montant: ancienSolde ? ancienSolde.reste : "", date: isoDay(), reference: "", banque: "", dateEcheance: echeanceInitiale ? String(echeanceInitiale).slice(0, 10) : "", etatCheque: "en_portefeuille", observation: "" });
   const effet = ["CHEQUE", "TRAITE"].includes(f.mode); // chèque ou traite : échéance + portefeuille
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
@@ -26,7 +27,7 @@ const ReglementModal = ({ client: clientInit, factureId, toutCocher = false, rem
   useEffect(() => {
     if (!client?.id) return;
     getSolde(client.id).then((r) => setSolde(r.data.data)).catch(() => setSolde(null));
-    if (remboursement) return;
+    if (remboursement || ancienSolde) return;
     getFacturesImpayees(client.id).then((r) => {
       const list = r.data.data || [];
       setFactures(list);
@@ -42,7 +43,7 @@ const ReglementModal = ({ client: clientInit, factureId, toutCocher = false, rem
         setF((x) => ({ ...x, montant: r3(Object.values(n).reduce((s, v) => s + (Number(v) || 0), 0)) }));
       }
     }).catch((e) => setErr(errMsg(e)));
-  }, [client?.id, factureId, remboursement, toutCocher]);
+  }, [client?.id, factureId, remboursement, toutCocher, ancienSolde]);
 
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   // ✅ Le montant suit le total affecté tant qu'il n'a pas été saisi à la main
@@ -75,7 +76,8 @@ const ReglementModal = ({ client: clientInit, factureId, toutCocher = false, rem
         dateEcheance: effet && f.dateEcheance ? f.dateEcheance : null,
         etatCheque: effet ? f.etatCheque : undefined,
         observation: f.observation,
-        affectations, auto: false,
+        affectations: ancienSolde ? [] : affectations, auto: false,
+        ...(ancienSolde ? { ancienSolde: ancienSolde._id } : {}),
       });
       onSaved?.(r.data.data);
     } catch (e) { setErr(errMsg(e)); }
@@ -85,7 +87,7 @@ const ReglementModal = ({ client: clientInit, factureId, toutCocher = false, rem
   const credit = solde && solde.solde < 0 ? -solde.solde : 0;
 
   return (
-    <FormModal show size="lg" title={remboursement ? "Remboursement client" : "Encaissement client"} onClose={onClose} onSubmit={save} busy={busy} submitLabel="Enregistrer">
+    <FormModal show size="lg" title={remboursement ? "Remboursement client" : ancienSolde ? `Régler l'ancien solde ${ancienSolde.numero}` : "Encaissement client"} onClose={onClose} onSubmit={save} busy={busy} submitLabel="Enregistrer">
       <Alert msg={err} onClose={() => setErr(null)} />
       <div className="row g-3 mb-3">
         <Field label="Client" col="col-12 col-md-7">
@@ -102,7 +104,8 @@ const ReglementModal = ({ client: clientInit, factureId, toutCocher = false, rem
         )}
       </div>
 
-      {!remboursement && client?.id && (
+      {ancienSolde && <div className="at-alert at-alert-info mb-3">Ancien solde <b>{ancienSolde.numero}</b> : reste <b>{tnd(ancienSolde.reste)}</b>. Ce règlement ne touche aucune facture.</div>}
+      {!remboursement && !ancienSolde && client?.id && (
         <>
           <div className="at-card-title">Factures à régler</div>
           {factures.length === 0 && <div className="at-muted mb-3">Aucune facture impayée : le montant sera enregistré en avance (crédit client).</div>}
@@ -129,7 +132,7 @@ const ReglementModal = ({ client: clientInit, factureId, toutCocher = false, rem
           <select className="form-control-modern" value={f.mode} onChange={(e) => set("mode", e.target.value)}>
             {MODES_REGLEMENT.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             {/* ✅ Payer avec le crédit du client (avoirs, avances) : aucune entrée d'argent */}
-            {!remboursement && Number(solde?.creditDisponible) > 0 && <option value={MODE_CREDIT[0]}>{MODE_CREDIT[1]} (disponible {tnd(solde.creditDisponible)})</option>}
+            {!remboursement && !ancienSolde && Number(solde?.creditDisponible) > 0 && <option value={MODE_CREDIT[0]}>{MODE_CREDIT[1]} (disponible {tnd(solde.creditDisponible)})</option>}
           </select>
         </Field>
         <Field label="Date" col="col-6 col-md-4"><input type="date" className="form-control-modern" value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
@@ -154,7 +157,7 @@ const ReglementModal = ({ client: clientInit, factureId, toutCocher = false, rem
         <Field label="Observation" col="col-12"><input className="form-control-modern" value={f.observation} onChange={(e) => set("observation", e.target.value)} /></Field>
       </div>
 
-      {!remboursement && Number(f.montant) > 0 && (
+      {!remboursement && !ancienSolde && Number(f.montant) > 0 && (
         <div className={`at-alert ${avance > 0 && totalAffecte > 0 ? "at-alert-warning" : "at-alert-info"} mt-3 mb-0`}>
           Affecté aux factures : <b>{tnd(totalAffecte)}</b>
           {avance > 0 && <> · En avance (crédit client) : <b>{tnd(avance)}</b></>}

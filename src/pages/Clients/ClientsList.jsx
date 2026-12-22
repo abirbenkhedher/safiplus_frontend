@@ -86,8 +86,9 @@ const ClientsList = () => {
   // ============================================================
   // ✅ Pagination serveur
   // ============================================================
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(DEFAULT_PER_PAGE);
+  // ✅ V1.9 §19 : page et lignes par page gardées au retour (comme les filtres)
+  const [page, setPage] = useFiltreMemoire('clients:page', 1);
+  const [perPage, setPerPage] = useFiltreMemoire('clients:perPage', DEFAULT_PER_PAGE);
   const [totalCount, setTotalCount] = useState(0);
   const [totaux, setTotaux] = useState(null); // ✅ crédit libre de TOUS les clients filtrés
 

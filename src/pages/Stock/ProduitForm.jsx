@@ -77,6 +77,7 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
     prixAchat: "",
     prixAchatTTC: "",
     prixReparation: stock?.prixIndicatif ?? "",
+    prixGros: stock?.prixGros ?? "", // ✅ clients revendeurs (même base que le prix de vente)
     puHT: "",
     puTTC: "",
     quantite: "",
@@ -118,7 +119,7 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
       usage: m.usage === "mixte" ? "mixte" : "vente", tvaSource: m.tvaSource || "article", tauxTVA: m.tauxTVA ?? x.tauxTVA,
       ...(params.prixTTC === false ? { puHT: prix, puTTC: r3(prix * (1 + t / 100)) } : { puTTC: prix, puHT: r3(prix / (1 + t / 100)) }),
       ...(m.prixAchat !== null && m.prixAchat !== undefined ? { prixAchat: r3(m.prixAchat), prixAchatTTC: versTTC(r3(m.prixAchat), t) } : {}),
-      prixReparation: m.prixIndicatif ?? x.prixReparation, seuilAlerte: m.seuilAlerte ?? x.seuilAlerte, observation: m.observation || x.observation,
+      prixReparation: m.prixIndicatif ?? x.prixReparation, prixGros: m.prixGros ?? x.prixGros, seuilAlerte: m.seuilAlerte ?? x.seuilAlerte, observation: m.observation || x.observation,
     }));
     setModeleApplique(true); setSuggestion(null);
   }, [modele, modeleApplique, params]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -202,6 +203,7 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
         prixVente,
         // Prix de réparation (indicatif) : seulement pour un produit aussi utilisé en réparation
         ...(f.usage === "mixte" ? { prixIndicatif: Number(f.prixReparation) || 0 } : {}),
+        prixGros: f.prixGros === "" || f.prixGros === null ? null : Number(f.prixGros),
         seuilAlerte: Number(f.seuilAlerte) || 0, observation: f.observation,
       };
       let r;
@@ -410,6 +412,13 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
         Marge unitaire HT : <b style={{ color: marge !== null && marge < 0 ? "#ef4444" : undefined }}>{marge !== null ? tnd(marge) : "—"}</b>
         {tauxMarque !== null ? ` (${tauxMarque} %)` : ""}
         {" · "}Prix enregistré en {params?.prixTTC === false ? "HT" : "TTC"}, modifiable au moment de la vente.
+      </div>
+      {/* ✅ Prix de gros : appliqué automatiquement aux clients « revendeur » (facultatif) */}
+      <div className="row g-3 mb-3">
+        <Field label={`Prix de gros ${params?.prixTTC === false ? "HT" : "TTC"} (revendeurs)`} col="col-6 col-md-3"
+          hint={f.prixGros !== "" && Number(f.prixGros) >= Number(params?.prixTTC === false ? f.puHT : f.puTTC) && (f.puTTC !== "" || f.puHT !== "") ? "⚠ pas plus bas que le prix de vente" : "Vide = pas de prix de gros"}>
+          <input type="number" min="0" step="0.001" className="form-control-modern" value={f.prixGros} placeholder="Facultatif" onChange={(e) => set("prixGros", e.target.value)} />
+        </Field>
       </div>
 
       {/* ✅ Le détail, seulement si on en a besoin */}

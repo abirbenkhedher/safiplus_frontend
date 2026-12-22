@@ -1,3 +1,5 @@
+import BoutonOuvrir from "../common/BoutonOuvrir";
+
 // ============================================================
 // ✅ Petit tableau des onglets d'un compte (client / fournisseur) :
 //   cols = [[titre, rendu(ligne), aDroite?]], total facultatif, double-clic facultatif.
@@ -10,7 +12,7 @@ const TableauCompte = ({ cols, rows, vide = "Aucune ligne", onOpen, total }) => 
         {rows.length === 0 && <tr><td colSpan={cols.length} className="at-empty">{vide}</td></tr>}
         {rows.map((r, i) => (
           <tr key={r._id || i} onDoubleClick={onOpen ? () => onOpen(r) : undefined} style={{ cursor: onOpen ? "pointer" : undefined, opacity: ["annule", "Annulé", "Annulée"].includes(r.statut) ? 0.55 : 1 }}>
-            {cols.map(([, f, d], j) => <td key={j} className={d ? "text-end at-num" : undefined}>{f(r)}</td>)}
+            {cols.map(([, f, d], j) => <td key={j} className={d ? "text-end at-num" : undefined}>{j === 0 && onOpen && <BoutonOuvrir onClick={() => onOpen(r)} titre="Ouvrir" />}{f(r)}</td>)}
           </tr>
         ))}
       </tbody>

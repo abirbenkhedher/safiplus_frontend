@@ -12,6 +12,7 @@ import { Alert, Table, FormModal, Field, IconBtn } from "../../components/atelie
 import { tnd, dateFr, errMsg, askMotif, isoDay, articleLabel } from "../../utils/atelier";
 import { raccourcisDe, useRaccourcis, libelleTouche } from "../../utils/raccourcis";
 import { confirmer } from "../../utils/dialog";
+import { useAuth } from "../../context/AuthContext";
 import { blockInGlobalView } from "../../utils/boutiqueStorage";
 import { imprimerBonLivraisonFournisseur } from "../../components/commercial/imprimer";
 import FournisseurSelect from "../../components/achats/FournisseurSelect";
@@ -120,6 +121,7 @@ const BonLivraisonEditor = ({ edit, setEdit, articles, optionsArticles, fourniss
 };
 
 const ReceptionsFournisseur = ({ onFactureCreee }) => {
+  const peutAnnuler = useAuth().hasPermission("operations_annuler"); // ✅ V1.9 §19
   const articles = useArticles();
   const [fournisseurs, setFournisseurs] = useState([]);
   const [fournisseur, setFournisseur] = useFiltreMemoire("receptions:fournisseur", "");
@@ -348,7 +350,7 @@ const ReceptionsFournisseur = ({ onFactureCreee }) => {
                 { label: "État", render: (a) => (a.statut === "annule" ? <span className="badge-modern badge-modern-danger">Annulée</span>
                   : a.affectations?.length ? <span className="badge-modern badge-modern-success">Reprise par la facture</span>
                     : <span className="badge-modern badge-modern-primary">Payée</span>) },
-                { label: "", render: (a) => (a.statut !== "annule" && !a.affectations?.length ? (
+                { label: "", render: (a) => (peutAnnuler && a.statut !== "annule" && !a.affectations?.length ? (
                   <IconBtn title="Annuler l'avance (chèque rejeté, erreur…)" tone="danger" onClick={async () => {
                     const m = await askMotif("Motif d'annulation de l'avance :");
                     if (!m) return;

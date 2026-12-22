@@ -91,7 +91,7 @@
 }
 .at-hint {
   font-size: 11px;
-  color: var(--gray-400);
+  color: var(--gray-500);
   margin-top: 4px;
   font-style: italic;
 }
@@ -181,7 +181,7 @@
 .at-empty {
   text-align: center;
   padding: 40px 16px !important;
-  color: var(--gray-400);
+  color: var(--gray-500);
 }
 .at-empty-icon { font-size: 28px; display: block; margin: 0 auto 8px; opacity: 0.5; }
 .at-actions { display: flex; gap: 6px; justify-content: flex-end; }

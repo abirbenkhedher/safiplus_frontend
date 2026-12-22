@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useFiltreMemoire } from "./filtresMemoire";
 
 // ============================================================
 // ✅ Découpage en pages commun à tous les tableaux (voir components/common/Pagination.jsx)
@@ -7,13 +8,15 @@ import { useState } from "react";
 export const TAILLES_PAGE = [20, 50, 100];
 export const TOUS = "all";
 
-export const usePagination = (lignes, parPageInitial = 20) => {
+// cle (facultatif, V1.9 §19) : page et lignes par page gardées au retour sur la page (comme les filtres)
+export const usePagination = (lignes, parPageInitial = 20, cle = null) => {
   const liste = Array.isArray(lignes) ? lignes : [];
-  const [page, setPage] = useState(1);
-  const [parPage, setParPage] = useState(parPageInitial);
+  const [page, setPage] = useFiltreMemoire(cle ? `page:${cle}` : null, 1);
+  const [parPage, setParPage] = useFiltreMemoire(cle ? `parpage:${cle}` : null, parPageInitial);
   // Filtre / recherche : la liste change de taille → retour à la première page
+  // (sauf au 1er chargement : liste vide → lignes, pour retrouver la page gardée)
   const [tailleVue, setTailleVue] = useState(liste.length);
-  if (tailleVue !== liste.length) { setTailleVue(liste.length); setPage(1); }
+  if (tailleVue !== liste.length) { const avant = tailleVue; setTailleVue(liste.length); if (avant > 0) setPage(1); }
   const total = liste.length;
   const nbPages = parPage === TOUS ? 1 : Math.max(1, Math.ceil(total / parPage));
   const courante = Math.min(page, nbPages);

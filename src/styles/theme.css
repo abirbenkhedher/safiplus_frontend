@@ -11,7 +11,7 @@
   --primary-2: #42A5F5;
   --primary-rgb: 21, 101, 192;
   --secondary: #6c757d;
-  --success: #10b981;
+  --success: #059669; /* plus foncé : lisible sur fond blanc (texte et boutons blancs) */
   --success-light: #d1fae5;
   --danger: #ef4444;
   --danger-light: #fee2e2;
@@ -776,4 +776,91 @@ html[data-theme="dark"][data-espace="commerce"] {
   --primary-light: rgba(38, 166, 154, 0.15);
   --primary-2: #80CBC4;
   --primary-rgb: 38, 166, 154;
+}
+
+/* ✅ Connexion / inscription : la carte reste claire en mode sombre (logo lisible),
+   donc ses champs et libellés gardent l'aspect clair */
+[data-theme="dark"] .login-card label,
+[data-theme="dark"] .insc-carte label { color: #374151 !important; }
+[data-theme="dark"] .login-card input:not([type="checkbox"]):not([type="radio"]),
+[data-theme="dark"] .insc-carte input:not([type="checkbox"]):not([type="radio"]),
+[data-theme="dark"] .insc-carte select,
+[data-theme="dark"] .insc-carte textarea {
+  background: #fff !important;
+  border-color: #e5e7eb !important;
+  color: #111827 !important;
+  caret-color: #111827;
+}
+[data-theme="dark"] .login-card input:focus,
+[data-theme="dark"] .insc-carte input:focus,
+[data-theme="dark"] .insc-carte select:focus { border-color: #4361ee !important; color: #111827 !important; }
+[data-theme="dark"] .login-card ::placeholder,
+[data-theme="dark"] .insc-carte ::placeholder { color: #9ca3af !important; }
+[data-theme="dark"] .login-card input:-webkit-autofill,
+[data-theme="dark"] .insc-carte input:-webkit-autofill {
+  -webkit-text-fill-color: #111827 !important;
+  -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
+  box-shadow: 0 0 0 1000px #fff inset !important;
+}
+[data-theme="dark"] .insc-carte h2,
+[data-theme="dark"] .insc-carte h3 { color: #111827 !important; }
+
+/* ✅ Tableau vide (react-data-table) : plus de cadre blanc en mode sombre */
+[data-theme="dark"] .rdt_noData { background: #1a1d29 !important; color: #9ca3af !important; }
+[data-theme="dark"] .empty-state-title { color: #e5e7eb; }
+
+/* ✅ Badge « attention » lisible en mode clair (jaune sur jaune pâle trop faible) */
+html:not([data-theme="dark"]) .badge-modern-warning { color: #b45309; }
+
+/* ✅ Encadrés (at-alert / alert-modern) : texte clair en mode sombre (le bleu / vert foncé était illisible) */
+[data-theme="dark"] .at-alert-info, [data-theme="dark"] .alert-modern-info { color: #93c5fd; }
+[data-theme="dark"] .at-alert-success, [data-theme="dark"] .alert-modern-success { color: #6ee7b7; }
+[data-theme="dark"] .at-alert-warning, [data-theme="dark"] .alert-modern-warning { color: #fcd34d; }
+[data-theme="dark"] .at-alert-danger, [data-theme="dark"] .alert-modern-danger { color: #fca5a5; }
+
+/* ✅ react-data-table-component v8 : couleurs par variables (survol #eee et sélection #e3f2fd
+   en dur par défaut → texte blanc invisible en mode sombre, ex. nom du client au survol) */
+[style*="--rdt-color"], .rdt_table {
+  --rdt-color-highlight: var(--gray-50) !important;
+  --rdt-color-highlight-text: inherit !important;
+}
+[data-theme="dark"] [style*="--rdt-color"],
+[data-theme="dark"] .rdt_table {
+  --rdt-color-scheme: dark !important;
+  --rdt-color-bg: #1a1d29 !important;
+  --rdt-color-header-bg: #242838 !important;
+  --rdt-color-footer-bg: #1a1d29 !important;
+  --rdt-color-text-primary: #e5e7eb !important;
+  --rdt-color-text-secondary: #9ca3af !important;
+  --rdt-color-divider: #2f3444 !important;
+  --rdt-color-highlight: #2a2f42 !important;
+  --rdt-color-highlight-text: #f9fafb !important;
+  --rdt-color-selected: rgba(66, 165, 245, 0.18) !important;
+  --rdt-color-selected-text: #f9fafb !important;
+  --rdt-color-striped: #202433 !important;
+  --rdt-color-striped-text: #e5e7eb !important;
+  --rdt-color-btn: #cbd5e1 !important;
+  --rdt-color-btn-hover: rgba(255, 255, 255, 0.1) !important;
+  --rdt-color-btn-focus: rgba(255, 255, 255, 0.14) !important;
+  --rdt-color-btn-disabled: rgba(255, 255, 255, 0.25) !important;
+  --rdt-color-scrollbar-thumb: rgba(255, 255, 255, 0.25) !important;
+  --rdt-color-scrollbar-thumb-hover: rgba(255, 255, 255, 0.4) !important;
+  --rdt-color-pin-border: #2f3444 !important;
+}
+[data-theme="dark"] .rdt_rowSelected { background-color: rgba(66, 165, 245, 0.18) !important; }
+
+/* ✅ Couleurs « alerte » (panneau des retards…) : suivent le thème */
+:root {
+  --alerte-fond: #fef2f2;
+  --alerte-fond-2: #fee2e2;
+  --alerte-bord: #fecaca;
+  --alerte-texte: #dc2626;
+  --alerte-texte-fort: #991b1b;
+}
+[data-theme="dark"] {
+  --alerte-fond: rgba(248, 113, 113, 0.12);
+  --alerte-fond-2: rgba(248, 113, 113, 0.2);
+  --alerte-bord: rgba(248, 113, 113, 0.35);
+  --alerte-texte: #f87171;
+  --alerte-texte-fort: #fca5a5;
 }

@@ -75,7 +75,7 @@ const DashboardCommerce = () => {
             <div className="col-6 col-lg-3">
               <div role="button" onClick={() => navigate("/reglements?tab=creances")} style={{ cursor: "pointer" }}>
                 <Kpi icon={<FaMoneyBillWave />} tone="danger" label="Créances clients" value={tnd(d.mois.creancesClients)}
-                  hint={d.alertesStock ? `${d.alertesStock} article(s) sous le seuil de stock` : undefined} />
+                  hint="Reste à encaisser des clients" />
               </div>
             </div>
           </div>

@@ -11,6 +11,8 @@ import { useAuth } from "../../context/AuthContext";
 import { useColonnesMasquees, idTableauAuto } from "../../utils/colonnes";
 import Pagination from "../common/Pagination";
 import { usePagination } from "../../utils/pagination";
+import { usePositionRetour, estTactile } from "../../utils/positionMemoire";
+import { FaEye } from "react-icons/fa";
 
 // ============================================================
 // ✅ Composants partagés du module atelier (design system Safi)
@@ -184,8 +186,6 @@ export const Field = ({ label, children, col = "col-12", hint }) => (
 //    pagination={false} seulement pour une liste courte et fixe (ex. lignes d'un document).
 //    footer : ligne(s) de total sous le tableau (<tr>…</tr>), toujours visibles.
 export const Table = ({ cols: colsBrutes, rows, empty = "Aucune donnée pour cette période", emptyGuide = null, rowKey = (r, i) => r._id || i, tableId, choixColonnes = true, rowClassName, pagination = true, parPage = 20, footer = null, onRowDoubleClick }) => {
-  const pg = usePagination(rows || [], parPage);
-  const lignes = pagination ? pg.visibles : (rows || []);
   const { user } = useAuth();
   const toutes = colsBrutes.filter(Boolean);
   const cleDe = (c) => c.id || (typeof c.label === "string" && c.label.trim() ? c.label.trim() : null);
@@ -193,6 +193,11 @@ export const Table = ({ cols: colsBrutes, rows, empty = "Aucune donnée pour cet
     cle: cleDe(c), label: typeof c.label === "string" ? c.label : cleDe(c), fixe: !!c.fixe || c === toutes[0], masqueParDefaut: !!c.masqueParDefaut,
   }));
   const idTableau = tableId || idTableauAuto(infos.map((c) => c.cle));
+  // ✅ V1.9 §19 : page, lignes par page et position gardées au retour ; bouton sur écran tactile
+  const pg = usePagination(rows || [], parPage, idTableau);
+  const lignes = pagination ? pg.visibles : (rows || []);
+  usePositionRetour(idTableau, (rows || []).length > 0);
+  const boutonVue = onRowDoubleClick && estTactile();
   const [masqueesEnr, setMasqueesEnr] = useColonnesMasquees(idTableau, user?._id || user?.id);
   // Colonnes facultatives (masqueParDefaut) : cachées tant que l'utilisateur ne les affiche pas (« +clé » gardé)
   const parDefaut = infos.filter((c) => c.masqueParDefaut && !c.fixe).map((c) => c.cle);
@@ -229,6 +234,9 @@ export const Table = ({ cols: colsBrutes, rows, empty = "Aucune donnée pour cet
           <tr key={rowKey(r, i)} className={rowClassName?.(r) || undefined} onDoubleClick={onRowDoubleClick ? () => onRowDoubleClick(r) : undefined} style={onRowDoubleClick ? { cursor: "pointer" } : undefined}>
             {cols.map((c, j) => (
               <td key={j} className={c.right ? "text-end at-num" : ""}>
+                {j === 0 && boutonVue && (
+                  <button type="button" className="at-icon-btn" style={{ marginRight: 6 }} title="Consulter l'historique" aria-label="Consulter l'historique" onClick={() => onRowDoubleClick(r)}><FaEye /></button>
+                )}
                 {c.render ? c.render(r) : r[c.key]}
               </td>
             ))}
