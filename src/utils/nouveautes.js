@@ -12,6 +12,13 @@
 export const NOUVEAUTES = [
   // (les anciennes nouveautés ont été retirées le 2026-12-21 ; l'assistant les connaît toujours)
   {
+    id: "dictee-vocale-reparation",
+    date: "2026-12-24",
+    titre: "Dictée vocale dans la fiche de réparation",
+    aQuoiCa: "Un bouton micro 🎤 à côté de la note interne, de la description du problème et de chaque observation : appuyez, parlez, le texte s'écrit tout seul ; appuyez encore pour arrêter. Le texte dicté s'ajoute après ce qui est déjà écrit et reste modifiable. Dites « virgule », « point final », « point d'interrogation » ou « à la ligne » pour la ponctuation. Le petit bouton FR / ع change la langue (français ou arabe de Tunisie, écrit en lettres arabes), retenue sur le poste. Gratuit et sans limite : c'est la dictée de Chrome / Edge (il faut internet ; le son est transcrit par Google ou Microsoft). Absent sur Firefox.",
+    exemple: "Observation : 🎤 « écran cassé virgule tactile ne répond plus point final » → « Écran cassé, tactile ne répond plus. »",
+    ou: "Réparations → nouvelle réparation ou modification : bouton micro à côté des champs texte.",
+  },  {
     id: "prix-de-gros-revendeurs",
     date: "2026-12-22",
     titre: "Prix de gros pour les clients revendeurs",

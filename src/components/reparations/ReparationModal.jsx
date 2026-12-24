@@ -26,6 +26,7 @@ import { useAuth } from "../../context/AuthContext";
 import ClientSelector from "./ClientSelector";
 import SearchSelect from "./SearchSelect";
 import ObservationsList from "./ObservationsList";
+import DicteeBouton from "../common/DicteeBouton";
 import PaymentSection from "./PaymentSection";
 import DiagnosticSection from "./DiagnosticSection";
 import PannesSearchSelect from "./PannesSearchSelect";
@@ -1551,28 +1552,36 @@ const ReparationModal = ({
 
                 <div style={{ marginTop: "12px" }}>
                   <FieldLabel required>Note interne</FieldLabel>
+                  <div style={{ display: "flex", gap: "8px", alignItems: "flex-start" }}>
                   <textarea
                     value={formData.note}
                     onChange={(e) => handleFieldChange("note", e.target.value)}
                     rows={2}
                     placeholder="Note interne *"
-                    style={{ ...textareaStyle, minHeight: "60px", height: "60px" }}
+                    style={{ ...textareaStyle, flex: 1, minWidth: 0, minHeight: "60px", height: "60px" }}
                     onFocus={(e) => applyFocus(e, true)}
                     onBlur={(e) => applyFocus(e, false)}
                   />
+                  {/* ✅ Dictée vocale */}
+                  <DicteeBouton valeur={formData.note} onChange={(t) => handleFieldChange("note", t)} />
+                  </div>
                 </div>
 
                 <div style={{ marginTop: "12px" }}>
                   <FieldLabel>Description du problème</FieldLabel>
+                  <div style={{ display: "flex", gap: "8px", alignItems: "flex-start" }}>
                   <textarea
                     value={formData.problemeDeclare}
                     onChange={(e) => handleFieldChange("problemeDeclare", e.target.value)}
                     rows={2}
                     placeholder="Description du problème (optionnel)"
-                    style={{ ...textareaStyle, minHeight: "60px", height: "60px" }}
+                    style={{ ...textareaStyle, flex: 1, minWidth: 0, minHeight: "60px", height: "60px" }}
                     onFocus={(e) => applyFocus(e, true)}
                     onBlur={(e) => applyFocus(e, false)}
                   />
+                  {/* ✅ Dictée vocale */}
+                  <DicteeBouton valeur={formData.problemeDeclare} onChange={(t) => handleFieldChange("problemeDeclare", t)} />
+                  </div>
                 </div>
               </SectionBlock>
             </div>

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { FaPlus, FaTrash } from 'react-icons/fa';
+import DicteeBouton from '../common/DicteeBouton';
 
 /**
  * ✅ Liste d'observations
@@ -74,6 +75,8 @@ const ObservationsList = ({ observations = [], onChange }) => {
                 padding: '10px 14px', resize: 'vertical', fontFamily: 'inherit',
               }}
             />
+            {/* ✅ Dictée vocale : on parle, l'observation s'écrit */}
+            <DicteeBouton valeur={obs.text} onChange={(t) => updateObservation(index, t)} size={42} />
             {/* ✅ Ne pas afficher le bouton supprimer si c'est le seul */}
             {observations.length > 1 && (
               <button
