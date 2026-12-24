@@ -4,15 +4,17 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "predev": "node scripts/copierOcr.js",
+    "predev": "node scripts/copierOcr.js && node scripts/copierBootstrap.js",
     "dev": "vite --host 0.0.0.0",
-    "prebuild": "node scripts/copierOcr.js",
+    "prebuild": "node scripts/copierOcr.js && node scripts/copierBootstrap.js",
     "build": "vite build",
     "lint": "eslint .",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "i18n": "node scripts/i18n/extraire.js"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
     "@zxing/browser": "^0.1.5",
     "@zxing/library": "^0.21.3",
     "axios": "^1.20.0",
@@ -30,6 +32,7 @@
     "tesseract.js": "^5.1.1"
   },
   "devDependencies": {
+    "@babel/parser": "^7.29.8",
     "@eslint/js": "^10.0.1",
     "@tesseract.js-data/eng": "^1.0.0",
     "@tesseract.js-data/fra": "^1.0.0",
@@ -40,6 +43,8 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.4",
     "globals": "^17.11.0",
+    "magic-string": "^1.4.5",
+    "postcss-rtlcss": "^6.1.0",
     "vite": "^8.2.2",
     "vitest": "^5.1.1"
   }

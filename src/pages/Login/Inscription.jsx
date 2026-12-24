@@ -5,6 +5,7 @@ import {
   FaCashRegister, FaBoxes, FaMobileAlt, FaShieldAlt, FaWhatsapp, FaHourglassHalf,
 } from 'react-icons/fa';
 import { useAuth } from '../../context/AuthContext';
+import ChoixLangue from '../../i18n/ChoixLangue';
 import { getConfigInscription, verifierIdentifiant } from '../../api/auth';
 import { CGU_URL, CONTACT_TELEPHONE, lienWhatsApp } from '../../utils/contact';
 import logo from '../../assets/logo.png';
@@ -174,6 +175,7 @@ const Inscription = () => {
 
   return (
     <div className="insc-page">
+      <ChoixLangue flottant />
       <div className="insc-grille">
         {/* Présentation */}
         <aside className="insc-presentation">

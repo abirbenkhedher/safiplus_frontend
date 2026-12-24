@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
+import ChoixLangue from "../../i18n/ChoixLangue";
 import {
   FaTools,
   FaCalendarAlt,
@@ -163,6 +164,7 @@ const formatPannes = (pannes) => {
       background: "linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%)",
       padding: "20px 16px 40px",
     }}>
+      <ChoixLangue flottant />
       <div style={{ maxWidth: "600px", margin: "0 auto" }}>
 
         {/* HEADER */}

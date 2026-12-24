@@ -8,7 +8,7 @@ import {
 } from "react-icons/fa";
 import {
   getVentesOccasion, getVenteOccasion, encaisserVenteOccasion, annulerVenteOccasion, supprimerVenteOccasion,
-  updateVenteOccasion, getIdentiteOccasion, exportVentesOccasion, MODES_OCCASION, STATUTS_OCCASION,
+  updateVenteOccasion, annulerEncaissementOccasion, getIdentiteOccasion, exportVentesOccasion, MODES_OCCASION, STATUTS_OCCASION,
   setPrixAchatOccasion, ajouterFraisVenteOccasion, retirerFraisVenteOccasion,
 } from "../../api/ventesOccasion";
 import FraisOccasionModal from "../../components/venteOccasion/FraisOccasionModal";
@@ -21,7 +21,7 @@ import "../../styles/filtres-liste.css";
 import VenteOccasionModal from "../../components/venteOccasion/VenteOccasionModal";
 import { imprimerVenteOccasion } from "../../components/venteOccasion/imprimerOccasion";
 import { tnd, dateFr, errMsg, userName } from "../../utils/atelier";
-import { confirmer } from "../../utils/dialog";
+import { confirmer, demander } from "../../utils/dialog";
 import { useAuth } from "../../context/AuthContext";
 import "../../components/venteOccasion/venteOccasion.css";
 
@@ -208,7 +208,29 @@ const CoutBenefice = ({ vente, onUpdate }) => {
   );
 };
 
-const FicheModal = ({ vente, onClose, admin = false, onUpdate }) => (
+const TYPES_PAIEMENT = { acompte: "Acompte", tranche: "Tranche", remboursement: "Remboursement", annulation: "Annulation" };
+const memeJour = (d) => new Date(d).toDateString() === new Date().toDateString();
+
+const FicheModal = ({ vente, onClose, admin = false, onUpdate }) => {
+  const { user } = useAuth();
+  const [errPaie, setErrPaie] = useState("");
+  // ✅ Encaissement fait par erreur : admin, ou la personne qui l'a fait le jour même
+  const peutAnnuler = (p) => vente.statut !== "annule" && ["acompte", "tranche"].includes(p.type) && toM(p.montant) > 0 && !p.annuleLe
+    && (admin || (String(p.par?._id || p.par) === String(user?._id || user?.id) && memeJour(p.date)));
+  const annulerPaiement = async (p) => {
+    setErrPaie("");
+    const motif = await demander({
+      title: "Annuler cet encaissement",
+      message: `${TYPES_PAIEMENT[p.type]} de ${tnd(p.montant)} du ${dateFr(p.date)}. Il restera visible (barré) et sera compensé aujourd'hui : le payé baisse, le reste à payer et la tranche reviennent${(p.mode || "ESPECES") === "ESPECES" ? ", la caisse d'aujourd'hui baisse du même montant" : ""}.`,
+      label: "Motif", placeholder: "ex. : encaissé par erreur, mauvais client…", confirmText: "Annuler l'encaissement", variant: "danger",
+    });
+    if (!motif) return;
+    try {
+      const r = await annulerEncaissementOccasion(vente._id, p._id, motif);
+      onUpdate?.(r.data.data, r.data.message);
+    } catch (e) { setErrPaie(errMsg(e)); }
+  };
+  return (
   <Modal show onHide={onClose} centered size="lg" scrollable dialogClassName="atelier-modal">
     <Modal.Header closeButton><Modal.Title>{vente.numero} <Badge statut={vente.statut} /></Modal.Title></Modal.Header>
     <Modal.Body>
@@ -255,28 +277,37 @@ const FicheModal = ({ vente, onClose, admin = false, onUpdate }) => (
         <>
           <div className="vo-section-titre mt-3">Paiements</div>
           <table className="vo-liste-simple">
-            <thead><tr><th>Date</th><th>Type</th><th>Mode</th><th>Par</th><th className="text-end">Montant</th></tr></thead>
+            <thead><tr><th>Date</th><th>Type</th><th>Mode</th><th>Par</th><th className="text-end">Montant</th><th /></tr></thead>
             <tbody>
               {vente.paiements.map((p) => (
                 <tr key={p._id}>
                   <td>{dateFr(p.date)}</td>
-                  <td>{p.type === "acompte" ? "Acompte" : p.type === "remboursement" ? "Remboursement" : "Tranche"}</td>
+                  <td>
+                    {TYPES_PAIEMENT[p.type] || p.type}
+                    {p.annuleLe && <div className="vo-sous">annulé le {dateFr(p.annuleLe)} : {p.motifAnnulation}</div>}
+                    {p.type === "annulation" && p.note && <div className="vo-sous">{p.note}</div>}
+                  </td>
                   <td>{Object.fromEntries(MODES_OCCASION)[p.mode] || p.mode}</td>
                   <td>{userName(p.par)}</td>
-                  <td className="text-end">{tnd(p.montant)}</td>
+                  <td className="text-end" style={p.annuleLe ? { textDecoration: "line-through", opacity: 0.6 } : undefined}>{tnd(p.montant)}</td>
+                  <td className="text-end">
+                    {peutAnnuler(p) && <IconBtn title="Annuler cet encaissement (fait par erreur)" tone="danger" onClick={() => annulerPaiement(p)}><FaBan /></IconBtn>}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </>
       )}
+      {errPaie && <Alert type="danger" msg={errPaie} />}
       {admin && onUpdate && <CoutBenefice key={`${vente._id}-${vente.updatedAt}`} vente={vente} onUpdate={onUpdate} />}
     </Modal.Body>
     <Modal.Footer>
       <button type="button" className="btn-modern btn-modern-outline" onClick={onClose}>Fermer</button>
     </Modal.Footer>
   </Modal>
-);
+  );
+};
 
 // ------------------------------------------------------------
 // ✅ Liste : mêmes filtres (Périodes / Critères), même recherche et même tableau

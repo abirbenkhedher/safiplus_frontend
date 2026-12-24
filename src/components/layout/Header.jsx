@@ -12,6 +12,7 @@ import BoutiqueSelector from "./BoutiqueSelector";
 import GlobalViewNotice from "./GlobalViewNotice";
 import NouveauMenu from "./NouveauMenu";
 import AideVideo from "./AideVideo";
+import ChoixLangue from "../../i18n/ChoixLangue";
 
 const Header = ({ onToggleSidebar }) => {
   const { user, logout, isSuperAdmin, activeBoutique } = useAuth();
@@ -321,6 +322,12 @@ const Header = ({ onToggleSidebar }) => {
                     {getRoleLabel(user?.role)}
                   </span>
                 </div>
+              </div>
+
+              {/* ✅ Langue de l'interface (gardée sur le compte) */}
+              <div className="header-langue">
+                <span>🌐 Langue</span>
+                <ChoixLangue />
               </div>
 
               <div className="header-dropdown-list">

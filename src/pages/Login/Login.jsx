@@ -5,6 +5,7 @@ import {
   FaExclamationCircle, FaRocket, FaHourglassHalf, FaWhatsapp
 } from 'react-icons/fa';
 import { useAuth } from '../../context/AuthContext';
+import ChoixLangue from '../../i18n/ChoixLangue';
 import logoComplet from '../../assets/logo-complet.png';
 import { APP_NAME, CONTACT_TELEPHONE, lienWhatsApp } from '../../utils/contact';
 
@@ -97,6 +98,7 @@ const Login = () => {
 
   return (
     <div className="login-page">
+      <ChoixLangue flottant />
       {/* Fond décoratif */}
       <div className="login-bg-decoration">
         <div className="login-bg-circle login-bg-circle-1" />

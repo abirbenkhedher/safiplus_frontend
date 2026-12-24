@@ -58,7 +58,7 @@ const EnvoyerSmsModal = ({ show, reparationId, onClose, onEnvoye }) => {
             {!infos.numeroValide && <Alert type="warning" msg="Ce client n'a pas de numéro valide : modifiez sa fiche avant d'envoyer un SMS." />}
           </div>
           {infos.modeles.length > 0 && (
-            <Field label="Modèle">
+            <Field label="Modèle de SMS">
               <select className="form-control-modern" style={{ width: "100%" }} value={choix} onChange={(e) => choisir(e.target.value)}>
                 <option value="">Message libre</option>
                 {infos.modeles.map((m) => <option key={m.statusId} value={String(m.statusId)}>{m.label}{m.actuel ? " (statut actuel)" : ""}</option>)}

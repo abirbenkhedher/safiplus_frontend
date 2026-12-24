@@ -1,10 +1,18 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+import { ThemeProvider } from 'react-bootstrap'
 import App from './App.jsx'
-import 'bootstrap/dist/css/bootstrap.min.css'
+// ✅ Langues : Bootstrap (normal ou arabe de droite à gauche) est choisi dans index.html
+import { INFOS_LANGUE } from './i18n/langue'
+import { chargerTraductions } from './i18n/moteur'
+import '@fontsource/ibm-plex-sans-arabic/arabic-400.css'
+import '@fontsource/ibm-plex-sans-arabic/arabic-500.css'
+import '@fontsource/ibm-plex-sans-arabic/arabic-600.css'
+import '@fontsource/ibm-plex-sans-arabic/arabic-700.css'
 import './index.css'
 import './styles/theme.css';
 import './styles/design-system.css';
+import './i18n/rtl.css';
 import { APP_NAME } from './utils/contact';
 import { sauverAvantRechargementAuto } from './utils/filtresMemoire';
 
@@ -29,8 +37,13 @@ const champDecimal = (el) => el?.tagName === 'INPUT' && el.type === 'number' && 
 document.addEventListener('wheel', (e) => { if (champDecimal(e.target) && document.activeElement === e.target) e.target.blur(); }, { passive: true });
 document.addEventListener('keydown', (e) => { if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && champDecimal(e.target)) e.preventDefault(); }, true);
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-)
+// ✅ Arabe / anglais : le dictionnaire est chargé avant le premier affichage (français : immédiat)
+chargerTraductions().finally(() => {
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <React.StrictMode>
+      <ThemeProvider dir={INFOS_LANGUE.dir}>
+        <App />
+      </ThemeProvider>
+    </React.StrictMode>,
+  )
+})

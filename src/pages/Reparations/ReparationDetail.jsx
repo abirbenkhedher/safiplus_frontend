@@ -34,6 +34,7 @@ import DepensesDossierCard from "../../components/reparations/DepensesDossierCar
 import FacturationCard from "../../components/commercial/FacturationCard";
 import EnvoyerSmsModal from "../../components/sms/EnvoyerSmsModal";
 import { useAuth } from "../../context/AuthContext";
+import { traduireColonnes } from "../../i18n/moteur";
 
 // ============================================================
 // ✅ FIELD LABELS
@@ -1725,7 +1726,7 @@ const ReparationDetail = () => {
             </span>
           </div>
           <DataTable
-            columns={columns}
+            columns={traduireColonnes(columns)}
             data={timelineData}
             customStyles={customStyles}
             pagination

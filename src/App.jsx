@@ -12,7 +12,7 @@ import DialogHost from "./components/common/DialogHost";
 import HomeRedirect from "./components/common/HomeRedirect";
 import Layout from "./components/layout/Layout";
 import ChargementPage from "./components/common/ChargementPage";
-import "bootstrap/dist/css/bootstrap.min.css";
+// ✅ Bootstrap : chargé par index.html (version arabe de droite à gauche si besoin)
 import "./index.css";
 import "./styles/theme.css";
 import { setupRefreshDetection } from "./utils/filterStorage";

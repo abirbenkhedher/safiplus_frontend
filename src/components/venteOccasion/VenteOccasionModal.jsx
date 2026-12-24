@@ -239,44 +239,87 @@ const VenteOccasionModal = ({ show, vente: venteInitiale, appareil: appareilInit
     return liste;
   });
 
+  // ✅ Supprimer une tranche non encaissée : son montant s'ajoute à la tranche PRÉCÉDENTE pas encore
+  //    soldée (à défaut, à la suivante) — le total reste égal au reste à payer.
+  const supprimerTranche = (i) => setEcheances((l) => {
+    const montantM = toM(l[i].montant) - toM(l[i].montantPaye);
+    const nonSoldee = (e) => toM(e.montantPaye) < toM(e.montant);
+    let k = -1;
+    for (let j = i - 1; j >= 0; j -= 1) if (nonSoldee(l[j])) { k = j; break; }
+    if (k < 0) k = l.findIndex((e, j) => j > i && nonSoldee(e));
+    const liste = l.map((e, j) => (j === k && montantM > 0 ? { ...e, montant: fromM(toM(e.montant) + montantM) } : e));
+    return liste.filter((_, j) => j !== i);
+  });
+
   // Une tranche enregistrée et non modifiée peut être encaissée tout de suite
   const enregistree = (e) => {
     const o = (vente?.echeances || []).find((x) => String(x._id) === String(e._id));
     return o && isoDay(new Date(o.date)) === e.date && toM(o.montant) === toM(e.montant);
   };
+  const versLignes = (v) => (v.echeances || []).map((e) => ({
+    _id: e._id, date: isoDay(new Date(e.date)), montant: e.montant, montantPaye: e.montantPaye || 0,
+    encaisseLe: e.encaisseLe || e.payeeLe || null,
+  }));
+  // ✅ « Encaisser » sur une tranche nouvelle ou modifiée : la vente est d'abord enregistrée
+  //    (même contrôles que « Enregistrer »), puis la tranche encaissée — un seul clic.
   const encaisserTranche = async () => {
     const e = echeances[enc.i];
     if (!(Number(enc.montant) > 0)) return setErr("Montant invalide");
     setErr("");
+    let cible = e._id;
+    let aEnregistrer = !enregistree(e);
+    if (aEnregistrer) {
+      const body = construireBody();
+      if (typeof body === "string") return setErr(body);
+      setEncBusy(true);
+      try {
+        const avant = new Set((vente.echeances || []).map((x) => String(x._id)));
+        const v = (await updateVenteOccasion(vente._id, body)).data.data;
+        setVenteMaj(v);
+        const trouvee = e._id
+          ? (v.echeances || []).find((x) => String(x._id) === String(e._id))
+          : (v.echeances || []).find((x) => !avant.has(String(x._id)) && isoDay(new Date(x.date)) === e.date && toM(x.montant) === toM(e.montant));
+        cible = trouvee?._id;
+        setEcheances(versLignes(v));
+        onEncaisse?.(v);
+        if (!cible) { setEnc(null); setEncBusy(false); return setErr("Modification enregistrée, mais tranche introuvable : cliquez de nouveau sur « Encaisser »"); }
+      } catch (x) { setEncBusy(false); return setErr(errMsg(x)); }
+    }
     setEncBusy(true);
     try {
-      const r = await encaisserVenteOccasion(vente._id, { montant: Number(enc.montant), mode: enc.mode, echeance: e._id });
+      const r = await encaisserVenteOccasion(vente._id, { montant: Number(enc.montant), mode: enc.mode, echeance: cible });
       const v = r.data.data;
       setVenteMaj(v);
-      // On garde les autres changements en cours : seul le payé de chaque tranche est mis à jour
-      const payes = new Map((v.echeances || []).map((x) => [String(x._id), x]));
-      setEcheances((l) => l.map((x) => {
-        const s = x._id && payes.get(String(x._id));
-        return s ? { ...x, montantPaye: s.montantPaye || 0, encaisseLe: s.encaisseLe || s.payeeLe || null } : x;
-      }));
+      if (aEnregistrer) setEcheances(versLignes(v));
+      else {
+        // On garde les autres changements en cours : seul le payé de chaque tranche est mis à jour
+        const payes = new Map((v.echeances || []).map((x) => [String(x._id), x]));
+        setEcheances((l) => l.map((x) => {
+          const s = x._id && payes.get(String(x._id));
+          return s ? { ...x, montantPaye: s.montantPaye || 0, encaisseLe: s.encaisseLe || s.payeeLe || null } : x;
+        }));
+      }
       setEnc(null);
-      setEncMsg(`Paiement de ${tnd(enc.montant)} encaissé (tranche ${enc.i + 1})`);
+      setEncMsg(aEnregistrer
+        ? `Modification enregistrée et paiement de ${tnd(enc.montant)} encaissé`
+        : `Paiement de ${tnd(enc.montant)} encaissé (tranche ${enc.i + 1})`);
       onEncaisse?.(v);
     } catch (x) { setErr(errMsg(x)); } finally { setEncBusy(false); }
   };
 
-  const enregistrer = async () => {
-    setErr("");
-    if (!form.client) return setErr("Choisissez le client");
-    if (!edition && detaille && !appareil) return setErr("Stock détaillé : choisissez l'appareil dans « Appareil en stock »");
-    if (!form.categorie) return setErr("Choisissez la catégorie");
-    if (!form.objet || !form.marque) return setErr("Objet et marque obligatoires");
-    if (!form.etat.trim()) return setErr("Choisissez l'état");
-    if (!(Number(form.prix) > 0)) return setErr("Prix de vente obligatoire");
-    if (!edition && toM(form.acompte) > toM(form.prix)) return setErr("L'acompte dépasse le prix");
+  /** Corps envoyé à l'enregistrement, ou le message d'erreur (texte). */
+  function construireBody() {
+    if (!form.client) return "Choisissez le client";
+    if (!edition && detaille && !appareil) return "Stock détaillé : choisissez l'appareil dans « Appareil en stock »";
+    if (!form.categorie) return "Choisissez la catégorie";
+    if (!form.objet || !form.marque) return "Objet et marque obligatoires";
+    if (!form.etat.trim()) return "Choisissez l'état";
+    if (!(Number(form.prix) > 0)) return "Prix de vente obligatoire";
+    if (!edition && toM(form.acompte) > toM(form.prix)) return "L'acompte dépasse le prix";
     if (resteM > 0 && ecartM !== 0) {
-      return setErr(`Les tranches (${tnd(fromM(echDuM))}) doivent être égales au reste (${tnd(fromM(resteM))})`);
+      return `Les tranches (${tnd(fromM(echDuM))}) doivent être égales au reste (${tnd(fromM(resteM))})`;
     }
+    if (tranches.some((e) => !e.date || !(toM(e.montant) > 0))) return "Chaque tranche doit avoir une date et un montant";
     const body = {
       ...form,
       modele: form.modele || null,
@@ -287,6 +330,13 @@ const VenteOccasionModal = ({ show, vente: venteInitiale, appareil: appareilInit
     if (edition) { delete body.acompte; delete body.modePaiement; } else body.acompte = Number(form.acompte) || 0;
     if (choixStock && appareil?._id) body.stock = appareil._id;
     else if (!edition && admin && form.prixAchat !== "") body.prixAchat = Number(form.prixAchat);
+    return body;
+  }
+
+  const enregistrer = async () => {
+    setErr("");
+    const body = construireBody();
+    if (typeof body === "string") return setErr(body);
     setBusy(true);
     try {
       const r = edition ? await updateVenteOccasion(vente._id, body) : await createVenteOccasion(body);
@@ -526,7 +576,7 @@ const VenteOccasionModal = ({ show, vente: venteInitiale, appareil: appareilInit
                       {echeances.map((e, i) => {
                         const payee = toM(e.montantPaye) > 0;
                         const duM = toM(e.montant) - toM(e.montantPaye);
-                        const peutEncaisser = edition && vente.statut !== "annule" && e._id && duM > 0;
+                        const peutEncaisser = edition && vente.statut !== "annule" && duM > 0;
                         return (
                           <div key={e._id || `n${i}`}>
                             <div className="vo-ech">
@@ -541,15 +591,15 @@ const VenteOccasionModal = ({ show, vente: venteInitiale, appareil: appareilInit
                                   payé {tnd(e.montantPaye)}{e.encaisseLe ? ` le ${dateCourte(isoDay(new Date(e.encaisseLe)))}` : ""}
                                 </span>}
                                 {peutEncaisser && (
-                                  <button type="button" className="vo-ech-encaisser" disabled={!enregistree(e) || encBusy}
-                                    title={enregistree(e) ? "Encaisser cette tranche maintenant" : "Enregistrez d'abord la modification de cette tranche"}
+                                  <button type="button" className="vo-ech-encaisser" disabled={encBusy}
+                                    title={enregistree(e) ? "Encaisser cette tranche maintenant" : "Enregistrer la modification et encaisser cette tranche maintenant"}
                                     onClick={() => { setEncMsg(""); setEnc({ i, montant: fromM(duM), mode: "ESPECES" }); }}>
                                     <FaMoneyBillWave size={11} /> Encaisser
                                   </button>
                                 )}
                                 {!payee && (
-                                  <button type="button" className="at-icon-btn danger" title="Supprimer la tranche" aria-label="Supprimer la tranche"
-                                    onClick={() => { setEnc(null); setEcheances((l) => l.filter((_, j) => j !== i)); }}><FaTrash /></button>
+                                  <button type="button" className="at-icon-btn danger" title="Supprimer la tranche (son montant s'ajoute à la tranche précédente non encaissée)" aria-label="Supprimer la tranche"
+                                    onClick={() => { setEnc(null); supprimerTranche(i); }}><FaTrash /></button>
                                 )}
                               </span>
                             </div>

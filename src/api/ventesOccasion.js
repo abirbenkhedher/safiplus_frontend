@@ -25,6 +25,9 @@ export const getVenteOccasion = (id) => apiClient.get(`/ventes-occasion/${id}`);
 export const createVenteOccasion = (data) => apiClient.post("/ventes-occasion", data, idem());
 export const updateVenteOccasion = (id, data) => apiClient.put(`/ventes-occasion/${id}`, data);
 export const encaisserVenteOccasion = (id, data) => apiClient.post(`/ventes-occasion/${id}/encaisser`, data, idem());
+// ✅ Encaissement fait par erreur : annulé (reste visible barré, compensé aujourd'hui)
+export const annulerEncaissementOccasion = (id, paiementId, motif) =>
+  apiClient.post(`/ventes-occasion/${id}/paiements/${paiementId}/annuler`, { motif }, idem());
 export const annulerVenteOccasion = (id, data) => apiClient.post(`/ventes-occasion/${id}/annuler`, data, idem());
 export const supprimerVenteOccasion = (id) => apiClient.delete(`/ventes-occasion/${id}`);
 export const getAlertesOccasion = () => apiClient.get("/ventes-occasion/alertes");

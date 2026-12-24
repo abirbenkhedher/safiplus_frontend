@@ -7,6 +7,7 @@ import { FaEdit, FaTrash, FaEye, FaFileExcel, FaSearch } from 'react-icons/fa';
 import ChoixColonnes from './ChoixColonnes';
 import { useAuth } from '../../context/AuthContext';
 import { useColonnesMasquees, idTableauAuto } from '../../utils/colonnes';
+import { t, traduireColonnes } from '../../i18n/moteur';
 
 const customStyles = {
   table: {
@@ -324,7 +325,7 @@ const DataTable = ({
 
       <DataTableRDTC
         keyField={keyField}
-        columns={colonnesAffichees}
+        columns={traduireColonnes(colonnesAffichees)}
         data={filteredData}
         progressPending={loading}
         progressComponent={customLoader}
@@ -343,10 +344,10 @@ const DataTable = ({
         onSort={(col, dir) => { if (col?.id !== undefined) setTri({ id: col.id, asc: dir === 'asc' }); }}
         onChangeRowsPerPage={handleChangeRowsPerPage}
         paginationComponentOptions={{
-          rowsPerPageText: 'Lignes par page:',
-          rangeSeparatorText: 'sur',
+          rowsPerPageText: t('Lignes par page:'),
+          rangeSeparatorText: t('sur'),
           selectAllRowsItem: true,
-          selectAllRowsItemText: 'Tous',
+          selectAllRowsItemText: t('Tous'),
         }}
         noHeader
         highlightOnHover

@@ -10,6 +10,7 @@ import {
   ALL_BOUTIQUES,
 } from '../utils/boutiqueStorage';
 import { useEspaceMemorise, PERMS_COMMERCE, PERMS_ATELIER } from '../utils/espace';
+import { synchroniserLangue } from '../i18n/compte';
 
 const AuthContext = createContext();
 
@@ -33,6 +34,7 @@ export const AuthProvider = ({ children }) => {
     setActiveBoutique(active);
     setActiveBoutiqueState(active);
     setUser(u);
+    synchroniserLangue(u); // ✅ langue du compte (français / arabe / anglais)
   }, []);
 
   // ============================================================

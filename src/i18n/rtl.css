@@ -1,0 +1,42 @@
+/* ============================================================
+   ✅ Langues : réglages d'affichage communs (français / arabe / anglais)
+   ============================================================ */
+
+/* Flèches et chevrons : retournés en arabe (lecture de droite à gauche) */
+[dir="rtl"] .i18n-flip { transform: scaleX(-1); }
+
+/* Police arabe : seulement pour les lettres arabes, le reste garde la police habituelle */
+html[lang="ar"] body,
+html[lang="ar"] button,
+html[lang="ar"] input,
+html[lang="ar"] select,
+html[lang="ar"] textarea,
+html[lang="ar"] .tooltip,
+html[lang="ar"] .popover {
+  font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Tahoma, sans-serif;
+}
+
+/* L'arabe est une écriture liée : un espacement entre les lettres casse les mots */
+html[lang="ar"] *,
+html[lang="ar"] *::before,
+html[lang="ar"] *::after { letter-spacing: normal !important; }
+
+/* Téléphone, e-mail, nombres : saisis de gauche à droite, alignés du côté arabe */
+[dir="rtl"] input[type="tel"],
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="number"],
+[dir="rtl"] input[type="url"] { direction: ltr; text-align: right; }
+
+/* Choix de la langue */
+.choix-langue { display: inline-flex; gap: 4px; align-items: center; }
+.choix-langue button {
+  border: 1px solid var(--border, #dee2e6); background: var(--surface, #fff); color: var(--gray-700, #374151);
+  border-radius: 8px; padding: 3px 9px; font-size: 13px; line-height: 1.4; cursor: pointer; min-width: 38px;
+}
+.choix-langue button.actif { background: var(--primary, #4361ee); border-color: var(--primary, #4361ee); color: #fff; font-weight: 600; }
+.choix-langue button:hover:not(.actif) { border-color: var(--primary, #4361ee); }
+.choix-langue-flottant { position: fixed; top: 12px; inset-inline-end: 12px; z-index: 1050; }
+.header-langue {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; border-bottom: 1px solid var(--border, #e5e7eb); font-size: 13px; color: var(--gray-600, #4b5563);
+}

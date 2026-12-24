@@ -2,6 +2,28 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
+    <!-- ✅ Langue (français / arabe / anglais) posée AVANT l'affichage : sens de lecture + feuille Bootstrap -->
+    <script>
+      (function () {
+        var l = 'fr';
+        try {
+          // Lien « …?langue=ar » (site vitrine, message envoyé au client) : choix enregistré
+          var q = /[?&]langue=(fr|ar|en)\b/.exec(location.search);
+          if (q) localStorage.setItem('safiteck.langue', q[1]);
+          var x = localStorage.getItem('safiteck.langue');
+          if (x === 'fr' || x === 'ar' || x === 'en') l = x;
+          else if (/^\/(suivi|s)\//.test(location.pathname)) {
+            var n = String(navigator.language || '').slice(0, 2).toLowerCase();
+            if (n === 'ar' || n === 'en') l = n;
+          }
+        } catch (e) { /* stockage indisponible */ }
+        var h = document.documentElement;
+        h.setAttribute('lang', l);
+        h.setAttribute('dir', l === 'ar' ? 'rtl' : 'ltr');
+        h.setAttribute('data-langue', l);
+        document.write('<link rel="stylesheet" href="/vendor/bootstrap' + (l === 'ar' ? '.rtl' : '') + '.min.css?v=5.3.8">');
+      })();
+    </script>
     <!-- ✅ Favicon logo.png depuis public/ -->
     <link rel="icon" type="image/png" href="/logo.png" />
     <link rel="apple-touch-icon" href="/logo.png" />
