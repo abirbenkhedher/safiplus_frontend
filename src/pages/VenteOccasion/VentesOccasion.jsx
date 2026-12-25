@@ -607,7 +607,7 @@ const VentesOccasion = () => {
       </div>
 
       {/* ==================== FILTRES (comme la liste des réparations) ==================== */}
-      <div className="mobile-filter-toggles">
+      <div className="mobile-filter-toggles filtres-boutons-partout">
         <button type="button" className={`mobile-filter-toggle ${panneauxMobile.periode ? "actif" : ""}`} onClick={() => basculerPanneau("periode")} aria-expanded={panneauxMobile.periode}>
           <FaCalendarAlt /> Période {periodeCount > 0 && <span className="count">{periodeCount}</span>}
         </button>
@@ -615,8 +615,8 @@ const VentesOccasion = () => {
           <FaFilter /> Filtres {criteresCount > 0 && <span className="count">{criteresCount}</span>}
         </button>
       </div>
-      <div className={`card-modern mb-3 filter-card mobile-collapsible ${panneauxMobile.periode || panneauxMobile.criteres ? "" : "collapsed"}`}>
-        <div className={`filter-section mobile-collapsible ${panneauxMobile.periode ? "" : "collapsed"}`}>
+      <div className={`card-modern mb-3 filter-card mobile-collapsible repliable-partout ${panneauxMobile.periode || panneauxMobile.criteres ? "" : "collapsed"}`}>
+        <div className={`filter-section mobile-collapsible repliable-partout ${panneauxMobile.periode ? "" : "collapsed"}`}>
           <div className="filter-section-title"><FaCalendarAlt size={11} /> Périodes</div>
           <div className="filter-grid filter-grid-dates">
             {champDate("dateDebut", "Créée — Du")}
@@ -634,7 +634,7 @@ const VentesOccasion = () => {
           )}
         </div>
 
-        <div className={`filter-section mobile-collapsible ${panneauxMobile.criteres ? "" : "collapsed"}`}>
+        <div className={`filter-section mobile-collapsible repliable-partout ${panneauxMobile.criteres ? "" : "collapsed"}`}>
           <div className="filter-section-title"><FaFilter size={11} /> Critères</div>
           <div className="filter-grid filter-grid-criteria">
             <div className="filter-field">

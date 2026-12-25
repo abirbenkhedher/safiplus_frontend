@@ -211,17 +211,28 @@
 .liste-dense .rdt_TableWrapper { width: 100% !important; overflow-x: auto !important; }
 .liste-dense .rdt_Table { width: 100% !important; }
 
-/* ✅ Boutons « Période » / « Filtres » aussi sur ordinateur (comme sur téléphone) :
-   les panneaux restent fermés jusqu'au clic ; la recherche reste toujours affichée.
+/* ✅ Boutons « Période » / « Filtres » sur tous les écrans (comme sur téléphone) :
+   deux grands boutons sur toute la largeur de la page ; les panneaux restent fermés jusqu'au clic ;
+   la recherche reste toujours affichée.
    À poser : .filtres-boutons-partout sur .mobile-filter-toggles, .repliable-partout sur chaque bloc .mobile-collapsible */
-.mobile-filter-toggles.filtres-boutons-partout { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.mobile-filter-toggles.filtres-boutons-partout {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; width: 100%; margin-bottom: 12px;
+}
 .filtres-boutons-partout .mobile-filter-toggle {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-width: 150px; height: 40px; padding: 0 18px; margin-bottom: 0;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; height: 48px; padding: 0 18px; margin-bottom: 0;
   border: 1px solid var(--border); border-radius: var(--radius-md);
   background: var(--surface); color: var(--gray-700);
-  font-size: 14px; font-weight: 600; box-shadow: var(--card-shadow); cursor: pointer;
+  font-size: 14.5px; font-weight: 600; box-shadow: var(--card-shadow); cursor: pointer;
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
 }
+.filtres-boutons-partout .mobile-filter-toggle:hover { border-color: var(--primary); color: var(--primary); }
+.filtres-boutons-partout .mobile-filter-toggle::after {
+  content: ""; width: 7px; height: 7px; margin-top: -4px;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(45deg); transition: transform .2s ease, margin-top .2s ease;
+}
+.filtres-boutons-partout .mobile-filter-toggle.actif::after { transform: rotate(-135deg); margin-top: 4px; }
 .filtres-boutons-partout .mobile-filter-toggle .count {
   min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
   background: var(--primary); color: #fff; font-size: 11px; display: inline-flex; align-items: center; justify-content: center;
@@ -229,6 +240,6 @@
 .filtres-boutons-partout .mobile-filter-toggle.actif { border-color: var(--primary); color: var(--primary); background: var(--primary-light, rgba(67, 97, 238, 0.08)); }
 .repliable-partout.collapsed { display: none !important; }
 @media (max-width: 767.98px) {
-  .mobile-filter-toggles.filtres-boutons-partout { display: grid; grid-template-columns: 1fr 1fr; }
-  .filtres-boutons-partout .mobile-filter-toggle { min-width: 0; height: 44px; }
+  .mobile-filter-toggles.filtres-boutons-partout { gap: 8px; }
+  .filtres-boutons-partout .mobile-filter-toggle { height: 44px; padding: 0 10px; font-size: 14px; }
 }
