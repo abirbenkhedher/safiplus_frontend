@@ -210,3 +210,25 @@
 .liste-dense .rdt_TableCol { padding: 8px 10px !important; }
 .liste-dense .rdt_TableWrapper { width: 100% !important; overflow-x: auto !important; }
 .liste-dense .rdt_Table { width: 100% !important; }
+
+/* ✅ Boutons « Période » / « Filtres » aussi sur ordinateur (comme sur téléphone) :
+   les panneaux restent fermés jusqu'au clic ; la recherche reste toujours affichée.
+   À poser : .filtres-boutons-partout sur .mobile-filter-toggles, .repliable-partout sur chaque bloc .mobile-collapsible */
+.mobile-filter-toggles.filtres-boutons-partout { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.filtres-boutons-partout .mobile-filter-toggle {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-width: 150px; height: 40px; padding: 0 18px; margin-bottom: 0;
+  border: 1px solid var(--border); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--gray-700);
+  font-size: 14px; font-weight: 600; box-shadow: var(--card-shadow); cursor: pointer;
+}
+.filtres-boutons-partout .mobile-filter-toggle .count {
+  min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
+  background: var(--primary); color: #fff; font-size: 11px; display: inline-flex; align-items: center; justify-content: center;
+}
+.filtres-boutons-partout .mobile-filter-toggle.actif { border-color: var(--primary); color: var(--primary); background: var(--primary-light, rgba(67, 97, 238, 0.08)); }
+.repliable-partout.collapsed { display: none !important; }
+@media (max-width: 767.98px) {
+  .mobile-filter-toggles.filtres-boutons-partout { display: grid; grid-template-columns: 1fr 1fr; }
+  .filtres-boutons-partout .mobile-filter-toggle { min-width: 0; height: 44px; }
+}

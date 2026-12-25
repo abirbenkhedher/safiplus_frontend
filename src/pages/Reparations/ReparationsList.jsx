@@ -2,8 +2,8 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   FaPlus, FaEdit, FaTrash, FaEye, FaSearch, FaTimes,
-  FaTools, FaCheckCircle, FaSpinner, FaPrint,
-  FaMoneyBillWave, FaMapMarkedAlt, FaFilter, FaBoxes,
+  FaTools, FaSpinner, FaPrint,
+  FaMapMarkedAlt, FaFilter, FaBoxes,
   FaBriefcase, FaCalendarAlt, FaGift, FaExclamationTriangle,
   FaLock,
 } from "react-icons/fa";
@@ -27,7 +27,6 @@ import {
   saveRetardMode,
   loadRetardMode,
 } from "../../utils/filterStorage";
-import StatCard from "../../components/common/StatCard";
 import "../../styles/filtres-liste.css"; // ✅ filtres + recherche partagés (aussi : Vente occasion)
 
 // ============================================================
@@ -37,17 +36,10 @@ const DELAI_ALERTE_HEURES = 48;
 const DEFAULT_PER_PAGE = 20;
 const SEARCH_DEBOUNCE_MS = 400;
 
-const STATUTS_TERMINES = [
-  "REPARE", "NON REPARE", "SORTIE NON REPARE", "SAV",
-  "SORTIE REPARE", "SAV REPARE", "SAV NON REPARE",
-  "SAV SORTIE REPARE", "SAV SORTIE NON REPARE",
-];
-
 const STATUTS_SANS_REPARATEUR_OBLIGATOIRE_LABEL = [
   "EN COURS", "EN ATTENTE", "NOUVEAU", "NOUVELLE", "ATTENTE",
 ];
 
-const STATUT_EN_COURS = "EN COURS";
 const STATUTS_EDITABLES = ["EN COURS", "REPARE", "NON REPARE"];
 const ROLES_REPARATEUR = ["REPARATEUR", "COMMERCIAL"];
 
@@ -631,33 +623,6 @@ const ReparationsList = () => {
     setSelectedRows(selectedRows);
   };
 
-  // ✅ Stats calculées SUR LA PAGE COURANTE + revenus clôturés
-  const stats = useMemo(() => {
-    const total = reparations.length;
-    const impayees = reparations.filter((r) => {
-      const prixTotal = r.prixTotal || r.prix || 0;
-      const acompte = r.acompte || 0;
-      return prixTotal - acompte > 0;
-    }).length;
-    const enCours = reparations.filter((r) => {
-      const label = normalizeLabel(r.status?.label);
-      return label === STATUT_EN_COURS;
-    }).length;
-    const terminees = reparations.filter((r) => {
-      const label = normalizeLabel(r.status?.label);
-      return STATUTS_TERMINES.includes(label);
-    }).length;
-
-    const totalEncaisse = reparations
-      .filter((r) => r.dateCloture)
-      .reduce(
-        (sum, r) =>
-          sum + (Number(r.acompte) || Number(r.prixTotal) || Number(r.prix) || 0),
-        0
-      );
-
-    return { total, impayees, enCours, terminees, totalEncaisse };
-  }, [reparations]);
 
   // ============================================================
   // ✅ FILTRAGE PAR RETARD
@@ -1459,34 +1424,9 @@ const ReparationsList = () => {
         </div>
       )}
 
-      {/* ==================== STATS (4 ou 5 cartes selon rôle) ==================== */}
-      <div className="row g-3 mb-4">
-        {[
-          { label: "Total affiché", value: stats.total, icon: <FaTools />, color: "var(--primary)", bg: "rgba(var(--primary-rgb), 0.1)" },
-          { label: "Impayées", value: stats.impayees, icon: <FaMoneyBillWave />, color: "#ef4444", bg: "rgba(239, 68, 68, 0.1)" },
-          { label: "En cours", value: stats.enCours, icon: <FaSpinner />, color: "#3b82f6", bg: "rgba(59, 130, 246, 0.1)" },
-          { label: "Terminées", value: stats.terminees, icon: <FaCheckCircle />, color: "#10b981", bg: "rgba(16, 185, 129, 0.1)" },
-          // ✅ Carte "Revenus clôturés" uniquement pour l'admin
-          ...(isAdmin
-            ? [{
-                label: "Revenus clôturés (page)",
-                value: `${stats.totalEncaisse.toFixed(2)} DT`,
-                icon: <FaLock />,
-                color: "#059669",
-                bg: "rgba(5, 150, 105, 0.1)",
-                isText: true,
-              }]
-            : []),
-        ].map((stat, i) => (
-          <div key={i} className={`col-6 ${isAdmin ? "col-lg-4 col-xl" : "col-lg-3"}`}>
-            <StatCard icon={stat.icon} label={stat.label} value={stat.value} color={stat.color} bg={stat.bg} />
-          </div>
-        ))}
-      </div>
-
       {/* ==================== FILTRES ==================== */}
-      {/* Téléphone : deux boutons indépendants (dates / autres filtres) */}
-      <div className="mobile-filter-toggles">
+      {/* Téléphone ET ordinateur : deux boutons indépendants (dates / autres filtres) ; la recherche reste affichée */}
+      <div className="mobile-filter-toggles filtres-boutons-partout">
         <button
           type="button"
           className={`mobile-filter-toggle ${panneauxMobile.periode ? "actif" : ""}`}
@@ -1506,9 +1446,9 @@ const ReparationsList = () => {
           {criteresCount > 0 && <span className="count">{criteresCount}</span>}
         </button>
       </div>
-      <div className={`card-modern mb-3 filter-card mobile-collapsible ${panneauxMobile.periode || panneauxMobile.criteres ? "" : "collapsed"}`}>
+      <div className={`card-modern mb-3 filter-card mobile-collapsible repliable-partout ${panneauxMobile.periode || panneauxMobile.criteres ? "" : "collapsed"}`}>
         {/* ---- Section 1 : Périodes ---- */}
-        <div className={`filter-section mobile-collapsible ${panneauxMobile.periode ? "" : "collapsed"}`}>
+        <div className={`filter-section mobile-collapsible repliable-partout ${panneauxMobile.periode ? "" : "collapsed"}`}>
           <div className="filter-section-title">
             <FaCalendarAlt size={11} /> Périodes
           </div>
@@ -1610,7 +1550,7 @@ const ReparationsList = () => {
         </div>
 
         {/* ---- Section 2 : Critères ---- */}
-        <div className={`filter-section mobile-collapsible ${panneauxMobile.criteres ? "" : "collapsed"}`}>
+        <div className={`filter-section mobile-collapsible repliable-partout ${panneauxMobile.criteres ? "" : "collapsed"}`}>
           <div className="filter-section-title">
             <FaFilter size={11} /> Critères
           </div>
