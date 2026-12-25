@@ -7,7 +7,9 @@ import { useAuth } from "../../context/AuthContext";
 // ✅ Boutiques où l'article est vendu (même référence = même article)
 // Création : TOUTES les boutiques sont cochées par défaut, avec une quantité de départ pour chacune ;
 //   à l'enregistrement, la fiche est copiée telle quelle (mêmes champs, même référence) dans chaque boutique cochée.
-// Modification : décocher = plus vendu dans cette boutique (stock et historique gardés).
+// Modification : toutes les boutiques sont cochées par défaut (sauf celles où l'article a été retiré de la vente) ;
+//   à l'enregistrement, TOUT ce qui a été modifié (prix d'achat, prix, nom, TVA, classement…) est recopié
+//   dans les boutiques cochées, SAUF la quantité. Décocher = plus vendu dans cette boutique (stock et historique gardés).
 // Le parent garde la sélection (onChange) et appelle enregistrerBoutiquesVente() après l'enregistrement.
 // ============================================================
 
@@ -16,10 +18,9 @@ const BoutiquesVente = ({ stockId = null, onChange, style }) => {
   const { orgBoutiques = [], activeBoutique } = useAuth();
   const [liste, setListe] = useState(null); // [{ boutique, nom, courante, present, vendu, quantite }]
   const [choix, setChoix] = useState(null); // Set des boutiques cochées
-  const [initial, setInitial] = useState("");
   const [quantites, setQuantites] = useState({}); // création : { boutiqueId: quantité de départ }
   const signaler = (c, q) => {
-    if (stockId) { const cle = [...c].sort().join(","); onChange?.(cle === initial ? null : [...c]); return; } // null = rien à changer
+    if (stockId) { onChange?.({ boutiques: [...c], recopier: true }); return; } // ✅ recopie tout sauf la quantité
     onChange?.({ boutiques: [...c], quantites: Object.fromEntries([...c].map((b) => [b, Number(q[b]) || 0])) });
   };
 
@@ -30,15 +31,17 @@ const BoutiquesVente = ({ stockId = null, onChange, style }) => {
         if (!actif) return;
         const l = r.data.data?.boutiques || [];
         setListe(l);
-        const c = new Set(l.filter((x) => x.vendu).map((x) => x.boutique));
-        setChoix(c); setInitial([...c].sort().join(","));
+        // ✅ cochées par défaut : toutes, sauf une boutique où l'article a été volontairement retiré de la vente
+        const c = new Set(l.filter((x) => x.courante || x.vendu || !x.present).map((x) => x.boutique));
+        setChoix(c);
+        if (l.length > 1) onChange?.({ boutiques: [...c], recopier: true });
       }).catch(() => setListe([]));
     } else {
       const l = orgBoutiques.map((b) => ({ boutique: b._id, nom: b.nom, courante: b._id === activeBoutique, present: b._id === activeBoutique, vendu: b._id === activeBoutique }))
         .sort((a, b) => (b.courante - a.courante) || String(a.nom).localeCompare(String(b.nom), "fr"));
       setListe(l);
       const c = new Set(l.map((x) => x.boutique)); // ✅ toutes cochées par défaut
-      setChoix(c); setInitial(""); setQuantites({});
+      setChoix(c); setQuantites({});
       if (l.length > 1) onChange?.({ boutiques: [...c], quantites: {} });
     }
     return () => { actif = false; };
@@ -66,7 +69,7 @@ const BoutiquesVente = ({ stockId = null, onChange, style }) => {
             <span>
               <b>{x.nom}</b>{x.courante ? " (ici)" : ""}
               {!stockId && x.courante && <span className="at-muted"> · quantité du formulaire</span>}
-              {stockId && x.present && <span className="at-muted"> · stock {x.quantite}</span>}
+              {stockId && x.present && <span className="at-muted"> · stock {x.quantite}{x.vendu ? "" : " · retiré de la vente"}</span>}
               {stockId && !x.present && <span className="at-muted"> · pas encore créé</span>}
             </span>
             {!stockId && !x.courante && choix.has(x.boutique) && (
@@ -79,7 +82,7 @@ const BoutiquesVente = ({ stockId = null, onChange, style }) => {
       </div>
       <div className="at-muted" style={{ fontSize: 11.5, marginTop: 4 }}>
         {stockId
-          ? "Coché : l'article y est vendu (créé avec la même référence, stock 0, s'il n'existe pas). Décoché : plus proposé à la vente là-bas ; son stock et son historique restent."
+          ? "Coché : vos modifications (prix d'achat, prix de vente, nom, TVA, classement…) y sont recopiées à l'enregistrement, sauf la quantité ; l'article y est créé (stock 0) s'il n'existe pas. Décoché : plus proposé à la vente là-bas ; son stock et son historique restent."
           : "Toutes les boutiques cochées recevront le même produit (mêmes informations, même référence) avec la quantité indiquée (vide = 0). Décochez celles où il n'est pas vendu."}
       </div>
     </div>

@@ -30,13 +30,13 @@ const getDraftKey = (stockId) =>
 // onCreated : pièce créée par « Enregistrer et ajouter une autre » (liste à recharger, formulaire gardé ouvert)
 // onReferentielsChange(cle, item) : marque / modèle créé ou modifié sur place (liste du parent à mettre à jour)
 const StockForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, onCreated, onReferentielsChange }) => {
-  const { espaceActif, isAdmin, hasPermission, hasAnyPermission, orgBoutiques = [] } = useAuth();
+  const { espaceActif, isAdmin, hasPermission, hasAnyPermission } = useAuth();
   // ✅ Marque / modèle : créer ou modifier sans quitter le formulaire
   const [referentiels, majReferentiel] = useReferentielsLocaux(referentielsRecus, onReferentielsChange);
   const peutCreerCatalogue = hasAnyPermission(["marques", "modeles", "reparations", "stock"]);
   const [quickMarque, setQuickMarque] = useState(null); // null = fermé, {} = création, {marque} = modification
   const [quickModele, setQuickModele] = useState(null);
-  const [toutesBoutiques, setToutesBoutiques] = useState(false); // ✅ §2.4
+  const [toutesBoutiques] = useState(false); // ✅ §2.4 (case retirée : remplacée par les boutiques cochées)
   const [boutiquesVente, setBoutiquesVente] = useState(null); // ✅ boutiques où l'article est vendu (null = inchangé)
   const appliquerBoutiques = (id) => enregistrerBoutiquesVente(id, boutiquesVente);
   const isEdit = !!stock;
@@ -935,12 +935,7 @@ const StockForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, o
                     <div style={hintStyle}>Facultatif : {catalogue.niveaux.join(" › ")}</div>
                   </div>
                 )}
-                {isEdit && isAdmin() && orgBoutiques.length > 1 && (
-                  <label style={{ gridColumn: "1 / -1", display: "flex", gap: 8, alignItems: "center", fontSize: 13, cursor: "pointer" }}>
-                    <input type="checkbox" checked={toutesBoutiques} onChange={(e) => setToutesBoutiques(e.target.checked)} />
-                    Appliquer aussi le classement dans les autres boutiques (même référence ; le stock de chaque boutique ne change pas)
-                  </label>
-                )}
+                {/* ✅ « Appliquer aussi dans les autres boutiques » : remplacé par « Vendu dans les boutiques » (tout recopié sauf la quantité) */}
                 <div>
                   <FieldLabel>Unité</FieldLabel>
                   <input value={form.unite} onChange={(e) => set("unite", e.target.value)} style={inputStyle} />

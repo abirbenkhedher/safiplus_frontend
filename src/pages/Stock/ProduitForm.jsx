@@ -36,13 +36,13 @@ const idOf = (x) => (x && typeof x === "object" ? x._id : x) || "";
 const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved, codeInitial = "", onReferentielsChange, modele: modeleRecu = null }) => {
   const isEdit = !!stock;
   // ✅ ADMIN ou permission « Modifier tous les champs d'un produit » : rien n'est grisé
-  const { isAdmin, hasPermission, hasAnyPermission, orgBoutiques = [] } = useAuth();
+  const { isAdmin, hasPermission, hasAnyPermission } = useAuth();
   // ✅ Marque / modèle : créer ou modifier sans quitter le formulaire
   const [referentiels, majReferentiel] = useReferentielsLocaux(referentielsRecus, onReferentielsChange);
   const peutCreerCatalogue = hasAnyPermission(["marques", "modeles", "reparations", "stock"]);
   const [quickMarque, setQuickMarque] = useState(null); // null = fermé, {} = création, {marque} = modification
   const [quickModele, setQuickModele] = useState(null);
-  const [toutesBoutiques, setToutesBoutiques] = useState(false); // ✅ §2.4
+  const [toutesBoutiques] = useState(false); // ✅ §2.4 (case retirée : remplacée par les boutiques cochées)
   const [boutiquesVente, setBoutiquesVente] = useState(null); // ✅ boutiques où l'article est vendu (null = inchangé)
   const peutTout = isAdmin() || hasPermission("stock_modifier_tout");
   const voitCouts = peutVoirCouts(hasPermission); // ✅ §3.1
@@ -315,12 +315,7 @@ const ProduitForm = ({ stock, referentiels: referentielsRecus, onClose, onSaved,
         <div className="at-alert at-alert-warning mb-2"><span>La référence <b>{suggestion.ref}</b> existe déjà dans cette boutique (« {suggestion.dejaIci.designation} »).</span></div>
       )}
       {/* ✅ §2.4 Même modification dans les autres boutiques (fiches de même référence) */}
-      {isEdit && isAdmin() && orgBoutiques.length > 1 && (
-        <label className="d-flex align-items-center gap-2 mt-2" style={{ fontSize: 13, cursor: "pointer" }}>
-          <input type="checkbox" checked={toutesBoutiques} onChange={(e) => setToutesBoutiques(e.target.checked)} />
-          Appliquer aussi le nom et le classement dans les autres boutiques (même référence ; le stock de chaque boutique ne change pas)
-        </label>
-      )}
+      {/* ✅ « Appliquer aussi dans les autres boutiques » : remplacé par « Vendu dans les boutiques » (tout recopié sauf la quantité) */}
 
       <BoutiquesVente stockId={stock?._id || null} onChange={setBoutiquesVente} style={{ marginTop: 8, marginBottom: 12 }} />
 
