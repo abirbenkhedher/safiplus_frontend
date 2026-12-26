@@ -518,11 +518,12 @@ const ReparationsList = () => {
       newStatusLabel.includes(s)
     );
 
-    if (!isStatutEnCours && !row.reparateur) {
+    // ✅ Sans réparateur : le serveur reprend le technicien « Pris en charge par » ; sinon il faut le choisir
+    if (!isStatutEnCours && !row.reparateur && !row.prisEnChargePar) {
       showRowError(
         row._id,
-        `Le réparateur est obligatoire pour "${newStatusLabel}"`,
-        5000
+        `Le réparateur est obligatoire pour "${newStatusLabel}" : ouvrez la réparation (Modifier) pour le choisir`,
+        6000
       );
       setEditingStatusId(null);
       return;
@@ -1164,6 +1165,22 @@ const ReparationsList = () => {
           </div>
         );
       },
+    },
+    {
+      // ✅ Technicien à qui le téléphone est confié
+      name: "Pris en charge",
+      selector: (row) => row.prisEnChargePar?.firstName,
+      sortable: true,
+      width: "120px",
+      cell: (row) =>
+        row.prisEnChargePar ? (
+          <span style={{ fontSize: "11.5px", color: "var(--gray-700)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+            title={`${row.prisEnChargePar.firstName || ""} ${row.prisEnChargePar.lastName || ""}`.trim()}>
+            {row.prisEnChargePar.firstName} {row.prisEnChargePar.lastName?.charAt(0) ? `${row.prisEnChargePar.lastName.charAt(0)}.` : ""}
+          </span>
+        ) : (
+          <span style={{ fontSize: "11px", color: "var(--gray-400)", fontStyle: "italic" }}>—</span>
+        ),
     },
     {
       name: "Réparateur",

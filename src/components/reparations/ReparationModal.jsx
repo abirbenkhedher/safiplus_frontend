@@ -26,10 +26,10 @@ import { useAuth } from "../../context/AuthContext";
 import ClientSelector from "./ClientSelector";
 import SearchSelect from "./SearchSelect";
 import ObservationsList from "./ObservationsList";
-import DicteeBouton from "../common/DicteeBouton";
 import PaymentSection from "./PaymentSection";
 import DiagnosticSection from "./DiagnosticSection";
 import PannesSearchSelect from "./PannesSearchSelect";
+import DicteeBouton from "../common/DicteeBouton";
 import QuickCreatePanneModal from "./QuickCreatePanneModal";
 import { createPanne } from "../../api/pannes";
 import QuickCreateModeleModal from "./QuickCreateModeleModal";
@@ -43,7 +43,7 @@ const INITIAL_FORM = {
   client: "", categorie: "", objet: "", marque: "", modele: "",
   problemeDeclare: "", panneType: [], note: "", prix: 0, acompte: 0, modePaiementAcompte: "ESPECES",
   prixADefinir: false, prixEstime: "", traitementTropPercu: "", modeRemboursement: "ESPECES",
-  status: "", reparateur: "", reparateurSAV: "", paymentType: "unpaid",
+  status: "", reparateur: "", reparateurSAV: "", prisEnChargePar: "", paymentType: "unpaid",
   observations: [{ text: "", date: new Date().toISOString() }],
   diagnosticImprevus: {
     constat: "", imprevus: [],
@@ -85,9 +85,6 @@ const aNouvelleObservation = (observations, textesInitiaux) =>
     return t.length >= OBSERVATION_RETARD_MIN && !textesInitiaux.has(t);
   });
 
-const STATUTS_SANS_REPARATEUR_OBLIGATOIRE = [
-  "EN COURS", "EN ATTENTE", "NOUVEAU", "NOUVELLE", "ATTENTE",
-];
 
 
 const sortByOrdre = (arr = []) =>
@@ -130,11 +127,15 @@ const findReparationId = (obj, depth = 0) => {
   return null;
 };
 
-const statutRequiertReparateur = (statusLabel = "") => {
-  const label = (statusLabel || "").toUpperCase().trim();
-  if (!label) return false;
-  return !STATUTS_SANS_REPARATEUR_OBLIGATOIRE.some((s) => label.includes(s));
+// ✅ Étape d'après le libellé (même règle que le serveur) : en_cours → terminee (réparé / non réparé) → livree (sortie)
+const etapeStatut = (label) => {
+  const l = normalizeStatusLabel(label);
+  if (/SORTIE|LIVRE/.test(l)) return "livree";
+  if (l.includes("REPARE")) return "terminee";
+  return "en_cours";
 };
+const MSG_ENCORE_EN_COURS = "Ce téléphone est encore « En cours » : passez-le d'abord en « Réparé » ou « Non réparé » (avec le réparateur), puis faites la sortie.";
+
 
 // ✅ Convertit une Date en string "YYYY-MM-DD" pour <input type="date">
 const toDateInputValue = (dateInput) => {
@@ -494,6 +495,7 @@ const ReparationModal = ({
         status: reparation.status?._id || "",
         reparateur: reparation.reparateur?._id || "",
         reparateurSAV: reparation.reparateurSAV?._id || "",
+        prisEnChargePar: reparation.prisEnChargePar?._id || "",
         paymentType: reparation.paymentType || "unpaid",
         // ✅ En retard : un champ vide est ajouté pour la nouvelle observation obligatoire
         observations: [
@@ -701,8 +703,14 @@ const ReparationModal = ({
 
     const statusLabel = (statuses.find((s) => String(s._id) === String(fd.status))?.label || "").toUpperCase().trim();
 
-    if (statutRequiertReparateur(statusLabel) && !fd.reparateur) {
-      return setError(`Le réparateur est obligatoire pour le statut "${statusLabel}"`);
+    // ✅ Réparé / Non réparé / Sortie : réparateur obligatoire (le SAV a son réparateur SAV, plus bas)
+    if (etapeStatut(statusLabel) !== "en_cours" && !statusLabel.includes("SAV") && !fd.reparateur) {
+      return setError(`Le réparateur est obligatoire pour le statut "${statusLabel}" : choisissez qui a réparé (ou examiné) le téléphone.`);
+    }
+    // ✅ Pas de sortie (livraison) tant que le téléphone est « En cours » (SAV compris)
+    if (isEdit && String(fd.status) !== String(reparation?.status?._id || "")
+        && etapeStatut(reparation?.status?.label) === "en_cours" && etapeStatut(statusLabel) === "livree") {
+      return setError(MSG_ENCORE_EN_COURS);
     }
 
     // ✅ Réparation en retard qui reste « en cours » / « non réparé » : observation obligatoire
@@ -743,6 +751,7 @@ const ReparationModal = ({
         status: fd.status || null,
         reparateur: fd.reparateur || null,
         reparateurSAV: fd.reparateurSAV || null,
+        prisEnChargePar: fd.prisEnChargePar || null,
         prix: fd.prixADefinir ? 0 : fd.prix,
         prixEstime: fd.prixEstime === "" ? null : Number(fd.prixEstime) || null,
         traitementTropPercu: fd.traitementTropPercu || undefined,
@@ -970,9 +979,20 @@ const ReparationModal = ({
     [formData.observations, textesObservationsInitiaux]
   );
 
+  // ✅ Réparateur : grisé tant que le statut est « En cours » ; obligatoire dès « Réparé » / « Non réparé » / sortie
+  const reparateurDesactive = etapeStatut(statusLabelCurrent) === "en_cours";
   const reparateurRequis = useMemo(() => {
-    return statutRequiertReparateur(statusLabelCurrent);
+    return etapeStatut(statusLabelCurrent) !== "en_cours" && !statusLabelCurrent.includes("SAV");
   }, [statusLabelCurrent]);
+
+  // ✅ Passage en Réparé / Non réparé : le réparateur (ou réparateur SAV) vide est pré-rempli avec
+  //    le technicien « Pris en charge par » — modifiable ensuite
+  useEffect(() => {
+    if (!formData.prisEnChargePar || etapeStatut(statusLabelCurrent) === "en_cours") return;
+    const champ = statusLabelCurrent.includes("SAV") ? "reparateurSAV" : "reparateur";
+    if (formData[champ]) return;
+    setFormData((prev) => (prev[champ] ? prev : { ...prev, [champ]: prev.prisEnChargePar }));
+  }, [statusLabelCurrent, formData.prisEnChargePar]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const piecesActivesCount = useMemo(() => {
     return pendingPieces.filter((p) => !p.statut || p.statut === "consomme").length;
@@ -1664,6 +1684,26 @@ const ReparationModal = ({
 
               <SectionBlock icon={<FaHourglassHalf size={12} />} title="Gestion" color="var(--primary)">
                 <div className="row g-2">
+                  {/* ✅ Technicien à qui le téléphone est confié (facultatif) */}
+                  <div className="col-12">
+                    <FieldLabel>Pris en charge par</FieldLabel>
+                    <select
+                      value={formData.prisEnChargePar}
+                      onChange={(e) => handleFieldChange("prisEnChargePar", e.target.value)}
+                      style={inputStyle}
+                      onFocus={(e) => applyFocus(e, true)}
+                      onBlur={(e) => applyFocus(e, false)}
+                      aria-label="Pris en charge par"
+                    >
+                      <option value="">— Aucun technicien affecté —</option>
+                      {usersAutorises.map((u) => (
+                        <option key={u._id} value={u._id}>
+                          {u.firstName} {u.lastName}
+                          {u.role === "COMMERCIAL" ? " (Commercial)" : " (Réparateur)"}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   <div className="col-12 col-sm-6">
                     <FieldLabel required>Statut</FieldLabel>
                     <select
@@ -1693,8 +1733,11 @@ const ReparationModal = ({
                     <select
                       value={formData.reparateur}
                       onChange={(e) => handleFieldChange("reparateur", e.target.value)}
+                      disabled={reparateurDesactive}
+                      title={reparateurDesactive ? "Le réparateur se choisit au passage en « Réparé » ou « Non réparé »" : undefined}
                       style={{
                         ...inputStyle,
+                        ...(reparateurDesactive ? { background: "var(--gray-100)", cursor: "not-allowed", opacity: 0.75 } : {}),
                         borderColor:
                           reparateurRequis && !formData.reparateur
                             ? "var(--danger)"
@@ -1705,7 +1748,9 @@ const ReparationModal = ({
                       aria-label="Technicien ou commercial"
                     >
                       <option value="">
-                        {hasRestrictionReparateurs
+                        {reparateurDesactive
+                          ? "— Au passage en Réparé / Non réparé —"
+                          : hasRestrictionReparateurs
                           ? "Choisir un réparateur autorisé"
                           : reparateurRequis
                           ? "— Réparateur obligatoire —"

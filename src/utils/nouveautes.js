@@ -10,6 +10,15 @@
 // après « Compris », elles disparaissent (le contenu reste dans les fiches de l'assistant).
 // ============================================================
 export const NOUVEAUTES = [
+  {
+    id: "reparation-pris-en-charge-par",
+    date: "2026-12-26",
+    titre: "Réparations : « Pris en charge par », réparateur obligatoire, pas de sortie depuis « En cours »",
+    aQuoiCa: "Nouveau champ facultatif « Pris en charge par » : le technicien à qui le téléphone est confié. Le champ « Réparateur » est grisé tant que le statut est « En cours » ; au passage en « Réparé » ou « Non réparé », il devient obligatoire et se remplit avec le technicien « Pris en charge par » (modifiable). Le technicien met le statut à jour ; s'il oublie, le commercial le fait au retour du téléphone : la sortie (livraison au client) est refusée tant que le téléphone est « En cours ». Même règle pour le SAV avec le réparateur SAV. L'historique garde qui a changé le statut, la date et l'heure, à côté du nom du réparateur.",
+    exemple: "Téléphone confié à Ali (« Pris en charge par ») → Ali le passe en « Réparé » : il est noté réparateur tout seul. Ali a oublié ? Le commercial ne peut pas faire « Sortie réparé » directement : il passe d'abord en « Réparé » (réparateur Ali), puis fait la sortie.",
+    ou: "Réparations → nouvelle réparation ou ✏️ Modifier → bloc « Gestion » ; colonne « Pris en charge » dans la liste.",
+    module: "atelier",
+  },
   // (les anciennes nouveautés ont été retirées le 2026-12-21 ; l'assistant les connaît toujours)
   {
     id: "occasion-encaisser-nouvelle-tranche",

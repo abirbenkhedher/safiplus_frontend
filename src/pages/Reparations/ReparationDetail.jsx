@@ -45,6 +45,7 @@ const FIELD_LABELS = {
   status: "Statut",
   reparateur: "Réparateur",
   reparateurSAV: "Réparateur SAV",
+  prisEnChargePar: "Pris en charge par",
   problemeDeclare: "Problème déclaré",
   panneType: "Type de panne",
   marque: "Marque",
@@ -148,7 +149,7 @@ const ReparationDetail = () => {
       const status = statuses.find((s) => s._id === String(value));
       return status?.label || String(value);
     }
-    if (field === "reparateur" || field === "reparateurSAV") {
+    if (field === "reparateur" || field === "reparateurSAV" || field === "prisEnChargePar") {
       const user = users.find((u) => u._id === String(value));
       return user ? `${user.firstName} ${user.lastName}` : "Non assigné";
     }
@@ -1052,7 +1053,18 @@ const ReparationDetail = () => {
               </div>
 
               <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                {/* ✅ Technicien à qui le téléphone est confié */}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0" }}>
+                  <span style={{ fontSize: "12.5px", color: "var(--gray-500)", fontWeight: "500" }}>
+                    Pris en charge par
+                  </span>
+                  <span style={{ fontSize: "13px", color: "var(--gray-800)", fontWeight: "600" }}>
+                    {reparation.prisEnChargePar
+                      ? `${reparation.prisEnChargePar.firstName} ${reparation.prisEnChargePar.lastName}`
+                      : "—"}
+                  </span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderTop: "1px solid var(--gray-100)" }}>
                   <span style={{ fontSize: "12.5px", color: "var(--gray-500)", fontWeight: "500" }}>
                     Réparateur
                   </span>
