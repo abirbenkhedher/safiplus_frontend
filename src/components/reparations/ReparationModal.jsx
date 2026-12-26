@@ -188,8 +188,8 @@ const applyFocus = (e, focused) => {
 // Composants UI internes
 // ============================================================
 const SectionBlock = memo(({ icon, title, color = "var(--primary)", badge, children }) => (
-  <div style={{ marginBottom: "14px" }}>
-    <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px", paddingBottom: "8px", borderBottom: `1px solid ${color}20` }}>
+  <div style={{ marginBottom: "12px" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px", paddingBottom: "6px", borderBottom: `1px solid ${color}20` }}>
       <div style={{ width: "26px", height: "26px", borderRadius: "8px", background: `${color}15`, color, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
         {icon}
       </div>
@@ -1207,6 +1207,12 @@ const ReparationModal = ({
                 width: 100% !important;
               }
 
+              /* ✅ Titres de champs homogènes (le bloc Paiement utilisait un autre style) */
+              .reparation-modal-body .form-label-modern {
+                display: block; font-size: 11.5px !important; font-weight: 600 !important; color: var(--gray-700) !important;
+                margin-bottom: 6px !important; text-transform: uppercase; letter-spacing: 0.3px;
+              }
+
               @media (max-width: 900px) {
                 .reparation-modal-body {
                   grid-template-columns: 1fr !important;
@@ -1265,7 +1271,7 @@ const ReparationModal = ({
               {/* APPAREIL */}
               <SectionBlock icon={<FaTools size={12} />} title="Appareil" color="var(--info)">
                 <div className="row g-2">
-                  <div className="col-12 col-sm-6">
+                  <div className="col-6">
                     <SearchSelect
                       options={categoriesTriees.map((c) => ({ value: c._id, label: c.nom }))}
                       value={formData.categorie}
@@ -1273,7 +1279,7 @@ const ReparationModal = ({
                       placeholder="Catégorie *"
                     />
                   </div>
-                  <div className="col-12 col-sm-6">
+                  <div className="col-6">
                     <SearchSelect
                       options={objetsTries.map((o) => ({ value: o._id, label: o.nom }))}
                       value={formData.objet}
@@ -1285,7 +1291,7 @@ const ReparationModal = ({
                       placeholder="Objet *"
                     />
                   </div>
-                  <div className="col-12 col-sm-6">
+                  <div className="col-6">
                     <SearchSelect
                       options={marquesFiltrees.map((m) => ({ value: m._id, label: m.nom }))}
                       value={formData.marque}
@@ -1299,7 +1305,7 @@ const ReparationModal = ({
                       createLabel="Créer une nouvelle marque"
                     />
                   </div>
-                  <div className="col-12 col-sm-6">
+                  <div className="col-6">
                     <SearchSelect
                       options={modelesFiltres.map((m) => ({ value: m._id, label: m.nom }))}
                       value={formData.modele}
@@ -1576,7 +1582,8 @@ const ReparationModal = ({
                   placeholder="Rechercher une panne *"
                 />
 
-                <div style={{ marginTop: "12px" }}>
+                <div className="row g-2" style={{ marginTop: "4px" }}>
+                <div className="col-12 col-md-6">
                   <FieldLabel required>Note interne</FieldLabel>
                   <div style={{ display: "flex", gap: "8px", alignItems: "flex-start" }}>
                   <textarea
@@ -1593,7 +1600,7 @@ const ReparationModal = ({
                   </div>
                 </div>
 
-                <div style={{ marginTop: "12px" }}>
+                <div className="col-12 col-md-6">
                   <FieldLabel required={observationRetardRequise} color={observationRetardRequise && !String(formData.problemeDeclare || "").trim() ? "var(--danger)" : undefined}>
                     Description du problème
                   </FieldLabel>
@@ -1612,30 +1619,13 @@ const ReparationModal = ({
                   <DicteeBouton valeur={formData.problemeDeclare} onChange={(t) => handleFieldChange("problemeDeclare", t)} />
                   </div>
                 </div>
+                </div>
               </SectionBlock>
             </div>
 
-            {/* COLONNE DROITE */}
+            {/* COLONNE DROITE — ✅ Formulaire réorganisé : suivi (statut, paiement, observations), diagnostic replié en bas */}
             <div style={{ minWidth: 0 }}>
-              <CollapsibleSection
-                icon={<FaStethoscope size={12} />}
-                title="Diagnostic & Imprévus"
-                color="var(--warning)"
-                isOpen={showDiagnostic}
-                onToggle={() => setShowDiagnostic((v) => !v)}
-                badge={imprevusEnAttente}
-              >
-                <DiagnosticSection
-                  diagnostic={formData.diagnosticImprevus}
-                  onChange={(diag) => handleFieldChange("diagnosticImprevus", diag)}
-                  prixInitial={formData.prix}
-                  acompte={formData.acompte}
-                />
-              </CollapsibleSection>
 
-              <SectionBlock icon={<FaMoneyBillWave size={12} />} title="Paiement" color="var(--success)">
-                <PaymentSection formData={formData} onChange={setFormData} edition={isEdit} />
-              </SectionBlock>
 
               {isEdit && isRepareSansPieces && (
                 <div
@@ -1713,7 +1703,7 @@ const ReparationModal = ({
                       ))}
                     </select>
                   </div>
-                  <div className="col-12 col-sm-6">
+                  <div className="col-6">
                     <FieldLabel required>Statut</FieldLabel>
                     <select
                       value={formData.status}
@@ -1732,12 +1722,12 @@ const ReparationModal = ({
                     </select>
                   </div>
 
-                  <div className="col-12 col-sm-6">
+                  <div className="col-6">
                     <FieldLabel
                       required={reparateurRequis}
                       color={reparateurRequis && !formData.reparateur ? "var(--danger)" : "var(--gray-700)"}
                     >
-                      Technicien / Commercial
+                      Réparateur
                     </FieldLabel>
                     <select
                       value={formData.reparateur}
@@ -1763,7 +1753,7 @@ const ReparationModal = ({
                           ? "Choisir un réparateur autorisé"
                           : reparateurRequis
                           ? "— Réparateur obligatoire —"
-                          : "Technicien / Commercial"}
+                          : "Choisir le réparateur"}
                       </option>
                       {usersAutorises.map((u) => (
                         <option key={u._id} value={u._id}>
@@ -1859,7 +1849,7 @@ const ReparationModal = ({
                 </div>}
 
                 {/* ✅ NOUVEAU : Date de clôture (Admin, édition) */}
-                {isAdmin && isEdit && (
+                {isAdmin && isEdit && (dateCloture || isCloture || /SORTIE|LIVRE/.test(statusLabelCurrent)) && (
                   <div style={{ marginTop: "12px" }}>
                     <FieldLabel color="var(--success)">
                       <FaLock size={10} style={{ marginRight: "4px" }} />
@@ -1920,6 +1910,10 @@ const ReparationModal = ({
                 )}
               </SectionBlock>
 
+              <SectionBlock icon={<FaMoneyBillWave size={12} />} title="Paiement" color="var(--success)">
+                <PaymentSection formData={formData} onChange={setFormData} edition={isEdit} />
+              </SectionBlock>
+
               <SectionBlock icon={<FaCommentAlt size={12} />} title="Observations" color={observationRetardRequise ? "var(--danger)" : "var(--gray-600)"}>
                 {observationRetardRequise && (
                   <div style={{
@@ -1938,6 +1932,22 @@ const ReparationModal = ({
                   onChange={(obs) => handleFieldChange("observations", obs)}
                 />
               </SectionBlock>
+
+              <CollapsibleSection
+                icon={<FaStethoscope size={12} />}
+                title="Diagnostic & Imprévus"
+                color="var(--warning)"
+                isOpen={showDiagnostic}
+                onToggle={() => setShowDiagnostic((v) => !v)}
+                badge={imprevusEnAttente}
+              >
+                <DiagnosticSection
+                  diagnostic={formData.diagnosticImprevus}
+                  onChange={(diag) => handleFieldChange("diagnosticImprevus", diag)}
+                  prixInitial={formData.prix}
+                  acompte={formData.acompte}
+                />
+              </CollapsibleSection>
             </div>
           </div>
 

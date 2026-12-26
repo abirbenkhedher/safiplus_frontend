@@ -741,7 +741,7 @@ body {
     position: relative;
     z-index: 2;
     display: flex !important;
-    flex-direction: column-reverse !important;
+    flex-direction: row !important; /* ✅ côte à côte : une seule ligne de boutons */
     flex-wrap: nowrap !important;
     gap: 8px !important;
     padding: 10px 14px !important;
@@ -752,9 +752,13 @@ body {
   }
 
   .reparation-modal-footer > button {
-    width: 100%;
+    flex: 1 1 0;
+    min-width: 0;
     min-height: 42px;
     justify-content: center;
+    padding: 10px 8px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap;
   }
 }
 

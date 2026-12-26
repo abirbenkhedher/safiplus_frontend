@@ -101,8 +101,9 @@ const PaymentSection = ({ formData, onChange, edition = false }) => {
     [onChange, imprevusAcceptes]
   );
 
+  // ✅ Compact : prix, acompte et reste sur une ligne (ordinateur), prix + acompte côte à côte (téléphone)
   return (
-    <div className="row g-3">
+    <div className="row g-2">
       {/* ✅ PRIX INCONNU À LA RÉCEPTION */}
       <div className="col-12">
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '13px', fontWeight: 600, cursor: 'pointer', margin: 0 }}>
@@ -125,7 +126,7 @@ const PaymentSection = ({ formData, onChange, edition = false }) => {
       </div>
 
       {/* PRIX DE BASE */}
-      <div className="col-12 col-sm-6">
+      <div className={prixADefinir ? "col-6" : "col-6 col-sm-4"}>
         <label className="form-label-modern">
           <FaMoneyBillWave size={10} style={{ marginRight: 4, color: 'var(--gray-400)' }} />
           {prixADefinir ? 'Estimation (facultatif, DT)' : 'Prix de base (DT)'}
@@ -154,7 +155,7 @@ const PaymentSection = ({ formData, onChange, edition = false }) => {
       </div>
 
       {/* ACOMPTE — max = PRIX TOTAL (imprévus inclus) */}
-      <div className="col-12 col-sm-6">
+      <div className={prixADefinir ? "col-6" : "col-6 col-sm-4"}>
         <label className="form-label-modern">
           Acompte versé (DT)
           {imprevusAcceptes > 0 && (
@@ -217,6 +218,46 @@ const PaymentSection = ({ formData, onChange, edition = false }) => {
           </div>
         )}
       </div>
+
+      {/* RESTE À PAYER */}
+      {prixADefinir ? (
+        <div className="col-12">
+          <div style={{
+            padding: '12px 16px', borderRadius: '10px', background: 'var(--warning-light)',
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          }}>
+            <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--warning)', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+              Prix à définir
+            </span>
+            <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--gray-700)' }}>
+              Acompte versé : {acompte.toFixed(2)} DT
+            </span>
+          </div>
+        </div>
+      ) : (
+      <div className="col-12 col-sm-4">
+        <label className="form-label-modern d-none d-sm-block" aria-hidden="true">&nbsp;</label>
+        <div style={{
+          padding: '8px 12px', borderRadius: '10px', minHeight: '42px',
+          background: reste > 0 ? 'var(--danger-light)' : 'var(--success-light)',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap',
+        }}>
+          <span style={{
+            fontSize: '12px', fontWeight: '700',
+            color: reste > 0 ? 'var(--danger)' : 'var(--success)',
+            textTransform: 'uppercase', letterSpacing: '0.3px',
+          }}>
+            {reste === 0 && acompte > 0 ? '✅ Entièrement payé' : 'Reste à payer'}
+          </span>
+          <span style={{
+            fontSize: '17px', fontWeight: '800',
+            color: reste > 0 ? 'var(--danger)' : 'var(--success)',
+          }}>
+            {reste.toFixed(2)} DT
+          </span>
+        </div>
+      </div>
+      )}
 
       {/* DÉTAIL DU PRIX (imprévus) */}
       {imprevusAcceptes > 0 && (
@@ -290,44 +331,6 @@ const PaymentSection = ({ formData, onChange, edition = false }) => {
         </div>
       )}
 
-      {/* RESTE À PAYER */}
-      {prixADefinir ? (
-        <div className="col-12">
-          <div style={{
-            padding: '12px 16px', borderRadius: '10px', background: 'var(--warning-light)',
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          }}>
-            <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--warning)', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
-              Prix à définir
-            </span>
-            <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--gray-700)' }}>
-              Acompte versé : {acompte.toFixed(2)} DT
-            </span>
-          </div>
-        </div>
-      ) : (
-      <div className="col-12">
-        <div style={{
-          padding: '12px 16px', borderRadius: '10px',
-          background: reste > 0 ? 'var(--danger-light)' : 'var(--success-light)',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        }}>
-          <span style={{
-            fontSize: '12px', fontWeight: '700',
-            color: reste > 0 ? 'var(--danger)' : 'var(--success)',
-            textTransform: 'uppercase', letterSpacing: '0.3px',
-          }}>
-            {reste === 0 && acompte > 0 ? '✅ Entièrement payé' : 'Reste à payer'}
-          </span>
-          <span style={{
-            fontSize: '20px', fontWeight: '800',
-            color: reste > 0 ? 'var(--danger)' : 'var(--success)',
-          }}>
-            {reste.toFixed(2)} DT
-          </span>
-        </div>
-      </div>
-      )}
     </div>
   );
 };
