@@ -136,6 +136,53 @@ const etapeStatut = (label) => {
 };
 const MSG_ENCORE_EN_COURS = "Ce téléphone est encore « En cours » : passez-le d'abord en « Réparé » ou « Non réparé » (avec le réparateur), puis faites la sortie.";
 
+// ✅ Erreurs champ par champ (affichées sous le champ concerné), dans l'ordre de l'écran
+const verifierReparation = (fd, { statuses, isEdit, statutInitial, isEnRetard, textesObservationsInitiaux }) => {
+  const e = {};
+  const label = normalizeStatusLabel(statuses.find((s) => String(s._id) === String(fd.status))?.label);
+  const retard = !!fd.status && isEnRetard && statutGardeRetard(label);
+  if (!fd.client) e.client = "Le client est obligatoire.";
+  if (!fd.categorie) e.categorie = "La catégorie est obligatoire.";
+  if (!fd.objet) e.objet = "L'objet est obligatoire.";
+  if (!fd.marque) e.marque = "La marque est obligatoire.";
+  if (!Array.isArray(fd.panneType) || fd.panneType.length === 0) e.panneType = "Choisissez au moins une panne.";
+  if (!String(fd.note || "").trim()) e.note = "La note interne est obligatoire.";
+  if (retard && !String(fd.problemeDeclare || "").trim()) {
+    e.problemeDeclare = "Réparation en retard : la description du problème est obligatoire (le client la voit sur le suivi).";
+  }
+  if (fd.prixADefinir && /SORTIE|LIVRE/.test(label)) e.prix = "Prix à définir : saisissez le prix avant la sortie (0 si rien n'est facturé).";
+  if (!fd.prixADefinir && tropPercuDe(fd) > 0 && !fd.traitementTropPercu) {
+    e.traitementTropPercu = `L'acompte dépasse le prix de ${tropPercuDe(fd).toFixed(3)} DT : choisissez « Rembourser » ou « Garder en avoir ».`;
+  }
+  if (!fd.status) {
+    e.status = "Le statut est obligatoire.";
+  } else {
+    const etape = etapeStatut(label);
+    // Pas de sortie (livraison) tant que le téléphone est « En cours » (SAV compris)
+    if (isEdit && statutInitial && String(fd.status) !== String(statutInitial._id || statutInitial)
+        && etapeStatut(statutInitial.label) === "en_cours" && etape === "livree") e.status = MSG_ENCORE_EN_COURS;
+    if (etape !== "en_cours" && !label.includes("SAV") && !fd.reparateur) {
+      e.reparateur = `Obligatoire pour « ${label} » : choisissez qui a réparé (ou examiné) le téléphone.`;
+    }
+    if (STATUTS_SAV_TERMINES.includes(label) && !fd.reparateurSAV) e.reparateurSAV = `Le réparateur SAV est obligatoire pour « ${label} ».`;
+  }
+  if (retard && !aNouvelleObservation(fd.observations, textesObservationsInitiaux)) {
+    e.observations = `Réparation en retard : écrivez une nouvelle observation (au moins ${OBSERVATION_RETARD_MIN} caractères).`;
+  }
+  return e;
+};
+// Erreurs montrées dès qu'on change le statut ; les autres, au clic sur « Enregistrer »
+// Case « Envoyer un SMS » cochée d'office seulement pour ces statuts (pas les sorties) ; ailleurs on la coche à la main
+const STATUTS_SMS_COCHE = ["REPARE", "NON REPARE"];
+const CHAMPS_IMMEDIATS = ["status", "reparateur", "reparateurSAV", "problemeDeclare", "observations", "prix"];
+
+const ErreurChamp = ({ champ, msg }) => (msg ? (
+  <div data-champ={champ} role="alert" style={{ display: "flex", alignItems: "flex-start", gap: "5px", marginTop: "4px", fontSize: "11.5px", fontWeight: 600, color: "var(--danger)", lineHeight: 1.4 }}>
+    <FaExclamationTriangle size={10} style={{ flexShrink: 0, marginTop: "2px" }} />
+    <span>{msg}</span>
+  </div>
+) : null);
+
 
 // ✅ Convertit une Date en string "YYYY-MM-DD" pour <input type="date">
 const toDateInputValue = (dateInput) => {
@@ -267,6 +314,7 @@ const ReparationModal = ({
   const [hasDraft, setHasDraft] = useState(false);
   const [showDiagnostic, setShowDiagnostic] = useState(false);
   const [envoyerSMS, setEnvoyerSMS] = useState(false);
+  const [tentative, setTentative] = useState(false);
 
   // ✅ NOUVEAU : date de clôture (admin seulement)
   const { user, smsDispo } = useAuth();
@@ -521,6 +569,7 @@ const ReparationModal = ({
       setError("");
       setSuccess("");
       setEnvoyerSMS(false);
+      setTentative(false);
       setShowQuickModele(false);
       setShowQuickMarque(false);
       setQuickPanne(null);
@@ -552,6 +601,7 @@ const ReparationModal = ({
       setError("");
       setSuccess("");
       setEnvoyerSMS(false);
+      setTentative(false);
       setShowQuickModele(false);
       setShowQuickMarque(false);
       setQuickPanne(null);
@@ -691,52 +741,13 @@ const ReparationModal = ({
     setSuccess("");
 
     const fd = formDataRef.current;
-    if (!fd.client) return setError("Le client est obligatoire");
-    if (!fd.categorie) return setError("La catégorie est obligatoire");
-    if (!fd.objet) return setError("L'objet est obligatoire");
-    if (!fd.marque) return setError("La marque est obligatoire");
-    if (!Array.isArray(fd.panneType) || fd.panneType.length === 0) {
-      return setError("Au moins une panne est obligatoire");
-    }
-    if (!fd.note.trim()) return setError("La note est obligatoire");
-    if (!fd.status) return setError("Le statut est obligatoire");
-
-    const statusLabel = (statuses.find((s) => String(s._id) === String(fd.status))?.label || "").toUpperCase().trim();
-
-    // ✅ Réparé / Non réparé / Sortie : réparateur obligatoire (le SAV a son réparateur SAV, plus bas)
-    if (etapeStatut(statusLabel) !== "en_cours" && !statusLabel.includes("SAV") && !fd.reparateur) {
-      return setError(`Le réparateur est obligatoire pour le statut "${statusLabel}" : choisissez qui a réparé (ou examiné) le téléphone.`);
-    }
-    // ✅ Pas de sortie (livraison) tant que le téléphone est « En cours » (SAV compris)
-    if (isEdit && String(fd.status) !== String(reparation?.status?._id || "")
-        && etapeStatut(reparation?.status?.label) === "en_cours" && etapeStatut(statusLabel) === "livree") {
-      return setError(MSG_ENCORE_EN_COURS);
-    }
-
-    // ✅ Réparation en retard (en cours depuis 48 h ou plus) : description du problème obligatoire
-    //    (elle est montrée au client sur le suivi QR quand la réparation est en retard)
-    if (isEnRetard && statutGardeRetard(normalizeStatusLabel(statusLabel)) && !String(fd.problemeDeclare || "").trim()) {
-      return setError("Réparation en retard : la description du problème est obligatoire (le client la voit sur le suivi de sa réparation).");
-    }
-
-    // ✅ Réparation en retard qui reste « en cours » / « non réparé » : observation obligatoire
-    if (isEnRetard && statutGardeRetard(normalizeStatusLabel(statusLabel))
-        && !aNouvelleObservation(fd.observations, textesObservationsInitiaux)) {
-      return setError(`Réparation en retard : écrivez une nouvelle observation (au moins ${OBSERVATION_RETARD_MIN} caractères) expliquant la cause du retard et le problème.`);
-    }
-
-    // ✅ Prix à définir : pas de sortie tant que le prix n'est pas saisi
-    if (fd.prixADefinir && /SORTIE|LIVRE/.test(normalizeStatusLabel(statusLabel))) {
-      return setError("Prix à définir : saisissez le prix de la réparation avant la sortie (0 si rien n'est facturé).");
-    }
-    // ✅ Trop-perçu : rembourser ou garder en avoir (obligatoire)
-    if (!fd.prixADefinir && tropPercuDe(fd) > 0 && !fd.traitementTropPercu) {
-      return setError(`L'acompte dépasse le prix de ${tropPercuDe(fd).toFixed(3)} DT : choisissez « Rembourser » ou « Garder en avoir » dans le paiement.`);
-    }
-
-    const needsSAV = STATUTS_SAV_TERMINES.includes(statusLabel);
-    if (needsSAV && !fd.reparateurSAV) {
-      return setError(`Le réparateur SAV est obligatoire pour le statut "${statusLabel}"`);
+    // ✅ Erreurs affichées sous chaque champ ; on descend jusqu'à la première
+    const erreurs = verifierReparation(fd, { statuses, isEdit, statutInitial: reparation?.status, isEnRetard, textesObservationsInitiaux });
+    const premiere = Object.keys(erreurs)[0];
+    if (premiere) {
+      setTentative(true);
+      setTimeout(() => document.querySelector(`.reparation-modal-body [data-champ="${premiere}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+      return;
     }
 
     // ✅ SMS seulement si le statut choisi en envoie un (modèle actif : Paramètres → SMS)
@@ -963,6 +974,22 @@ const ReparationModal = ({
     () => smsDispo && statuses.find((s) => String(s._id) === String(formData.status))?.smsActif === true,
     [smsDispo, statuses, formData.status]
   );
+
+  // ✅ Case SMS cochée d'office quand on passe en « Réparé » ou « Non réparé » (pas les sorties) ; décochable
+  const statutInitialId = String(reparation?.status?._id || reparation?.status || "");
+  const smsCocheDOffice = STATUTS_SMS_COCHE.includes(
+    normalizeStatusLabel(statuses.find((st) => String(st._id) === String(formData.status))?.label)
+  );
+  useEffect(() => {
+    if (!show) return;
+    setEnvoyerSMS(!!smsStatut && smsCocheDOffice && String(formData.status || "") !== statutInitialId);
+  }, [show, smsStatut, smsCocheDOffice, formData.status, statutInitialId]);
+
+  const erreursChamps = useMemo(
+    () => verifierReparation(formData, { statuses, isEdit, statutInitial: reparation?.status, isEnRetard, textesObservationsInitiaux }),
+    [formData, statuses, isEdit, reparation, isEnRetard, textesObservationsInitiaux]
+  );
+  const erreurDe = (k) => (tentative || CHAMPS_IMMEDIATS.includes(k) ? erreursChamps[k] : "");
 
   const isSAVTermine = useMemo(() => {
     if (!formData.status) return false;
@@ -1266,6 +1293,7 @@ const ReparationModal = ({
                   value={formData.client}
                   onChange={(id) => handleFieldChange("client", id)}
                 />
+                <ErreurChamp champ="client" msg={erreurDe("client")} />
               </SectionBlock>
 
               {/* APPAREIL */}
@@ -1278,6 +1306,7 @@ const ReparationModal = ({
                       onChange={handleCategorieChange}
                       placeholder="Catégorie *"
                     />
+                    <ErreurChamp champ="categorie" msg={erreurDe("categorie")} />
                   </div>
                   <div className="col-6">
                     <SearchSelect
@@ -1290,6 +1319,7 @@ const ReparationModal = ({
                       }}
                       placeholder="Objet *"
                     />
+                    <ErreurChamp champ="objet" msg={erreurDe("objet")} />
                   </div>
                   <div className="col-6">
                     <SearchSelect
@@ -1304,6 +1334,7 @@ const ReparationModal = ({
                       onCreate={() => setShowQuickMarque(true)}
                       createLabel="Créer une nouvelle marque"
                     />
+                    <ErreurChamp champ="marque" msg={erreurDe("marque")} />
                   </div>
                   <div className="col-6">
                     <SearchSelect
@@ -1581,6 +1612,7 @@ const ReparationModal = ({
                   disabled={!formData.categorie}
                   placeholder="Rechercher une panne *"
                 />
+                <ErreurChamp champ="panneType" msg={erreurDe("panneType")} />
 
                 <div className="row g-2" style={{ marginTop: "4px" }}>
                 <div className="col-12 col-md-6">
@@ -1598,6 +1630,7 @@ const ReparationModal = ({
                   {/* ✅ Dictée vocale */}
                   <DicteeBouton valeur={formData.note} onChange={(t) => handleFieldChange("note", t)} />
                   </div>
+                  <ErreurChamp champ="note" msg={erreurDe("note")} />
                 </div>
 
                 <div className="col-12 col-md-6">
@@ -1618,6 +1651,7 @@ const ReparationModal = ({
                   {/* ✅ Dictée vocale */}
                   <DicteeBouton valeur={formData.problemeDeclare} onChange={(t) => handleFieldChange("problemeDeclare", t)} />
                   </div>
+                  <ErreurChamp champ="problemeDeclare" msg={erreurDe("problemeDeclare")} />
                 </div>
                 </div>
               </SectionBlock>
@@ -1628,6 +1662,8 @@ const ReparationModal = ({
               {/* ✅ Paiement en haut (demande client) */}
               <SectionBlock icon={<FaMoneyBillWave size={12} />} title="Paiement" color="var(--success)">
                 <PaymentSection formData={formData} onChange={setFormData} edition={isEdit} />
+                <ErreurChamp champ="prix" msg={erreurDe("prix")} />
+                <ErreurChamp champ="traitementTropPercu" msg={erreurDe("traitementTropPercu")} />
               </SectionBlock>
 
 
@@ -1725,6 +1761,7 @@ const ReparationModal = ({
                         </option>
                       ))}
                     </select>
+                    <ErreurChamp champ="status" msg={erreurDe("status")} />
                   </div>
 
                   <div className="col-6">
@@ -1767,29 +1804,9 @@ const ReparationModal = ({
                         </option>
                       ))}
                     </select>
+                    <ErreurChamp champ="reparateur" msg={erreurDe("reparateur")} />
                   </div>
                 </div>
-
-                {reparateurRequis && !formData.reparateur && (
-                  <div
-                    style={{
-                      marginTop: "10px",
-                      padding: "10px 14px",
-                      background: "var(--danger-light)",
-                      color: "var(--danger)",
-                      borderRadius: "10px",
-                      fontSize: "12px",
-                      fontWeight: 600,
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "6px",
-                      border: "1px solid rgba(239,68,68,0.2)",
-                    }}
-                  >
-                    <FaExclamationTriangle size={11} />
-                    Le réparateur est obligatoire pour le statut « {statusLabelCurrent} ».
-                  </div>
-                )}
 
                 {hasRestrictionReparateurs && usersAutorises.length === 0 && (
                   <div
@@ -1827,6 +1844,7 @@ const ReparationModal = ({
                         </option>
                       ))}
                     </select>
+                    <ErreurChamp champ="reparateurSAV" msg={erreurDe("reparateurSAV")} />
                   </div>
                 )}
 
@@ -1916,6 +1934,7 @@ const ReparationModal = ({
               </SectionBlock>
 
               <SectionBlock icon={<FaCommentAlt size={12} />} title="Observations" color={observationRetardRequise ? "var(--danger)" : "var(--gray-600)"}>
+                <div data-champ="observations" />
                 {observationRetardRequise && (
                   <div style={{
                     padding: "10px 14px", marginBottom: "10px", borderRadius: "10px", fontSize: "12.5px", fontWeight: 600,

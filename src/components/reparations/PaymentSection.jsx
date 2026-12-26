@@ -101,7 +101,7 @@ const PaymentSection = ({ formData, onChange, edition = false }) => {
     [onChange, imprevusAcceptes]
   );
 
-  // ✅ Compact : prix, acompte et reste sur une ligne (ordinateur), prix + acompte côte à côte (téléphone)
+  // ✅ Prix | Acompte | Mode de paiement sur une ligne, puis « Reste à payer » sur toute la largeur
   return (
     <div className="row g-2">
       {/* ✅ PRIX INCONNU À LA RÉCEPTION */}
@@ -126,7 +126,7 @@ const PaymentSection = ({ formData, onChange, edition = false }) => {
       </div>
 
       {/* PRIX DE BASE */}
-      <div className={prixADefinir ? "col-6" : "col-6 col-sm-4"}>
+      <div className="col-4">
         <label className="form-label-modern">
           <FaMoneyBillWave size={10} style={{ marginRight: 4, color: 'var(--gray-400)' }} />
           {prixADefinir ? 'Estimation (facultatif, DT)' : 'Prix de base (DT)'}
@@ -155,7 +155,7 @@ const PaymentSection = ({ formData, onChange, edition = false }) => {
       </div>
 
       {/* ACOMPTE — max = PRIX TOTAL (imprévus inclus) */}
-      <div className={prixADefinir ? "col-6" : "col-6 col-sm-4"}>
+      <div className="col-4">
         <label className="form-label-modern">
           Acompte versé (DT)
           {imprevusAcceptes > 0 && (
@@ -202,21 +202,21 @@ const PaymentSection = ({ formData, onChange, edition = false }) => {
             ⚠️ L'acompte dépasse le prix total ({prixTotal.toFixed(2)} DT)
           </div>
         )}
-        {/* ✅ Mode de paiement du versement : seules les espèces entrent dans la caisse */}
-        {acompte > 0 && (
-          <div className="d-flex align-items-center gap-2 mt-2">
-            <label htmlFor="mode-acompte" style={{ fontSize: '11.5px', color: 'var(--gray-500)', whiteSpace: 'nowrap' }}>Payé par</label>
-            <select
-              id="mode-acompte"
-              className="form-control-modern"
-              style={{ padding: '4px 8px', fontSize: '12.5px' }}
-              value={formData.modePaiementAcompte || 'ESPECES'}
-              onChange={(e) => onChange((prev) => ({ ...prev, modePaiementAcompte: e.target.value }))}
-            >
-              {MODES_ACOMPTE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
-          </div>
-        )}
+
+      </div>
+
+      {/* ✅ Mode de paiement à côté du prix et de l'acompte : seules les espèces entrent dans la caisse */}
+      <div className="col-4">
+        <label className="form-label-modern" htmlFor="mode-acompte">Mode de paiement</label>
+        <select
+          id="mode-acompte"
+          className="form-control-modern"
+          style={{ width: '100%', fontSize: '14px' }}
+          value={formData.modePaiementAcompte || 'ESPECES'}
+          onChange={(e) => onChange((prev) => ({ ...prev, modePaiementAcompte: e.target.value }))}
+        >
+          {MODES_ACOMPTE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
       </div>
 
       {/* RESTE À PAYER */}
@@ -235,10 +235,9 @@ const PaymentSection = ({ formData, onChange, edition = false }) => {
           </div>
         </div>
       ) : (
-      <div className="col-12 col-sm-4">
-        <label className="form-label-modern d-none d-sm-block" aria-hidden="true">&nbsp;</label>
+      <div className="col-12">
         <div style={{
-          padding: '8px 12px', borderRadius: '10px', minHeight: '42px',
+          padding: '12px 16px', borderRadius: '10px',
           background: reste > 0 ? 'var(--danger-light)' : 'var(--success-light)',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap',
         }}>
@@ -250,7 +249,7 @@ const PaymentSection = ({ formData, onChange, edition = false }) => {
             {reste === 0 && acompte > 0 ? '✅ Entièrement payé' : 'Reste à payer'}
           </span>
           <span style={{
-            fontSize: '17px', fontWeight: '800',
+            fontSize: '20px', fontWeight: '800',
             color: reste > 0 ? 'var(--danger)' : 'var(--success)',
           }}>
             {reste.toFixed(2)} DT

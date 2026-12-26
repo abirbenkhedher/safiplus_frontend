@@ -6,6 +6,7 @@
 /** Remplace les variables connues ; une variable inconnue reste telle quelle. */
 export const rendreSms = (texte, vars = {}) => String(texte || "")
   .replace(/\{([a-z_]+)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k] ?? "") : m))
+  .replace(/[ \t]*\([ \t]*\)/g, "") // ✅ Description du problème dans le SMS : « () » vide retiré, comme le serveur
   .replace(/[ \t]{2,}/g, " ")
   .trim();
 

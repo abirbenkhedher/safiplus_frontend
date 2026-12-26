@@ -11,6 +11,15 @@
 // ============================================================
 export const NOUVEAUTES = [
   {
+    id: "reparation-formulaire-erreurs-sms",
+    date: "2026-12-26",
+    titre: "Formulaire de réparation plus clair : paiement en haut, erreurs sous chaque champ, SMS coché d'office",
+    aQuoiCa: "Le formulaire de réparation est réorganisé pour moins défiler : à droite, Paiement en haut (prix, acompte et mode de paiement sur une ligne, reste à payer en dessous), puis Gestion et Observations. Chaque erreur s'affiche maintenant sous le champ concerné ; celles qui dépendent du statut (sortie depuis « En cours », réparateur obligatoire…) apparaissent dès que vous choisissez le statut, sans attendre « Enregistrer ». La case « Envoyer un SMS au client » est cochée d'office au passage en « Réparé » ou « Non réparé » (décochable). Le SMS contient aussi la description du problème.",
+    exemple: "Téléphone « En cours » → vous choisissez « Sortie réparé » : le message rouge s'affiche tout de suite sous le statut. Vous choisissez « Réparé » : la case SMS se coche et le client reçoit « … votre réparation R12 (Écran cassé) est terminée… ».",
+    ou: "Réparations → nouvelle réparation ou ✏️ Modifier. Texte des SMS : Paramètres → SMS (variable {description}).",
+    module: "atelier",
+  },
+  {
     id: "reparation-pris-en-charge-par",
     date: "2026-12-26",
     titre: "Réparations : « Pris en charge par », réparateur obligatoire, pas de sortie depuis « En cours »",
