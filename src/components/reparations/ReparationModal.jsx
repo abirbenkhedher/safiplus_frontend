@@ -713,6 +713,12 @@ const ReparationModal = ({
       return setError(MSG_ENCORE_EN_COURS);
     }
 
+    // ✅ Réparation en retard (en cours depuis 48 h ou plus) : description du problème obligatoire
+    //    (elle est montrée au client sur le suivi QR quand la réparation est en retard)
+    if (isEnRetard && statutGardeRetard(normalizeStatusLabel(statusLabel)) && !String(fd.problemeDeclare || "").trim()) {
+      return setError("Réparation en retard : la description du problème est obligatoire (le client la voit sur le suivi de sa réparation).");
+    }
+
     // ✅ Réparation en retard qui reste « en cours » / « non réparé » : observation obligatoire
     if (isEnRetard && statutGardeRetard(normalizeStatusLabel(statusLabel))
         && !aNouvelleObservation(fd.observations, textesObservationsInitiaux)) {
@@ -1588,14 +1594,17 @@ const ReparationModal = ({
                 </div>
 
                 <div style={{ marginTop: "12px" }}>
-                  <FieldLabel>Description du problème</FieldLabel>
+                  <FieldLabel required={observationRetardRequise} color={observationRetardRequise && !String(formData.problemeDeclare || "").trim() ? "var(--danger)" : undefined}>
+                    Description du problème
+                  </FieldLabel>
                   <div style={{ display: "flex", gap: "8px", alignItems: "flex-start" }}>
                   <textarea
                     value={formData.problemeDeclare}
                     onChange={(e) => handleFieldChange("problemeDeclare", e.target.value)}
                     rows={2}
-                    placeholder="Description du problème (optionnel)"
-                    style={{ ...textareaStyle, flex: 1, minWidth: 0, minHeight: "60px", height: "60px" }}
+                    placeholder={observationRetardRequise ? "Réparation en retard : description OBLIGATOIRE (le client la voit sur le suivi)" : "Description du problème (optionnel)"}
+                    style={{ ...textareaStyle, flex: 1, minWidth: 0, minHeight: "60px", height: "60px",
+                      ...(observationRetardRequise && !String(formData.problemeDeclare || "").trim() ? { borderColor: "var(--danger)" } : {}) }}
                     onFocus={(e) => applyFocus(e, true)}
                     onBlur={(e) => applyFocus(e, false)}
                   />
