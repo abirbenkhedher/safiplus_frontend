@@ -1625,6 +1625,11 @@ const ReparationModal = ({
 
             {/* COLONNE DROITE — ✅ Formulaire réorganisé : suivi (statut, paiement, observations), diagnostic replié en bas */}
             <div style={{ minWidth: 0 }}>
+              {/* ✅ Paiement en haut (demande client) */}
+              <SectionBlock icon={<FaMoneyBillWave size={12} />} title="Paiement" color="var(--success)">
+                <PaymentSection formData={formData} onChange={setFormData} edition={isEdit} />
+              </SectionBlock>
+
 
 
               {isEdit && isRepareSansPieces && (
@@ -1908,10 +1913,6 @@ const ReparationModal = ({
                     )}
                   </div>
                 )}
-              </SectionBlock>
-
-              <SectionBlock icon={<FaMoneyBillWave size={12} />} title="Paiement" color="var(--success)">
-                <PaymentSection formData={formData} onChange={setFormData} edition={isEdit} />
               </SectionBlock>
 
               <SectionBlock icon={<FaCommentAlt size={12} />} title="Observations" color={observationRetardRequise ? "var(--danger)" : "var(--gray-600)"}>
