@@ -29,6 +29,7 @@ import ObservationsList from "./ObservationsList";
 import PaymentSection from "./PaymentSection";
 import DiagnosticSection from "./DiagnosticSection";
 import PannesSearchSelect from "./PannesSearchSelect";
+import DiagnosticPropose from "./DiagnosticPropose";
 import DicteeBouton from "../common/DicteeBouton";
 import QuickCreatePanneModal from "./QuickCreatePanneModal";
 import { createPanne } from "../../api/pannes";
@@ -1613,6 +1614,11 @@ const ReparationModal = ({
                   placeholder="Rechercher une panne *"
                 />
                 <ErreurChamp champ="panneType" msg={erreurDe("panneType")} />
+
+                {/* ✅ Diagnostic et prix proposés (historique des cas semblables) : à la réception, ou tant que le prix n'est pas fixé */}
+                {(!isEdit || formData.prixADefinir || !Number(formData.prix)) && (
+                  <DiagnosticPropose formData={formData} onChange={setFormData} exclure={reparation?._id} />
+                )}
 
                 <div className="row g-2" style={{ marginTop: "4px" }}>
                 <div className="col-12 col-md-6">

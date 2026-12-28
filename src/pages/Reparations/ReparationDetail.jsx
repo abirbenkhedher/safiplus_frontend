@@ -35,6 +35,7 @@ import FacturationCard from "../../components/commercial/FacturationCard";
 import EnvoyerSmsModal from "../../components/sms/EnvoyerSmsModal";
 import { useAuth } from "../../context/AuthContext";
 import { traduireColonnes } from "../../i18n/moteur";
+import PiecesCommandees from "../../components/reparations/PiecesCommandees";
 
 // ============================================================
 // ✅ FIELD LABELS
@@ -1267,6 +1268,9 @@ const ReparationDetail = () => {
                 </div>
               )}
             </div>
+
+            {/* ✅ 2026-12-28 : pièces commandées au fournisseur pour ce dossier */}
+            <PiecesCommandees reparationId={reparation._id} />
 
             {/* DIAGNOSTIC & IMPRÉVUS */}
             {hasDiag && (

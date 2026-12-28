@@ -17,6 +17,7 @@ import { blockInGlobalView } from "../../utils/boutiqueStorage";
 import { imprimerBonLivraisonFournisseur } from "../../components/commercial/imprimer";
 import FournisseurSelect from "../../components/achats/FournisseurSelect";
 import LignesAchatTable from "../../components/achats/LignesAchatTable";
+import ChampDestination from "../../components/achats/ChampDestination";
 import { r3, puHT, calcDocAchat, changerBase, ligneAchatVide, ligneAchatNeuve } from "../../components/achats/lignesAchat";
 
 // ============================================================
@@ -98,6 +99,7 @@ const BonLivraisonEditor = ({ edit, setEdit, articles, optionsArticles, fourniss
               </select>
             </Field>
             <Field label="Date" col="col-6 col-md-2"><input type="date" className="form-control-modern" value={edit.date} onChange={(e) => set("date", e.target.value)} /></Field>
+            <ChampDestination value={edit.destination} onChange={(v) => set("destination", v)} />
             <Field label="N° bon de livraison fournisseur" col="col-6 col-md-3"><input className="form-control-modern" value={edit.referenceFournisseur} onChange={(e) => set("referenceFournisseur", e.target.value)} /></Field>
           </div>
         )}
@@ -107,7 +109,7 @@ const BonLivraisonEditor = ({ edit, setEdit, articles, optionsArticles, fourniss
             : "Les articles entrent en stock tout de suite. Ce que vous devez apparaît dans « Ce que je dois » comme « reçu, pas encore facturé », jusqu'à la facture du mois."}
         </div>
         <div className="at-card-title">Lignes</div>
-        <LignesAchatTable ref={tableRef} fournisseur={(fournisseurs || []).find((x) => x._id === (edit.fournisseurRef?._id || edit.fournisseurRef)) || null} lignes={edit.lignes} setLignes={setLignes} articles={articles} optionsArticles={optionsArticles}
+        <LignesAchatTable ref={tableRef} destination={edit.destination || ""} fournisseur={(fournisseurs || []).find((x) => x._id === (edit.fournisseurRef?._id || edit.fournisseurRef)) || null} lignes={edit.lignes} setLignes={setLignes} articles={articles} optionsArticles={optionsArticles}
           base={base} tauxProposes={tauxProposes} tvaDefaut={tvaDefaut} anciennes={anciennes} touches={touches} />
         <div className="mb-3" style={{ textAlign: "right" }}>
           {existant && <div className="at-muted">Déjà sur le bon : <b>{tnd(ttcAnciennes)}</b> TTC · ajouté : <b>{tnd(totNouveau.ttc)}</b> TTC</div>}
@@ -196,7 +198,7 @@ const ReceptionsFournisseur = ({ onFactureCreee }) => {
   };
 
   const nouvelleLigne = () => ligneAchatNeuve(edit?.prixSaisis || baseDefaut, tvaDefaut);
-  const nouveau = () => { setErreurSaisie(null); setEdit({ fournisseurRef: fournisseur || "", date: isoDay(), referenceFournisseur: "", observation: "", prixSaisis: baseDefaut, lignes: [ligneAchatNeuve(baseDefaut, tvaDefaut)] }); };
+  const nouveau = () => { setErreurSaisie(null); setEdit({ fournisseurRef: fournisseur || "", date: isoDay(), referenceFournisseur: "", observation: "", destination: "", prixSaisis: baseDefaut, lignes: [ligneAchatNeuve(baseDefaut, tvaDefaut)] }); };
   const ajouterArticles = (x) => { setErreurSaisie(null); setVue(null); setEdit({ existant: x, prixSaisis: baseDefaut, lignes: [ligneAchatNeuve(baseDefaut, tvaDefaut)] }); };
 
   const enregistrer = async () => {
@@ -210,7 +212,7 @@ const ReceptionsFournisseur = ({ onFactureCreee }) => {
     try {
       const r = edit.existant
         ? await ajouterLignesReception(edit.existant._id, corps)
-        : await createReceptionDirecte({ fournisseurRef: edit.fournisseurRef, date: edit.date, referenceFournisseur: edit.referenceFournisseur, observation: edit.observation, lignes: corps });
+        : await createReceptionDirecte({ fournisseurRef: edit.fournisseurRef, date: edit.date, referenceFournisseur: edit.referenceFournisseur, observation: edit.observation, destination: edit.destination || "", lignes: corps });
       setEditRaw(null);
       setMsg({ type: "success", text: r.data.message });
       load();

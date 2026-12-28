@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useFiltreMemoire } from "../../utils/filtresMemoire";
 import { blockInGlobalView } from "../../utils/boutiqueStorage";
-import { FaPlus, FaEye, FaFileInvoice, FaCheckCircle, FaUndo, FaMoneyBillWave, FaExclamationTriangle } from "react-icons/fa";
+import { FaPlus, FaEye, FaFileInvoice, FaCheckCircle, FaUndo, FaMoneyBillWave, FaExclamationTriangle, FaStore, FaTools, FaExchangeAlt, FaPen } from "react-icons/fa";
 import { getDepenses, createDepense, updateDepense } from "../../api/depenses";
 import { getFournisseurs, getParametresAtelier, validerDepense, getAvoirsFournisseur, getCompteursAchats, getDettesFournisseurs } from "../../api/atelier";
 import DettesFournisseurs from "./DettesFournisseurs";
@@ -22,6 +22,7 @@ import { usePeriode, tnd, dateFr, errMsg, isoDay, articleLabel } from "../../uti
 import { confirmer } from "../../utils/dialog";
 import ArticlesDocument from "../../components/commercial/ArticlesDocument";
 import { r3, ligneAchatVide, ligneAchatNeuve, calcDocAchat, paiementAchat } from "../../components/achats/lignesAchat";
+import { DESTINATIONS, libelleDestination, destinationEffective, totauxParUsage, usageDe } from "../../components/achats/destinationAchat";
 
 // ============================================================
 // ✅ ACHATS — même page que les Ventes (pour qu'une personne formée aux ventes
@@ -48,6 +49,7 @@ const Achats = () => {
   const [statut, setStatut] = useFiltreMemoire("achats:statut", "");
   const [paiement, setPaiement] = useFiltreMemoire("achats:paiement", "");
   const [search, setSearch] = useFiltreMemoire("achats:search", "");
+  const [destination, setDestination] = useFiltreMemoire("achats:destination", ""); // ✅ 2026-12-28
   const [rows, setRows] = useState([]);
   const [edit, setEditRaw] = useState(null);
   // ✅ Vue globale = consultation : pas d'ouverture du formulaire
@@ -95,7 +97,7 @@ const Achats = () => {
     setErreurSaisie(null);
     setEdit({
       famille: "", fournisseurRef: "", factureNumero: "", dateDepense: isoDay(), paiement: "ESPECES", dateEcheance: "",
-      prixSaisis: baseDefaut, appliquerTimbre: true, conditionsPaiement: "", observation: "",
+      prixSaisis: baseDefaut, appliquerTimbre: true, conditionsPaiement: "", observation: "", destination: "",
       remiseGlobaleType: "pct", remiseGlobaleValeur: "", lignes: [ligneAchatNeuve(baseDefaut, tvaDefaut)],
     });
   };
@@ -110,7 +112,7 @@ const Achats = () => {
       acompte: d.reglementSaisi?.mode && d.reglementSaisi.montant !== null ? { montant: d.reglementSaisi.montant, mode: d.reglementSaisi.mode } : { montant: "", mode: "ESPECES" },
       titre: { reference: d.reglementSaisi?.reference || "", banque: d.reglementSaisi?.banque || "", compteBancaire: d.reglementSaisi?.compteBancaire || "", dateEcheance: d.reglementSaisi?.dateEcheance ? isoDay(new Date(d.reglementSaisi.dateEcheance)) : "", nonRemis: !!d.reglementSaisi?.nonRemis },
       dateEcheance: d.dateEcheance ? isoDay(new Date(d.dateEcheance)) : "", prixSaisis: d.prixSaisis || "HT",
-      appliquerTimbre: Number(d.timbreFiscal) > 0, conditionsPaiement: d.conditionsPaiement || "", observation: d.observation || "",
+      appliquerTimbre: Number(d.timbreFiscal) > 0, conditionsPaiement: d.conditionsPaiement || "", observation: d.observation || "", destination: d.destination || "",
       remiseGlobaleType: d.remiseGlobaleType || "pct", remiseGlobaleValeur: d.remiseGlobaleValeur || "",
       afficherFrais: (d.lignes || []).some((l) => Number(l.fraisImputables) > 0),
       montantRegle: Number(d.montantRegle) || 0, // avances déjà payées (bons de livraison repris)
@@ -163,7 +165,7 @@ const Achats = () => {
         factureNumero: edit.factureNumero, dateDepense: edit.dateDepense,
         modePaiement: titreTotal ? edit.paiement : credit ? (edit.modeReel || "VIREMENT") : edit.paiement, paiementDiffere: credit,
         dateEcheance: ["CREDIT", "TRAITE"].includes(edit.paiement) ? edit.dateEcheance || null : null,
-        prixSaisis: edit.prixSaisis || "HT", timbreFiscal: timbre, conditionsPaiement: edit.conditionsPaiement, observation: edit.observation,
+        prixSaisis: edit.prixSaisis || "HT", timbreFiscal: timbre, conditionsPaiement: edit.conditionsPaiement, observation: edit.observation, destination: edit.destination || "",
         remiseGlobaleType: edit.remiseGlobaleType || "pct", remiseGlobaleValeur: Number(edit.remiseGlobaleValeur) || 0,
         lignes: lignes.map((l) => ({
           stock: l.stock || null, designation: l.designation, quantite: Number(l.quantite), prixUnitaire: Number(l.prixUnitaire), prixSaisis: l.prixSaisis,
@@ -202,14 +204,18 @@ const Achats = () => {
   };
 
   // ---------- Liste ----------
+  // ✅ 2026-12-28 : destination (choisie, sinon déduite des articles) et totaux par usage des articles
+  const usages = new Map(articles.map((a) => [String(a._id), usageDe(a)]));
+  const parDestination = destination ? rows.filter((r) => destinationEffective(r, usages) === destination) : rows;
   const lignesAffichees = paiement
-    ? rows.filter((r) => {
+    ? parDestination.filter((r) => {
       const p = paiementAchat(r);
       if (!p) return false;
       return paiement === "impaye" ? p.reste > 0 : p.etat === paiement;
     })
-    : rows;
-  const finalisees = rows.filter((r) => r.statut === "validee");
+    : parDestination;
+  const finalisees = parDestination.filter((r) => r.statut === "validee");
+  const parUsage = totauxParUsage(finalisees, usages);
   const achete = r3(finalisees.reduce((s, r) => s + Number(r.montant || 0), 0));
   const paye = r3(finalisees.reduce((s, r) => s + (paiementAchat(r)?.regle || 0), 0));
 
@@ -217,6 +223,7 @@ const Achats = () => {
     { label: "N°", render: (r) => <b>{r.numero || <span className="at-muted">brouillon</span>}</b> },
     { label: "Date", render: (r) => dateFr(r.dateDepense) },
     { label: "Fournisseur", render: (r) => r.fournisseurRef?.nom || r.fournisseur || "—" },
+    { label: "Destination", render: (r) => { const d = destinationEffective(r, usages); return d ? <span title={r.destination ? "Choisie sur la facture" : "Déduite des articles"}>{libelleDestination(d)}{r.destination ? "" : " *"}</span> : <span className="at-muted">—</span>; } },
     { label: "Articles (réf. · désignation)", render: (r) => <ArticlesDocument articles={r.articles} /> },
     { label: "Réf. fournisseur", render: (r) => r.factureNumero || "—" },
     { label: "Net à payer", right: true, render: (r) => <b>{tnd(r.montant)}</b> },
@@ -238,6 +245,11 @@ const Achats = () => {
           <div className="col-6 col-lg-3"><Kpi icon={<FaUndo />} tone="warning" label="Retours & avoirs (période)" value={tnd(avoirsPeriode)} /></div>
           <div className="col-6 col-lg-3"><Kpi icon={<FaMoneyBillWave />} tone="success" label="Payé (période)" value={tnd(paye)} /></div>
           <div className="col-6 col-lg-3"><Kpi icon={<FaExclamationTriangle />} tone="danger" label="Reste à payer (fournisseurs)" value={tnd(resteFournisseurs ?? 0)} /></div>
+          {/* ✅ 2026-12-28 : ce que coûte le commerce et ce que coûte l'atelier (coût HT des articles achetés) */}
+          <div className="col-6 col-lg-3"><Kpi icon={<FaStore />} tone="info" label="Produits de vente (HT)" value={tnd(parUsage.vente)} hint="factures finalisées de la période" /></div>
+          <div className="col-6 col-lg-3"><Kpi icon={<FaTools />} tone="warning" label="Pièces atelier (HT)" value={tnd(parUsage.reparation)} /></div>
+          <div className="col-6 col-lg-3"><Kpi icon={<FaExchangeAlt />} tone="primary" label="Articles mixtes (HT)" value={tnd(parUsage.mixte)} hint="vendus et montés en réparation" /></div>
+          <div className="col-6 col-lg-3"><Kpi icon={<FaPen />} tone="gray" label="Lignes libres (HT)" value={tnd(parUsage.autres)} hint="sans article du stock" /></div>
         </div>
       )}
 
@@ -274,6 +286,13 @@ const Achats = () => {
                   <select className="form-control-modern" value={paiement} onChange={(e) => setPaiement(e.target.value)}>
                     <option value="">Tous</option><option value="impaye">À payer</option>
                     <option value="non_paye">Non payées</option><option value="partiel">Partiellement payées</option><option value="paye">Payées</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="form-label" title="Choisie sur la facture, sinon déduite de ses articles">Destination</label>
+                  <select className="form-control-modern" value={destination} onChange={(e) => setDestination(e.target.value)}>
+                    <option value="">Toutes</option>
+                    {DESTINATIONS.filter(([k]) => k).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                   </select>
                 </div>
                 <div style={{ flex: 1, minWidth: 180 }}>

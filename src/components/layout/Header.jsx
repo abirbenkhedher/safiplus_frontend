@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   FaSun, FaMoon, FaDesktop, FaChevronDown, 
-  FaSignOutAlt, FaKeyboard,
+  FaSignOutAlt, FaKeyboard, FaCloudSun,
 } from 'react-icons/fa';
 import { useAuth } from '../../context/AuthContext';
 import AlertesRetard from "./AlertesRetard";
@@ -15,7 +15,7 @@ import AideVideo from "./AideVideo";
 import ChoixLangue from "../../i18n/ChoixLangue";
 
 const Header = ({ onToggleSidebar }) => {
-  const { user, logout, isSuperAdmin, activeBoutique } = useAuth();
+  const { user, logout, isSuperAdmin, activeBoutique, isAdmin } = useAuth();
   const navigate = useNavigate();
 
   const [showThemeMenu, setShowThemeMenu] = useState(false);
@@ -179,6 +179,13 @@ const Header = ({ onToggleSidebar }) => {
         {(!isSuperAdmin() || activeBoutique) && <AlertesStock />}
         {/* ✅ Messages d'équipe */}
         {(!isSuperAdmin() || activeBoutique) && <TeamMessages />}
+        {/* ✅ Briefing du matin (administrateurs) : rouvrir à tout moment */}
+        {!isSuperAdmin() && activeBoutique && isAdmin?.() && (
+          <button type="button" className="header-icon-btn" title="Briefing du matin" aria-label="Briefing du matin"
+            onClick={() => window.dispatchEvent(new Event('briefing-ouvrir'))}>
+            <FaCloudSun />
+          </button>
+        )}
         {/* ✅ Vidéos d'aide de la page affichée */}
         {(!isSuperAdmin() || activeBoutique) && <AideVideo />}
 

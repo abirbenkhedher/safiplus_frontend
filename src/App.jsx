@@ -27,7 +27,7 @@ const Inscription = lazy(() => import("./pages/Login/Inscription"));
 const Conditions = lazy(() => import("./pages/Login/Conditions"));
 const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard"));
 const StatusesCRUD = lazy(() => import("./pages/Statuses/StatusesCRUD"));
-const ClientsList = lazy(() => import("./pages/Clients/ClientsList"));
+const ClientsList = lazy(() => import("./pages/Clients/ClientsPage")); // ✅ onglets Clients + Relance clients
 const ClientDetail = lazy(() => import("./pages/Clients/ClientDetail"));
 const ReparationsList = lazy(() => import("./pages/Reparations/ReparationsList"));
 const ReparationDetail = lazy(() => import("./pages/Reparations/ReparationDetail"));
@@ -49,6 +49,8 @@ const Ventes = lazy(() => import("./pages/Commercial/Ventes"));
 const Reglements = lazy(() => import("./pages/Commercial/Reglements"));
 const Comptoir = lazy(() => import("./pages/Commercial/Comptoir"));
 const DashboardCommerce = lazy(() => import("./pages/Commercial/DashboardCommerce"));
+const Gardien = lazy(() => import("./pages/Gardien/Gardien")); // ✅ gardien anti-fraude (administrateurs)
+const CopiesInternes = lazy(() => import("./pages/Commercial/CopiesInternes")); // ✅ copies internes de factures (écran seulement)
 // ✅ Pages à onglets (Stock, Achats, Statistiques, Catalogue, Fin de journée)
 const StockHub = lazy(() => import("./pages/Hubs/Hubs").then((m) => ({ default: m.StockHub })));
 const AchatsHub = lazy(() => import("./pages/Hubs/Hubs").then((m) => ({ default: m.AchatsHub })));
@@ -274,6 +276,9 @@ function App() {
               <Route path="rapport-commercial" element={<Navigate to="/statistiques?onglet=ventes" replace />} />
               <Route path="comptoir" element={<ProtectedRoute module="commercial" anyPermission={["comptoir", "ventes"]}><Comptoir /></ProtectedRoute>} />
               <Route path="ventes" element={<ProtectedRoute module="commercial" anyPermission={["ventes", "ventes:read"]}><Ventes /></ProtectedRoute>} />
+              <Route path="relances" element={<Navigate to="/clients?onglet=relances" replace />} /> {/* ✅ onglet de la page Clients */}
+              <Route path="gardien" element={<ProtectedRoute roles={["ADMIN", "SUPER_ADMIN"]}><Gardien /></ProtectedRoute>} />
+              <Route path="registre-factures" element={<ProtectedRoute module="copiesInternes" permission="copies_internes"><CopiesInternes /></ProtectedRoute>} />
               <Route path="reglements" element={<ProtectedRoute module="commercial" anyPermission={["reglements", "ventes", "ventes:read"]}><Reglements /></ProtectedRoute>} />
 
               <Route path="aide" element={<ProtectedRoute><Aide /></ProtectedRoute>} />

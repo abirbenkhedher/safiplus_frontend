@@ -24,7 +24,7 @@ import { useAuth } from '../../context/AuthContext';
 // ============================================================
 const EMPTY = {
   nom: '', telephone: '', email: '', adresse: '', maxBoutiques: 0, maxUtilisateurs: 0,
-  modules: { atelier: true, commercial: true, achats: true }, // ✅ formule : modules souscrits
+  modules: { atelier: true, commercial: true, achats: true, copiesInternes: false }, // ✅ formule : modules souscrits (copies internes : option de Ventes)
   // ✅ Option SMS (abonnement) : inactive par défaut ; offert / payant = repère interne
   smsActif: false, smsFacturation: 'payant', smsQuotaMensuel: 0,
   smsPasserelle: 'telephone', // nouvelles sociétés : téléphone de la boutique (appli Safiteck SMS)
@@ -218,7 +218,7 @@ const OrganisationsCRUD = () => {
       adresse: row.adresse || '',
       maxBoutiques: row.maxBoutiques || 0,
       maxUtilisateurs: row.maxUtilisateurs || 0,
-      modules: { atelier: row.modules?.atelier !== false, commercial: row.modules?.commercial !== false, achats: row.modules?.achats !== false },
+      modules: { atelier: row.modules?.atelier !== false, commercial: row.modules?.commercial !== false, achats: row.modules?.achats !== false, copiesInternes: row.modules?.copiesInternes === true },
       smsActif: row.sms?.actif === true,
       smsFacturation: row.sms?.facturation || 'payant',
       smsQuotaMensuel: row.sms?.quotaMensuel || 0,
@@ -648,7 +648,7 @@ const OrganisationsCRUD = () => {
                       const offre = e.target.value;
                       set('abonnement.offre', offre);
                       // L'offre règle les modules (modifiables ensuite)
-                      if (MODULES_OFFRE[offre]) set('modules', { ...MODULES_OFFRE[offre] });
+                      if (MODULES_OFFRE[offre]) set('modules', { ...MODULES_OFFRE[offre], copiesInternes: form.modules?.copiesInternes === true });
                     }}>
                     {OFFRES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select>
@@ -694,6 +694,16 @@ const OrganisationsCRUD = () => {
                     </label>
                   </div>
                 ))}
+                {/* ✅ Option du module Ventes : copies internes de factures (inactive par défaut) */}
+                {form.modules?.commercial !== false && (
+                  <div className="form-check form-switch mb-2" style={{ marginLeft: 28 }}>
+                    <input id="mod-copiesInternes" type="checkbox" role="switch" className="form-check-input"
+                      checked={form.modules?.copiesInternes === true} onChange={(e) => set('modules.copiesInternes', e.target.checked)} />
+                    <label htmlFor="mod-copiesInternes" className="form-check-label">
+                      <b>Copies internes</b> <span style={{ color: 'var(--gray-500)', fontSize: 12 }}>— option de Ventes : copies de factures avec leur propre série FA, à l'écran seulement. Décoché : le menu et les pages n'apparaissent pas.</span>
+                    </label>
+                  </div>
+                )}
                 <div style={{ fontSize: '12px', color: 'var(--gray-500)', marginBottom: 12 }}>
                   Toujours inclus : clients, stock, catalogue, dépenses, utilisateurs. Au moins Atelier ou Ventes.
                 </div>

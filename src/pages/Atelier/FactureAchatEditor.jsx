@@ -6,6 +6,7 @@ import { tnd } from "../../utils/atelier";
 import { raccourcisDe, useRaccourcis, libelleTouche } from "../../utils/raccourcis";
 import FournisseurSelect from "../../components/achats/FournisseurSelect";
 import LignesAchatTable from "../../components/achats/LignesAchatTable";
+import ChampDestination from "../../components/achats/ChampDestination";
 import { calcDocAchat, changerBase, ligneAchatVide, MODES_ACHAT } from "../../components/achats/lignesAchat";
 
 // ============================================================
@@ -82,6 +83,7 @@ const FactureAchatEditor = ({
               <option value="TTC">TTC</option><option value="HT">HT</option>
             </select>
           </Field>
+          <ChampDestination value={edit.destination} onChange={(v) => set("destination", v)} />
           <Field label="Date" col="col-6 col-md-2"><input type="date" className="form-control-modern" value={edit.dateDepense} onChange={(e) => set("dateDepense", e.target.value)} /></Field>
           <Field label="N° facture fournisseur" col="col-6 col-md-2"><input className="form-control-modern" value={edit.factureNumero} onChange={(e) => set("factureNumero", e.target.value)} /></Field>
           <Field label="Mode de paiement" col="col-6 col-md-2">
@@ -168,7 +170,7 @@ const FactureAchatEditor = ({
             Frais d'approche
           </label>
         </div>
-        <LignesAchatTable ref={tableRef} fournisseur={(fournisseurs || []).find((x) => x._id === (edit.fournisseurRef?._id || edit.fournisseurRef)) || null} lignes={edit.lignes} setLignes={setLignes} articles={articles} optionsArticles={optionsArticles}
+        <LignesAchatTable ref={tableRef} destination={edit.destination || ""} fournisseur={(fournisseurs || []).find((x) => x._id === (edit.fournisseurRef?._id || edit.fournisseurRef)) || null} lignes={edit.lignes} setLignes={setLignes} articles={articles} optionsArticles={optionsArticles}
           base={base} tauxProposes={tauxProposes} tvaDefaut={tvaDefaut} remise frais={avecFrais} touches={touches} />
 
         {/* ✅ Remise sur tout le document (répartie sur les lignes avant TVA) */}

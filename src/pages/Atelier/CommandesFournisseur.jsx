@@ -9,6 +9,7 @@ import {
 } from "../../api/atelier";
 import FournisseurSelect from "../../components/achats/FournisseurSelect";
 import LignesAchatTable from "../../components/achats/LignesAchatTable";
+import ChampDestination from "../../components/achats/ChampDestination";
 import { calcDocAchat, changerBase, ligneAchatVide, ligneAchatNeuve, puHT } from "../../components/achats/lignesAchat";
 import { useArticles } from "../../hooks/useAtelierRefs";
 import { Alert, Table, FormModal, Field, PeriodeFilter, IconBtn } from "../../components/atelier/ui";
@@ -87,11 +88,12 @@ const CommandeEditor = ({ edit, setEdit, articles, optionsArticles, fournisseurs
             </select>
           </Field>
           <Field label="Date" col="col-6 col-md-2"><input type="date" className="form-control-modern" value={edit.date} onChange={(e) => set("date", e.target.value)} /></Field>
+          <ChampDestination value={edit.destination} onChange={(v) => set("destination", v)} />
           <Field label="Livraison souhaitée" col="col-6 col-md-2"><input type="date" className="form-control-modern" value={edit.dateLivraisonPrevue || ""} onChange={(e) => set("dateLivraisonPrevue", e.target.value)} /></Field>
         </div>
         <div className="at-hint mb-3" style={{ fontStyle: "normal" }}>Un bon de commande ne touche ni au stock ni à l'argent. Une fois finalisé, créez le bon de livraison à l'arrivée de la marchandise.</div>
         <div className="at-card-title">Lignes</div>
-        <LignesAchatTable ref={tableRef} fournisseur={(fournisseurs || []).find((x) => x._id === (edit.fournisseurRef?._id || edit.fournisseurRef)) || null} lignes={edit.lignes} setLignes={setLignes} articles={articles} optionsArticles={optionsArticles}
+        <LignesAchatTable ref={tableRef} destination={edit.destination || ""} pourReparation fournisseur={(fournisseurs || []).find((x) => x._id === (edit.fournisseurRef?._id || edit.fournisseurRef)) || null} lignes={edit.lignes} setLignes={setLignes} articles={articles} optionsArticles={optionsArticles}
           base={base} tauxProposes={tauxProposes} tvaDefaut={tvaDefaut} touches={touches} />
         <div style={{ textAlign: "right" }} className="mb-3">
           <div className="at-muted">Total HT : <b>{tnd(tot.ht)}</b> · TVA : <b>{tnd(tot.tva)}</b></div>
@@ -143,15 +145,15 @@ const CommandesFournisseur = ({ onFactureCreee }) => {
 
   const nouveau = () => {
     setErreurSaisie(null);
-    setEdit({ fournisseurRef: "", fournisseur: "", date: isoDay(), dateLivraisonPrevue: "", observation: "", prixSaisis: baseDefaut, lignes: [ligneAchatNeuve(baseDefaut, tvaDefaut)] });
+    setEdit({ fournisseurRef: "", fournisseur: "", date: isoDay(), dateLivraisonPrevue: "", observation: "", destination: "", prixSaisis: baseDefaut, lignes: [ligneAchatNeuve(baseDefaut, tvaDefaut)] });
   };
   const modifier = (c) => {
     setErreurSaisie(null); setViewRaw(null);
     setEdit({
       _id: c._id, fournisseurRef: c.fournisseurRef?._id || c.fournisseurRef || "", fournisseur: c.fournisseur || "",
       date: isoDay(new Date(c.date)), dateLivraisonPrevue: c.dateLivraisonPrevue ? isoDay(new Date(c.dateLivraisonPrevue)) : "",
-      observation: c.observation || "", prixSaisis: "HT",
-      lignes: c.lignes.map((l) => ({ ...ligneAchatNeuve("HT", l.tauxTVA), stock: l.stock?._id || l.stock || "", libre: !l.stock, designation: l.designation, quantite: l.quantite, prixUnitaire: l.prixUnitaire })),
+      observation: c.observation || "", prixSaisis: "HT", destination: c.destination || "",
+      lignes: c.lignes.map((l) => ({ ...ligneAchatNeuve("HT", l.tauxTVA), stock: l.stock?._id || l.stock || "", libre: !l.stock, designation: l.designation, quantite: l.quantite, prixUnitaire: l.prixUnitaire, reparationNumero: l.reparationNumero || "" })),
     });
   };
   const run = async (fn, ok, after) => {
@@ -169,8 +171,8 @@ const CommandesFournisseur = ({ onFactureCreee }) => {
       const body = {
         fournisseurRef: edit.fournisseurRef || null,
         fournisseur: edit.fournisseurRef ? (fournisseurs.find((f) => f._id === edit.fournisseurRef)?.nom || "") : edit.fournisseur,
-        date: edit.date, dateLivraisonPrevue: edit.dateLivraisonPrevue || null, observation: edit.observation,
-        lignes: lignes.map((l) => ({ stock: l.stock || null, designation: l.designation, quantite: Number(l.quantite), prixUnitaire: l.prixUnitaire === "" ? undefined : Number(puHT(l)), tauxTVA: Number(l.tauxTVA) })),
+        date: edit.date, dateLivraisonPrevue: edit.dateLivraisonPrevue || null, observation: edit.observation, destination: edit.destination || "",
+        lignes: lignes.map((l) => ({ stock: l.stock || null, designation: l.designation, quantite: Number(l.quantite), prixUnitaire: l.prixUnitaire === "" ? undefined : Number(puHT(l)), tauxTVA: Number(l.tauxTVA), reparationNumero: String(l.reparationNumero || "").trim() })),
       };
       const r = edit._id ? await updateCommandeFournisseur(edit._id, body) : await createCommandeFournisseur(body);
       const id = edit._id || r.data.data._id;
@@ -318,7 +320,7 @@ const CommandesFournisseur = ({ onFactureCreee }) => {
               <Table rows={v.receptions} cols={[
                 { label: "N°", render: (x) => <b>{x.numero}</b> },
                 { label: "Date", render: (x) => dateFr(x.date) },
-                { label: "Articles", render: (x) => x.lignes.map((l) => `${l.quantite} × ${l.designation}`).join(", ") },
+                { label: "Articles", render: (x) => x.lignes.map((l) => `${l.quantite} × ${l.designation}${l.reparationNumero ? ` (pour ${l.reparationNumero})` : ""}`).join(", ") },
                 { label: "Total HT", right: true, render: (x) => tnd(x.totalHT) },
                 { label: "État", render: (x) => (x.statut === "annule" ? <span className="badge-modern badge-modern-danger">Annulé</span>
                   : x.facture ? <span className="badge-modern badge-modern-success">Facturé ({x.facture.numero || "brouillon"})</span>

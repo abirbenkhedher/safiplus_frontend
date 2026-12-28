@@ -68,7 +68,8 @@ const StockBoutiques = () => {
 
       {busy && <div className="at-muted mt-3"><FaSearch /> Recherche…</div>}
       {data && !busy && (
-        data.articles.length === 0 ? <div className="at-muted mt-3">Aucun article trouvé.</div> : (
+        data.articles.length === 0 ? <div className="at-muted mt-3">Aucun article trouvé.</div> : (<>
+          {data.correction && <div className="at-alert at-alert-info mt-3" role="status"><span>Aucun résultat exact — résultats pour « <b>{data.correction}</b> ».</span></div>}
           <div className="card-modern at-table-wrap mt-3">
             <table className="at-table">
               <thead>
@@ -108,7 +109,7 @@ const StockBoutiques = () => {
               </tbody>
             </table>
           </div>
-        )
+        </>)
       )}
       {ajout && (
         <ProduitForm referentiels={ajout.referentiels} modele={ajout.modele} onClose={() => setAjout(null)}

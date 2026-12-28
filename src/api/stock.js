@@ -5,7 +5,8 @@ import apiClient from "./client";
 // ============================================================
 export const getStock = (params) => apiClient.get("/stock", { params });
 export const getStockAlertes = () => apiClient.get("/stock/alertes"); // nombres + 50 premiers articles en alerte
-export const getStockStats = () => apiClient.get("/stock/stats");
+export const getStockStats = (params) => apiClient.get("/stock/stats", { params }); // ✅ 2026-12-28 : { usage } → cartes de l'onglet affiché + valeur du stock
+export const changerUsageMasse = (ids, usage) => apiClient.post("/stock/usage-masse", { ids, usage }); // ✅ 2026-12-28
 export const getStockReferentiels = () => apiClient.get("/stock/referentiels");
 export const createStock = (data) => apiClient.post("/stock", data);
 export const updateStock = (id, data) => apiClient.put(`/stock/${id}`, data);

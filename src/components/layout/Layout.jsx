@@ -9,6 +9,7 @@ import EssaiTermine from './EssaiTermine';
 import RappelRetards from './RappelRetards';
 import RappelEcheancesOccasion from './RappelEcheancesOccasion';
 import AlerteCreditEmploye from './AlerteCreditEmploye';
+import BriefingMatin from './BriefingMatin';
 import NotificationsPush from './NotificationsPush';
 import AssistantChat from '../assistant/AssistantChat';
 import { useAuth } from '../../context/AuthContext';
@@ -84,6 +85,8 @@ const Layout = () => {
         <RappelEcheancesOccasion />
         {/* ✅ Limite de crédit client atteinte par un employé : popup admin, une fois */}
         <AlerteCreditEmploye />
+        {/* ✅ Briefing du matin : administrateurs, une fois par jour (bouton de l'en-tête pour le rouvrir) */}
+        <BriefingMatin />
 
         <main className="app-content">
           <div className="fade-in-up">

@@ -11,6 +11,7 @@ import ArticleRapideModal from "../stock/ArticleRapideModal";
 import ImportLignesModal from "../common/ImportLignesModal";
 import { useModeGrille } from "../../utils/modeGrille";
 import BoutonModeGrille from "../common/BoutonModeGrille";
+import { BADGES_USAGE, usageDe, correspondFiltre, usageCreation } from "./destinationAchat";
 
 // ============================================================
 // ✅ Tableau des lignes d'un document d'achat — même présentation et même clavier
@@ -25,6 +26,9 @@ import BoutonModeGrille from "../common/BoutonModeGrille";
 const LignesAchatTable = forwardRef(({
   lignes, setLignes, articles, optionsArticles, base = "HT", tauxProposes, tvaDefaut = 19,
   remise = false, frais = false, anciennes = [], touches = {}, fournisseur = null,
+  // ✅ 2026-12-28 : destination du document (filtre la liste des articles) ; pourReparation :
+  //    champ « Pour la réparation n° » sur chaque ligne (bons de commande)
+  destination = "", pourReparation = false,
 }, ref) => {
   const zoneRef = useRef(null);
   const n0 = anciennes.length;
@@ -55,9 +59,26 @@ const LignesAchatTable = forwardRef(({
     setImporter(null);
   };
   const tous = useMemo(() => [...articles, ...nouveaux], [articles, nouveaux]);
-  const options = useMemo(() => [...optionsArticles, ...nouveaux.map((a) => ({
+  const optionsToutes = useMemo(() => [...optionsArticles, ...nouveaux.map((a) => ({
     value: a._id, code: a.code || "", reference: a.reference || "", label: `${articleLabel(a)} (stock ${a.quantite ?? 0})`,
   }))], [optionsArticles, nouveaux]);
+  // ✅ 2026-12-28 : badge Vente / Atelier / Mixte, filtre de la liste, appareils d'occasion exclus
+  //    (achetés un par un) ; un article déjà sur une ligne reste toujours dans la liste
+  // Espace actif (Atelier / Commerce) : posé sur <html data-espace> par AuthContext
+  const espaceActif = typeof document !== "undefined" ? document.documentElement.getAttribute("data-espace") : null;
+  const [filtre, setFiltre] = useState(destination && destination !== "mixte" ? destination : "tout");
+  const [destVue, setDestVue] = useState(destination);
+  if (destVue !== destination) { setDestVue(destination); setFiltre(destination && destination !== "mixte" ? destination : "tout"); }
+  const usages = useMemo(() => new Map(tous.map((a) => [String(a._id), usageDe(a)])), [tous]);
+  const options = useMemo(() => {
+    const choisis = new Set(lignes.map((l) => String(l.stock || "")));
+    return optionsToutes
+      .filter((o) => choisis.has(String(o.value)) || correspondFiltre(usages.get(String(o.value)), filtre))
+      .map((o) => {
+        const b = BADGES_USAGE[usages.get(String(o.value))];
+        return b ? { ...o, icon: <span style={{ fontSize: 10.5, fontWeight: 700, padding: "1px 6px", borderRadius: 6, color: b.couleur, background: b.fond }}>{b.court}</span> } : o;
+      });
+  }, [optionsToutes, usages, filtre, lignes]);
   // ✅ §3.1 Mode simple (référence, désignation, quantité, prix, total) / avancé (TVA, autre prix, remise, frais)
   const [mode, setMode] = useModeGrille("achat");
   const avance = mode === "avance";
@@ -190,6 +211,7 @@ const LignesAchatTable = forwardRef(({
                         )}
                     {a && (
                       <div className="doc-etat-mini">
+                        {BADGES_USAGE[usageDe(a)] && <span style={{ fontWeight: 700, color: BADGES_USAGE[usageDe(a)].couleur }}>{BADGES_USAGE[usageDe(a)].court} · </span>}
                         Stock {a.quantite ?? 0} {a.unite || ""}
                         {a.dernierCoutAchat != null && <> · dernier achat <b>{tnd(r3(Number(a.dernierCoutAchat) * (1 + (Number(a.tauxTVA ?? l.tauxTVA) || 0) / 100)))} TTC</b> ({tnd(a.dernierCoutAchat)} HT)</>}
                         {Math.abs(variation) >= 0.005 && (
@@ -198,6 +220,12 @@ const LignesAchatTable = forwardRef(({
                           </span>
                         )}
                       </div>
+                    )}
+                    {/* ✅ Pièce commandée pour une réparation : n° du dossier (prévenu à l'arrivée) */}
+                    {pourReparation && (
+                      <input className="form-control-modern" style={{ marginTop: 4, fontSize: 12, padding: "4px 8px" }} tabIndex={-1}
+                        placeholder="Pour la réparation n° (facultatif)" value={l.reparationNumero || ""}
+                        onChange={(e) => setLigne(i, { reparationNumero: e.target.value })} />
                     )}
                   </td>
                   <td className="doc-col-designation" data-titre="Désignation">
@@ -255,13 +283,19 @@ const LignesAchatTable = forwardRef(({
           <FaFileExcel /> Coller / importer Excel
         </button>
         <BoutonModeGrille mode={mode} setMode={setMode} />
+        <select className="form-control-modern" style={{ width: "auto", fontSize: 12.5, padding: "4px 8px" }} tabIndex={-1}
+          value={filtre} onChange={(e) => setFiltre(e.target.value)} title="Articles proposés dans la liste (les appareils d'occasion s'achètent un par un, dans Achats → Appareils d'occasion)">
+          <option value="tout">Articles : tous</option>
+          <option value="vente">Articles : produits de vente</option>
+          <option value="reparation">Articles : pièces atelier</option>
+        </select>
       </div>
       {importer && (
         <ImportLignesModal texteInitial={importer.texte} articles={tous} base={base} fournisseur={fournisseur}
           onClose={() => setImporter(null)} onAjouter={ajouterImport} />
       )}
       {creation && (
-        <ArticleRapideModal texte={creation.texte} usage="vente" onClose={() => setCreation(null)}
+        <ArticleRapideModal texte={creation.texte} usage={usageCreation(filtre === "tout" ? destination : filtre, espaceActif)} choisirUsage onClose={() => setCreation(null)}
           onCreated={(a) => { setNouveaux((n) => [...n, a]); const i = creation.i; setCreation(null); choisir(i, a._id, a); }} />
       )}
     </div>

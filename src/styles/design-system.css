@@ -464,3 +464,14 @@ input[type="number"]:not([step="1"]) { -moz-appearance: textfield; appearance: t
 .pg-btn:hover:not(:disabled) { background: var(--gray-100); color: var(--primary); }
 .pg-btn:disabled { opacity: 0.35; cursor: default; }
 @media (max-width: 576px) { .pg-barre { justify-content: center; } .pg-taille span { display: none; } }
+
+/* ✅ Copies internes de factures : À L'ÉCRAN SEULEMENT.
+   Dès qu'une copie (ou leur liste) est affichée, Ctrl+P / « Imprimer » du navigateur
+   donne une page vide avec ce message (pas d'impression ni de PDF des copies). */
+@media print {
+  body:has(.ecran-seulement) > * { display: none !important; }
+  body:has(.ecran-seulement)::after {
+    content: "Impression non disponible pour cette page.";
+    display: block; padding: 40px; font: 16px sans-serif; color: #000;
+  }
+}

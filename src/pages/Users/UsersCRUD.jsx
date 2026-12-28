@@ -202,6 +202,7 @@ const UsersCRUD = () => {
     etat_tva: { label: "État TVA (collectée, déductible, nette) + export — fiscalité", icon: "🧾", category: "commercial" },
     voir_marges: { label: "Voir les coûts d'achat, marges et valeur du stock (analyses)", icon: "🔒", category: "commercial" },
     voir_stock_boutiques: { label: "Voir le stock des autres boutiques (quantités et prix de vente)", icon: "🏬", category: "commercial" },
+    copies_internes: { label: "Voir les copies internes de factures (l'employé les voit dans « Factures », à l'écran seulement)", icon: "📄", category: "commercial" },
   };
 
   // ✅ Permissions rangées PAR MODULE (celles d'un module non souscrit sont masquées)

@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { FaSearch, FaTimes, FaPlus, FaPen } from 'react-icons/fa';
 import { ScanButton } from '../common/ScanCode';
 import { scoreRecherche, estExact } from '../../utils/recherche';
+import { rechercheTolerante } from '../../utils/rechercheTolerante';
 
 /**
  * ✅ Select avec recherche optimisée
@@ -39,14 +40,21 @@ const SearchSelect = ({
 
   // ✅ Filtrer les options (§2.2) : code / référence exact en tête, puis tous les mots
   //    dans n'importe quel ordre, sans accents ; espaces et tirets ignorés en second choix
-  const filteredOptions = useMemo(() => {
-    if (!search) return options;
-    return options
-      .map((opt, i) => ({ opt, i, s: scoreRecherche({ code: opt[codeField] || '', reference: opt.reference || '', texte: String(opt[labelField] ?? '') }, search) }))
+  //    ✅ 2026-12-23 : rien trouvé → recherche qui tolère les fautes (« ayfoun » → iPhone)
+  const resultatRecherche = useMemo(() => {
+    if (!search) return { liste: options, correction: null };
+    const champs = (opt) => ({ code: opt[codeField] || '', reference: opt.reference || '', texte: String(opt[labelField] ?? '') });
+    const liste = options
+      .map((opt, i) => ({ opt, i, s: scoreRecherche(champs(opt), search) }))
       .filter((x) => x.s > 0)
       .sort((a, b) => b.s - a.s || a.i - b.i)
       .map((x) => x.opt);
+    if (liste.length || search.trim().length < 3) return { liste, correction: null };
+    const r = rechercheTolerante(options, search, champs);
+    return { liste: r.resultats, correction: r.resultats.length ? (r.correction || search.trim()) : null };
   }, [options, search, labelField, codeField]);
+  const filteredOptions = resultatRecherche.liste;
+  const approchant = !!resultatRecherche.correction;
 
   // ✅ Option sélectionnée (avec fallback "fantôme")
   const selectedOption = useMemo(() => {
@@ -117,7 +125,11 @@ const SearchSelect = ({
       // Douchette : le code exact gagne sur la ligne surlignée
       const exact = scannable && codeExact(search);
       if (exact) handleSelect(exact);
-      else if (filteredOptions[highlightedIndex]) {
+      else if (approchant && creerSurEntree && onCreate && !disabled && search.trim()) {
+        // Résultats seulement approchants : Entrée garde son sens « créer » (on clique la suggestion sinon)
+        setIsOpen(false);
+        onCreate(search);
+      } else if (filteredOptions[highlightedIndex]) {
         handleSelect(filteredOptions[highlightedIndex]);
       } else if (creerSurEntree && onCreate && !disabled && search.trim()) {
         // ✅ §3.1 Rien trouvé : Entrée = créer avec le texte tapé
@@ -320,8 +332,20 @@ const SearchSelect = ({
                 </div>
               )}
             </div>
-          ) : (
-            filteredOptions.map((option, index) => (
+          ) : (<>
+            {approchant && (
+              <div style={{ padding: '7px 14px', fontSize: '12px', color: 'var(--gray-500)', borderBottom: '1px solid var(--gray-100)', background: 'var(--gray-50)' }}>
+                Aucun résultat exact — résultats pour « <b>{resultatRecherche.correction}</b> »
+                {onCreate && !disabled && (
+                  <button type="button" className="at-link" style={{ marginLeft: 8 }}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={(e) => { e.stopPropagation(); setIsOpen(false); onCreate(search); }}>
+                    + {createLabel} « {search.trim()} »{creerSurEntree ? ' (Entrée)' : ''}
+                  </button>
+                )}
+              </div>
+            )}
+            {filteredOptions.map((option, index) => (
               <div
                 key={option[valueField]}
                 onClick={() => handleSelect(option)}
@@ -342,8 +366,8 @@ const SearchSelect = ({
                 )}
                 {option[labelField]}
               </div>
-            ))
-          )}
+            ))}
+          </>)}
         </div>
       )}
     </div>

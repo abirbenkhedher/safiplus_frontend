@@ -55,6 +55,7 @@ const Comptoir = () => {
   const [surligne, setSurligne] = useState(-1); // article surligné au clavier (-1 = aucun)
   // Nouvelle liste d'articles trouvés : aucun article surligné
   const majResultats = (l) => { setResultats(l); setSurligne(-1); };
+  const [correction, setCorrection] = useState(null); // ✅ 2026-12-23 : recherche qui tolère les fautes
   const [panier, setPanier] = useState([]);
   const [client, setClient] = useState(null);
   const [revendeur, setRevendeur] = useState(false); // ✅ client revendeur : prix de gros
@@ -167,7 +168,7 @@ const Comptoir = () => {
   const terme = search.trim();
   useEffect(() => {
     if (terme.length < 1) return undefined;
-    const t = setTimeout(() => getArticlesComptoir(terme).then((r) => majResultats(r.data.data || [])).catch(() => majResultats([])), 200);
+    const t = setTimeout(() => getArticlesComptoir(terme).then((r) => { majResultats(r.data.data || []); setCorrection(r.data.correction || null); }).catch(() => majResultats([])), 200);
     return () => clearTimeout(t);
   }, [terme]);
   const visibles = terme ? resultats : [];
@@ -204,7 +205,7 @@ const Comptoir = () => {
       // cmp : coût moyen HT (seulement si autorisé) — affiché à l'écran, jamais envoyé ni imprimé
       const t = tarifDe(a);
       // art : de quoi recalculer le prix si le client change (revendeur ou non)
-      return [...p, { type: "article", stock: a._id, designation: a.designation, code: a.code, dispo: a.quantite, quantite: 1, prixUnitaire: t.prix, remisePct: 0, tauxTVA: a.tauxTVA ?? tva, cmp: a.cmp ?? null,
+      return [...p, { type: "article", stock: a._id, designation: a.designation, reference: a.reference || "", code: a.code, dispo: a.quantite, quantite: 1, prixUnitaire: t.prix, remisePct: 0, tauxTVA: a.tauxTVA ?? tva, cmp: a.cmp ?? null,
         promotion: t.promotion, tarifGros: t.tarifGros, prixAuto: t.prix, prixNormal: t.prixNormal,
         art: { prix: a.prix, promo: a.promo || null, prixGros: a.prixGros ?? null, tauxTVA: a.tauxTVA ?? null } }];
     });
@@ -229,7 +230,8 @@ const Comptoir = () => {
       const r = await getArticlesComptoir(c);
       const list = r.data.data || [];
       const exact = list.find((a) => a.code && a.code.toLowerCase() === c.toLowerCase());
-      if (exact || list.length === 1) ajouter(exact || list[0]);
+      // Résultat seulement approchant (faute corrigée) : jamais ajouté sans que le vendeur le choisisse
+      if (exact || (list.length === 1 && !r.data.correction)) ajouter(exact || list[0]);
       else if (!list.length) { setSearch(c); setInconnu(c); } // ✅ code inconnu : proposer de créer le produit
       else { setSearch(c); majResultats(list); }
     } catch (err) { setMsg({ text: errMsg(err) }); }
@@ -259,7 +261,7 @@ const Comptoir = () => {
   const produitCree = (st) => {
     setCreation(null);
     chargerFavoris();
-    if (st) ajouter({ _id: st._id, designation: nomArticle(st), code: st.code || "", quantite: st.quantite, prix: Number(st.prixVente ?? st.prixIndicatif) || 0, prixGros: st.prixGros ?? null, tauxTVA: st.tauxTVA ?? null });
+    if (st) ajouter({ _id: st._id, designation: nomArticle(st), reference: st.reference || "", code: st.code || "", quantite: st.quantite, prix: Number(st.prixVente ?? st.prixIndicatif) || 0, prixGros: st.prixGros ?? null, tauxTVA: st.tauxTVA ?? null });
   };
 
   const reinitialiser = () => {
@@ -434,11 +436,12 @@ const Comptoir = () => {
               </div>
               {visibles.length > 0 && (
                 <div className="at-picker-list">
+                  {correction && <div className="at-muted" style={{ padding: "6px 10px", fontSize: 12 }}>Aucun résultat exact — résultats pour « <b>{correction}</b> »</div>}
                   {visibles.map((a, i) => (
                     <div key={a._id} role="button" className={`at-picker-item ${i === surligne ? "at-picker-item-actif" : ""}`}
                       ref={i === surligne ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}
                       onMouseEnter={() => setSurligne(i)} onClick={() => ajouter(a)}>
-                      <b>{a.designation}</b>{a.code ? ` · ${a.code}` : ""} — {(() => { const t = tarifDe(a); return t.prixNormal !== null ? <><s className="at-muted">{tnd(t.prixNormal)}</s> <span className={t.promotion ? "comptoir-promo" : "comptoir-promo comptoir-gros"}>{t.promotion ? "PROMO" : "GROS"}</span> </> : null; })()}{tnd(prixDe(a))}
+                      {a.reference ? <span className="at-muted">Réf. {a.reference} · </span> : null}<b>{a.designation}</b>{a.code ? ` · ${a.code}` : ""} — {(() => { const t = tarifDe(a); return t.prixNormal !== null ? <><s className="at-muted">{tnd(t.prixNormal)}</s> <span className={t.promotion ? "comptoir-promo" : "comptoir-promo comptoir-gros"}>{t.promotion ? "PROMO" : "GROS"}</span> </> : null; })()}{tnd(prixDe(a))}
                       <span className="at-muted"> (stock {a.quantite})</span>
                     </div>
                   ))}
@@ -463,11 +466,11 @@ const Comptoir = () => {
               const sousCmp = avecCmp && Number(l.quantite) > 0 && calcLigne(l, prixSaisis).ht / Number(l.quantite) < Number(l.cmp) - 0.0005;
               return (
                 <div key={i} className={tactile ? "comptoir-ligne" : "at-line"}
-                  style={tactile ? undefined : { gridTemplateColumns: "minmax(120px, 1fr) auto 86px 64px 96px 32px", alignItems: "center" }}>
+                  style={tactile ? undefined : { gridTemplateColumns: "minmax(120px, 1fr) 86px auto 64px 96px 32px", alignItems: "end" }}>
                   <div className="cl-nom">
                     {l.type === "libre"
                       ? <input className="form-control-modern" placeholder="Désignation (service…)" value={l.designation} onChange={(e) => setLigne(i, { designation: e.target.value })} />
-                      : <><b>{l.designation}</b>{l.code ? <span className="at-muted"> · {l.code}</span> : null}{depasse && <div style={{ color: "#ef4444", fontSize: 12 }}>Stock disponible : {l.dispo}</div>}
+                      : <>{l.reference ? <span className="at-muted">Réf. {l.reference} · </span> : null}<b>{l.designation}</b>{l.code ? <span className="at-muted"> · {l.code}</span> : null}{depasse && <div style={{ color: "#ef4444", fontSize: 12 }}>Stock disponible : {l.dispo}</div>}
                         {(l.promotion || l.tarifGros) && Math.abs(Number(l.prixUnitaire) - Number(l.prixAuto)) < 0.0005 && (
                           <div style={{ fontSize: 12 }}><span className={l.promotion ? "comptoir-promo" : "comptoir-promo comptoir-gros"}>{l.promotion ? "PROMO" : "GROS"}</span> prix normal <s>{tnd(l.prixNormal)}</s></div>
                         )}
@@ -488,18 +491,22 @@ const Comptoir = () => {
                           </div>
                         )}</>}
                   </div>
-                  <div className="cl-qte d-flex align-items-center gap-1">
-                    <IconBtn title="Moins" onClick={() => setLigne(i, { quantite: Math.max(1, Number(l.quantite) - 1) })}><FaMinus /></IconBtn>
-                    <ChampNum tactile={tactile} decimales={false} min="1" label={`Quantité : ${l.designation || "ligne libre"}`} style={{ width: 56, textAlign: "center" }}
-                      value={l.quantite} onChange={(v) => setLigne(i, { quantite: tactile && (v === "" || Number(v) < 1) ? 1 : v })} />
-                    <IconBtn title="Plus" onClick={() => setLigne(i, { quantite: Number(l.quantite) + 1 })}><FaPlus /></IconBtn>
-                  </div>
+                  {/* ✅ 2026-12-28 : prix avant la quantité, et chaque champ porte son nom (Prix / Qté / Remise) */}
                   <div className="cl-prix">
-                    {tactile && <div className="at-muted" style={{ fontSize: 11 }}>Prix {prixSaisis}</div>}
+                    <div className="at-muted" style={{ fontSize: 11 }}>Prix {prixSaisis}</div>
                     <ChampNum tactile={tactile} min="0" label={`Prix unitaire ${prixSaisis}`} value={l.prixUnitaire} onChange={(v) => setLigne(i, { prixUnitaire: tactile && v === "" ? 0 : v })} />
                   </div>
+                  <div className="cl-qte">
+                    <div className="at-muted" style={{ fontSize: 11, textAlign: "center" }}>Qté</div>
+                    <div className="d-flex align-items-center gap-1">
+                      <IconBtn title="Moins" onClick={() => setLigne(i, { quantite: Math.max(1, Number(l.quantite) - 1) })}><FaMinus /></IconBtn>
+                      <ChampNum tactile={tactile} decimales={false} min="1" label={`Quantité : ${l.designation || "ligne libre"}`} style={{ width: 56, textAlign: "center" }}
+                        value={l.quantite} onChange={(v) => setLigne(i, { quantite: tactile && (v === "" || Number(v) < 1) ? 1 : v })} />
+                      <IconBtn title="Plus" onClick={() => setLigne(i, { quantite: Number(l.quantite) + 1 })}><FaPlus /></IconBtn>
+                    </div>
+                  </div>
                   <div className="cl-remise">
-                    {tactile && <div className="at-muted" style={{ fontSize: 11 }}>Remise %</div>}
+                    <div className="at-muted" style={{ fontSize: 11 }}>Remise %</div>
                     <ChampNum tactile={tactile} decimales={false} min="0" max="100" label="Remise %" placeholder="%" value={l.remisePct}
                       onChange={(v) => setLigne(i, { remisePct: tactile ? Math.min(100, Number(v) || 0) : v })} />
                   </div>
@@ -524,7 +531,8 @@ const Comptoir = () => {
               <div className="comptoir-grille mb-3" aria-label="Produits les plus vendus">
                 {favoris.map((a) => (
                   <button key={a._id} type="button" className="comptoir-tuile" onClick={() => ajouter(a)}
-                    title={`${a.designation} — stock ${a.quantite}`}>
+                    title={`${a.reference ? `Réf. ${a.reference} — ` : ""}${a.designation} — stock ${a.quantite}`}>
+                    {a.reference ? <span className="comptoir-tuile-stock">Réf. {a.reference}</span> : null}
                     <span className="comptoir-tuile-nom">{a.designation}</span>
                     <span className="comptoir-tuile-prix">{(() => { const t = tarifDe(a); return t.prixNormal !== null ? <><span className={t.promotion ? "comptoir-promo" : "comptoir-promo comptoir-gros"}>{t.promotion ? "PROMO" : "GROS"}</span> <s className="at-muted" style={{ fontWeight: 400, fontSize: 12 }}>{tnd(t.prixNormal)}</s> </> : null; })()}{tnd(prixDe(a))}</span>
                     <span className="comptoir-tuile-stock" style={{ color: Number(a.quantite) > 0 ? undefined : "#ef4444" }}>Stock {a.quantite}</span>

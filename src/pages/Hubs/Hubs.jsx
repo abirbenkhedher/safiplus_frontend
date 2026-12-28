@@ -16,6 +16,7 @@ const Defectueux = lazy(() => import("../Stock/Defectueux"));
 const Promotions = lazy(() => import("../Stock/Promotions"));
 const Achats = lazy(() => import("../Atelier/Achats"));
 const Fournisseurs = lazy(() => import("../Atelier/Fournisseurs"));
+const AchatsOccasion = lazy(() => import("../Atelier/AchatsOccasion")); // ✅ 2026-12-28
 const Statistiques = lazy(() => import("../Statistiques/Statistiques"));
 const RapportCommercial = lazy(() => import("../Commercial/RapportCommercial"));
 const VueGlobale = lazy(() => import("../Commercial/VueGlobale"));
@@ -59,6 +60,8 @@ export const AchatsHub = () => {
     <PageOnglets onglets={[
       { key: "factures", label: "Commandes & factures d'achat", visible: actif && hasAnyPermission(["achats", "depenses"]), element: <Achats /> },
       { key: "fournisseurs", label: "Fournisseurs", visible: actif && hasAnyPermission(["fournisseurs", "achats"]), element: <Fournisseurs /> },
+      // ✅ 2026-12-28 : appareils d'occasion achetés un par un (module atelier), avec les autres achats
+      { key: "occasion", label: "Appareils d'occasion", visible: hasModule("atelier") && hasAnyPermission(["stock", "stock:read"]), element: <AchatsOccasion /> },
     ]} />
   );
 };

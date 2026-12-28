@@ -15,7 +15,10 @@ import { errMsg } from "../../utils/atelier";
 //   Référence (automatique), désignation, classification, TVA, prix de vente.
 //   onCreated(article) : la ligne reçoit l'article et la saisie continue.
 // ============================================================
-const ArticleRapideModal = ({ texte = "", usage = "vente", onClose, onCreated }) => {
+// choisirUsage (achats, 2026-12-28) : la personne choisit si l'article est un produit de vente,
+//   une pièce de l'atelier ou les deux ; usage = choix proposé
+const ArticleRapideModal = ({ texte = "", usage: usageInitial = "vente", choisirUsage = false, onClose, onCreated }) => {
+  const [usage, setUsage] = useState(usageInitial);
   const catalogue = useCatalogue();
   const [types, setTypes] = useState([]);
   const [f, setF] = useState({ designation: texte.trim(), typeArticle: "", catalogue: "", reference: "", code: "", tva: "categorie", prixVente: "" });
@@ -75,6 +78,15 @@ const ArticleRapideModal = ({ texte = "", usage = "vente", onClose, onCreated })
         {catalogue.actif && (
           <Field label="Catalogue" col="col-12">
             <CataloguePicker noeuds={catalogue.noeuds} niveaux={catalogue.niveaux} value={f.catalogue} onChange={(v) => set("catalogue", v)} />
+          </Field>
+        )}
+        {choisirUsage && (
+          <Field label="Destination *" col="col-12" hint="Produit vendu tel quel, pièce montée en réparation, ou les deux">
+            <select className="form-control-modern" value={usage} onChange={(e) => setUsage(e.target.value)}>
+              <option value="vente">Produit de vente</option>
+              <option value="reparation">Pièce atelier (réparation)</option>
+              <option value="mixte">Les deux (vente et atelier)</option>
+            </select>
           </Field>
         )}
         <Field label="Code-barres" col="col-12 col-md-6">

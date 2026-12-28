@@ -65,3 +65,6 @@ export const modifierAppareilOccasion = (id, data) => apiClient.put(`/stock/occa
 export const ajouterFraisAppareilOccasion = (id, data) => apiClient.post(`/stock/occasion/${id}/frais`, data, idem());
 export const retirerFraisAppareilOccasion = (id, fraisId) => apiClient.delete(`/stock/occasion/${id}/frais/${fraisId}`);
 export const annulerAchatAppareilOccasion = (id, motif) => apiClient.post(`/stock/occasion/${id}/annuler`, { motif }, idem());
+
+// ✅ 2026-12-28 : Achats → Appareils d'occasion (tous les achats, période d'achat)
+export const getAchatsAppareilsOccasion = (params) => apiClient.get("/stock/occasion", { params: { tous: "1", ...params } });

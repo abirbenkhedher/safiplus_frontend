@@ -31,6 +31,7 @@ import DataTable from '../../components/common/DataTable';
 import ClientFormModal from './ClientFormModal';
 import { useAuth } from '../../context/AuthContext';
 import StatCard from "../../components/common/StatCard";
+import MultiSelect from "../../components/common/MultiSelect";
 import QuiMeDoit from "../../components/commercial/QuiMeDoit";
 import { isGlobalView } from "../../utils/boutiqueStorage";
 
@@ -42,11 +43,11 @@ const DEFAULT_PER_PAGE = 20;
 
 const DEFAULT_FILTERS = {
   search: '',
-  paymentStatus: 'all',
+  paymentStatus: [], // ✅ 2026-12-28 : plusieurs choix (ex. partiellement payés + aucun paiement)
   hasReparations: 'all',
   topClients: 'all',
   // ✅ Cahier V1.9 §4 : filtres et tri sur le compte (crédit libre)
-  compte: 'all',
+  compte: [], // ✅ 2026-12-28 : plusieurs choix
   montantMin: '',
   tri: '',
 };
@@ -56,6 +57,23 @@ const ETATS_COMPTE = {
   credit: ['Crédit libre', 'badge-modern-warning'], retard: ['En retard', 'badge-modern-danger'],
   titres: ['Titres en attente', 'badge-modern-primary'], avance: ['Avance', 'badge-modern-success'], solde: ['Soldé', 'badge-modern-gray'],
 };
+
+// ✅ 2026-12-28 : anciens filtres gardés en mémoire ('all' / une valeur) → liste de choix
+const listeChoix = (v) => (Array.isArray(v) ? v : v && v !== 'all' ? [v] : []);
+const CHOIX_PAIEMENT = [
+  { value: 'paid', label: '✅ Entièrement payés' },
+  { value: 'unpaid', label: '⚠️ Aucun paiement' },
+  { value: 'partial', label: '◐ Partiellement payés' },
+];
+const CHOIX_COMPTE = [
+  { value: 'credit', label: 'Crédit libre positif' },
+  { value: 'nul', label: 'Crédit libre nul' },
+  { value: 'solde', label: 'Compte entièrement soldé' },
+  { value: 'traite', label: 'Avec traite à encaisser' },
+  { value: 'cheque', label: 'Avec chèque à encaisser' },
+  { value: 'retard', label: 'En retard (échu)' },
+  { value: 'avance', label: 'Avec avance' },
+];
 
 const ClientsList = () => {
   const navigate = useNavigate();
@@ -69,6 +87,7 @@ const ClientsList = () => {
   // States principaux
   // ============================================================
   const [clients, setClients] = useState([]);
+  const [correction, setCorrection] = useState(null); // ✅ 2026-12-23 : recherche qui tolère les fautes
   const [loading, setLoading] = useState(true);
   const [showFormModal, setShowFormModal] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
@@ -110,16 +129,17 @@ const ClientsList = () => {
       };
 
       if (filters.search) params.search = filters.search;
-      if (filters.paymentStatus !== 'all') params.paymentStatus = filters.paymentStatus;
+      if (listeChoix(filters.paymentStatus).length) params.paymentStatus = listeChoix(filters.paymentStatus).join(',');
       if (filters.hasReparations !== 'all') params.hasReparations = filters.hasReparations;
       if (filters.topClients !== 'all') params.topClients = filters.topClients;
       params.avecCompte = 1;
-      if (filters.compte && filters.compte !== 'all') params.compte = filters.compte;
+      if (listeChoix(filters.compte).length) params.compte = listeChoix(filters.compte).join(',');
       if (filters.montantMin !== undefined && filters.montantMin !== '') params.montantMin = filters.montantMin;
       if (filters.tri) params.tri = filters.tri;
 
       const response = await getClients(params);
       setClients(response.data || []);
+      setCorrection(response.correction || null);
       setTotaux(response.totaux || null);
       setTotalCount(
         Number(response?.pagination?.total) ||
@@ -179,7 +199,7 @@ const ClientsList = () => {
 
   const hasActiveFilters = useMemo(() => {
     return Object.values(filters).some(
-      (v) => v && v !== 'all' && v !== ''
+      (v) => (Array.isArray(v) ? v.length > 0 : v && v !== 'all' && v !== '')
     );
   }, [filters]);
 
@@ -679,12 +699,8 @@ const ClientsList = () => {
             )}
           </div>
 
-          <select name="paymentStatus" className="form-control-modern" style={{ height: '42px' }} value={filters.paymentStatus} onChange={handleFilterChange}>
-            <option value="all">Tous les paiements</option>
-            <option value="paid">✅ Entièrement payés</option>
-            <option value="unpaid">⚠️ Aucun paiement</option>
-            <option value="partial">◐ Partiellement payés</option>
-          </select>
+          <MultiSelect options={CHOIX_PAIEMENT} value={listeChoix(filters.paymentStatus)} placeholder="Tous les paiements"
+            onChange={(v) => setFilters((prev) => ({ ...prev, paymentStatus: v }))} />
 
           <select name="hasReparations" className="form-control-modern" style={{ height: '42px' }} value={filters.hasReparations} onChange={handleFilterChange}>
             <option value="all">Peu importe</option>
@@ -699,16 +715,8 @@ const ClientsList = () => {
             <option value="20">🥉 Top 20 clients</option>
           </select>
 
-          <select name="compte" className="form-control-modern" style={{ height: '42px' }} value={filters.compte || 'all'} onChange={handleFilterChange} title="Compte du client">
-            <option value="all">Tous les comptes</option>
-            <option value="credit">Crédit libre positif</option>
-            <option value="nul">Crédit libre nul</option>
-            <option value="solde">Compte entièrement soldé</option>
-            <option value="traite">Avec traite à encaisser</option>
-            <option value="cheque">Avec chèque à encaisser</option>
-            <option value="retard">En retard (échu)</option>
-            <option value="avance">Avec avance</option>
-          </select>
+          <MultiSelect options={CHOIX_COMPTE} value={listeChoix(filters.compte)} placeholder="Tous les comptes"
+            onChange={(v) => setFilters((prev) => ({ ...prev, compte: v }))} />
 
           <input type="number" min="0" step="0.001" name="montantMin" className="form-control-modern" style={{ height: '42px' }}
             placeholder="Reste à payer ≥ (DT)" value={filters.montantMin ?? ''} onChange={handleFilterChange} />
@@ -744,6 +752,12 @@ const ClientsList = () => {
           </div>
         )}
       </div>
+
+      {correction && clients.length > 0 && (
+        <div className="at-alert at-alert-info mb-2" role="status">
+          <span>Aucun client ne correspond exactement à « {filters.search} » — résultats pour « <b>{correction}</b> ».</span>
+        </div>
+      )}
 
       {/* ==================== TABLEAU (PAGINATION SERVEUR) ==================== */}
       <DataTable tableId="clients"

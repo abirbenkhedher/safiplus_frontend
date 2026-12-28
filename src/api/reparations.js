@@ -82,3 +82,16 @@ export const deleteManyReparations = async (ids) => {
   return response.data;
 };
 
+// ✅ Diagnostic et prix proposés à la réception (historique des cas semblables, sans IA externe)
+// { objet, marque, modele, pannes: [noms], exclure } → { data: null | { nbCas, prix, delaiJours, pieces… } }
+export const getDiagnosticPropose = async ({ objet, marque, modele, pannes = [], exclure } = {}, { signal } = {}) => {
+  const params = { objet, pannes: pannes.join('|') };
+  if (marque) params.marque = marque;
+  if (modele) params.modele = modele;
+  if (exclure) params.exclure = exclure;
+  const response = await apiClient.get('/reparations/diagnostic-propose', { params, signal });
+  return response.data;
+};
+
+// ✅ 2026-12-28 : pièces commandées au fournisseur pour ce dossier
+export const getPiecesCommandees = async (id) => (await apiClient.get(`/reparations/${id}/pieces-commandees`)).data;

@@ -8,12 +8,13 @@ import {
   FaChartLine, FaMapMarkerAlt, FaWarehouse, FaReceipt, FaStore, FaBuilding,
   FaTruck, FaWallet, FaSlidersH,
   FaFileInvoiceDollar, FaHandHoldingUsd, FaCashRegister,
-  FaSearch, FaTimes, FaPlayCircle, FaRobot, FaMobileAlt,
+  FaSearch, FaTimes, FaPlayCircle, FaRobot, FaMobileAlt, FaCopy, FaFileInvoice, FaUserShield,
 } from 'react-icons/fa';
 import { useAuth } from '../../context/AuthContext';
 import { useReparationModal } from '../../context/ReparationModalContext';
 import { getNombreAValider } from '../../api/ventes';
 import { getNombreDemandes } from '../../api/organisations';
+import { getGardienResume } from '../../api/gardien';
 import EspaceSwitch from './EspaceSwitch';
 import logo from '../../assets/logo.png';
 import { APP_NAME } from '../../utils/contact';
@@ -66,6 +67,18 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
     window.addEventListener('demandes-maj', charger);
     return () => { actif = false; clearInterval(t); window.removeEventListener('demandes-maj', charger); };
   }, [superAdmin, location.pathname]);
+  // ✅ Gardien anti-fraude : alertes à regarder (30 derniers jours), administrateurs
+  const [gardien, setGardien] = useState({ aVoir: 0, haute: 0 });
+  const suitGardien = !superAdmin && isAdmin() && !!activeBoutique;
+  useEffect(() => {
+    if (!suitGardien) return undefined;
+    let actif = true;
+    const charger = () => getGardienResume().then((r) => { if (actif) setGardien({ aVoir: Number(r.data?.aVoir) || 0, haute: Number(r.data?.haute) || 0 }); }).catch(() => {});
+    charger();
+    const t = setInterval(charger, 10 * 60 * 1000);
+    window.addEventListener('gardien-maj', charger);
+    return () => { actif = false; clearInterval(t); window.removeEventListener('gardien-maj', charger); };
+  }, [suitGardien, activeBoutique]);
   const rechercheRef = useRef(null);
   const fermerSiMobile = () => { if (window.innerWidth <= 992) onClose(); };
 
@@ -81,6 +94,8 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
         { path: '/reparations', icon: <FaTools />, label: 'Réparations', module: 'reparations', espace: 'atelier' },
         { path: '/ventes-occasion', icon: <FaMobileAlt />, label: 'Vente occasion', anyModule: ['ventes_occasion', 'reparations'], requiresModule: 'atelier', espace: 'atelier' },
         { path: '/ventes', icon: <FaFileInvoiceDollar />, label: 'Ventes', anyModule: ['ventes', 'ventes:read'], espace: 'commerce', badge: 'aValider' },
+        // ✅ Copies internes : « Copies internes » pour l'administrateur, « Factures » pour l'employé (écran seulement)
+        { path: '/registre-factures', icon: isAdmin() ? <FaCopy /> : <FaFileInvoice />, label: isAdmin() ? 'Copies internes' : 'Factures', module: 'copies_internes', requiresModule: 'copiesInternes' },
         { path: '/reglements', icon: <FaHandHoldingUsd />, label: 'Paiements & créances', anyModule: ['reglements', 'ventes', 'ventes:read'], espace: 'commerce' },
         { path: '/clients', icon: <FaUsers />, label: 'Clients', module: 'clients' },
       ],
@@ -111,6 +126,7 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
       collapsible: true,
       items: [
         { path: '/statistiques', icon: <FaChartLine />, label: 'Statistiques', anyModule: ['statistiques', 'rapports', 'rapport_commercial', 'etat_tva'] },
+        { path: '/gardien', icon: <FaUserShield />, label: 'Gardien', roles: ['ADMIN'], badge: 'gardien' }, // ✅ anti-fraude
       ],
     },
     {
@@ -242,6 +258,9 @@ const Sidebar = ({ isOpen, onClose, isCollapsed, onToggleCollapse }) => {
       <span className="nav-link-text">{item.label}</span>
       {item.badge === 'aValider' && aValider > 0 && !isCollapsed && (
         <span className="nav-link-badge" title={`${aValider} brouillon(s) à finaliser`}>{aValider > 99 ? '99+' : aValider}</span>
+      )}
+      {item.badge === 'gardien' && gardien.aVoir > 0 && !isCollapsed && (
+        <span className="nav-link-badge" title={`${gardien.aVoir} alerte(s) à regarder${gardien.haute ? ` dont ${gardien.haute} grave(s)` : ''}`} style={gardien.haute ? undefined : { background: 'var(--warning)' }}>{gardien.aVoir > 99 ? '99+' : gardien.aVoir}</span>
       )}
       {item.badge === 'demandes' && demandes > 0 && (
         <span className="nav-link-badge" title={`${demandes} inscription(s) à valider`}>{demandes > 99 ? '99+' : demandes}</span>

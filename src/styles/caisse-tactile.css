@@ -77,11 +77,11 @@ body.mode-caisse .sidebar .nav-link { min-height: 48px; }
   max-height: 236px; overflow-y: auto; overscroll-behavior: contain; padding: 2px;
 }
 
-/* Ligne du panier sur deux rangées : nom / total / retirer, puis − qté + · prix · remise */
+/* Ligne du panier sur deux rangées : nom / total / retirer, puis prix · − qté + · remise */
 .caisse-tactile .comptoir-ligne {
   display: grid; gap: 8px 10px; align-items: center;
-  grid-template-columns: auto minmax(90px, 1fr) minmax(70px, 90px) 48px;
-  grid-template-areas: "nom nom total suppr" "qte prix remise .";
+  grid-template-columns: minmax(90px, 1fr) auto minmax(70px, 90px) 48px;
+  grid-template-areas: "nom nom total suppr" "prix qte remise ."; /* 2026-12-28 : prix avant la quantité */
   padding: 10px 0; border-bottom: 1px solid var(--gray-200, #e5e7eb);
 }
 .caisse-tactile .comptoir-ligne .cl-nom { grid-area: nom; font-size: 15px; }
