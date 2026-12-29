@@ -370,20 +370,20 @@
   "serveur/routes/catalogueRoutes.js:80"
  ],
  "« Ahmed — venait en moyenne tous les 60 jours (4 visites), plus venu depuis 220 jours — dépensé 400 DT » → WhatsApp : « Bonjour Ahmed, cela fait longtemps ! L'équipe Phone Center est toujours là pour vos réparations et accessoires. À bientôt ! »": [
-  "src/utils/nouveautes.js:89"
+  "src/utils/nouveautes.js:56"
  ],
  "« Générale » = dépense sans famille, répartie au prorata du CA dans « Bénéfice détaillé ».": [
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:392"
  ],
  "« Hier (mardi 22/12) : 1 240 DT HT de ventes (12 ventes), −18 % par rapport à mardi dernier » · « Bientôt en rupture : Verre trempé iPhone 13 (≈ 4 jours) » · « 1 appareil réparé attend son client (depuis 9 jours) ».": [
-  "src/utils/nouveautes.js:98"
+  "src/utils/nouveautes.js:65"
  ],
  "« Non classés »": [
   "serveur/routes/catalogueRoutes.js:58",
   "serveur/routes/catalogueRoutes.js:61"
  ],
  "« Remises élevées : 23,6 % de ses ventes (250 DT) — reste de l'équipe : 1,9 % » pour Ali ; « Manquant de caisse : 10 DT — 2 manquants sur la période pour la même personne » pour Sami.": [
-  "src/utils/nouveautes.js:106"
+  "src/utils/nouveautes.js:73"
  ],
  "« Sur l'écran d'accueil »": [
   "src/components/layout/NotificationsPush.jsx:106"
@@ -2715,10 +2715,7 @@
   "src/pages/Gardien/Gardien.jsx:169"
  ],
  "À votre première connexion de la journée, une fenêtre ☀ résume l'essentiel : les ventes et les réparations de la veille (ou du dernier jour d'activité), comparées au même jour de la semaine précédente, l'article le plus vendu, les alertes graves du gardien, les réparations en retard, les appareils réparés qui attendent leur client, les articles qui seront bientôt en rupture au rythme actuel, et les échéances clients du jour. Chaque phrase est cliquable et ouvre la bonne page. Elle ne s'ouvre qu'une fois par jour ; le bouton ☀ (nuage et soleil) en haut de l'écran la rouvre quand vous voulez. Calculé par SAFITECK à partir de vos chiffres, sans IA externe : gratuit et illimité.": [
-  "src/utils/nouveautes.js:97"
- ],
- "ABC Distribution : 15 000 DT d'achats, 3 000 payés en espèces, 2 traites de 4 000 remises → la liste affiche 4 000 DT ; le compte montre 12 000 DT d'engagements. Au débit de la 1re traite, il reste 8 000 DT d'engagements.": [
-  "src/utils/nouveautes.js:177"
+  "src/utils/nouveautes.js:64"
  ],
  "Aben": [
   "src/constants/zones.js:12"
@@ -2859,12 +2856,6 @@
  "Achats (TVA déductible)": [
   "src/pages/Commercial/EtatTva.jsx:59"
  ],
- "Achats → Fournisseurs (double-clic) ; Achats → Factures d'achat → onglets « Échéances fournisseurs » et « Traites & chèques émis ».": [
-  "src/utils/nouveautes.js:178"
- ],
- "Achats → Nouvelle facture d'achat → Mode de paiement.": [
-  "src/utils/nouveautes.js:169"
- ],
  "Achats cumulés": [
   "src/pages/Atelier/Fournisseurs.jsx:131",
   "src/pages/Clients/ClientsList.jsx:465"
@@ -2883,7 +2874,7 @@
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:407"
  ],
  "Achats organisés : produits de vente, pièces atelier, appareils d'occasion": [
-  "src/utils/nouveautes.js:35"
+  "src/utils/nouveautes.js:36"
  ],
  "achats stock de la période : {0} DT": [
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:46"
@@ -3115,17 +3106,8 @@
  "Afficher TVA, HT/TTC, remise et frais": [
   "src/components/common/BoutonModeGrille.jsx:4"
  ],
- "Ahmed achète 160 DT, paie 90 DT en espèces et remet une traite de 50 DT : la liste affiche 20 DT ; la fiche montre 70 DT de créance totale, dont 50 DT en traite.": [
-  "src/utils/nouveautes.js:206"
- ],
  "Ahmed Ben Ali": [
   "serveur/utils/smsModeles.js:33"
- ],
- "Ahmed doit 20 DT au Centre-ville et 80 DT au Lycée : la fiche affiche les deux lignes et un total de 100 DT. L'onglet « Échéances clients » annonce 1 500 DT de traites qui arrivent en janvier.": [
-  "src/utils/nouveautes.js:186"
- ],
- "Ahmed vous devait 350 DT sur l'ancien carnet : Ancien solde → 350 DT, motif « Ancien carnet » → son reste à payer passe à 350 DT. Il donne un chèque de 200 DT : « Régler » → il reste 150 DT, plus 200 DT de chèque à encaisser. ABC Distribution : ancienne facture de 2 500 DT → reste à payer 2 500 DT, payée par traite le mois suivant.": [
-  "src/utils/nouveautes.js:160"
  ],
  "Aide & vidéos": [
   "src/components/layout/Sidebar.jsx:151",
@@ -3403,9 +3385,6 @@
  "Ancienne valeur": [
   "src/pages/History/HistoryView.jsx:595",
   "src/pages/Stock/FicheArticle.jsx:66"
- ],
- "Anciennes créances et dettes : reprendre ce qu'on vous doit (ou ce que vous devez) d'avant SAFITECK": [
-  "src/utils/nouveautes.js:158"
  ],
  "Anciens soldes": [
   "src/pages/Atelier/CompteFournisseur.jsx:27",
@@ -5202,7 +5181,7 @@
   "src/components/commercial/imprimer.js:268"
  ],
  "Bon de commande : « Écran iPhone 11 » pour la réparation R20260137 → sur la fiche de la réparation : « Commandée », puis « Arrivée le 30/12 (BRF-2026-0012) » à la réception.": [
-  "src/utils/nouveautes.js:37"
+  "src/utils/nouveautes.js:38"
  ],
  "Bon de commande annulé": [
   "src/pages/Atelier/CommandesFournisseur.jsx:294",
@@ -5501,7 +5480,7 @@
   "src/components/layout/Header.jsx:184"
  ],
  "Briefing du matin : votre journée résumée en quelques phrases": [
-  "src/utils/nouveautes.js:96"
+  "src/utils/nouveautes.js:63"
  ],
  "Brouillon": [
   "src/components/achats/lignesAchat.js:73",
@@ -5613,7 +5592,7 @@
   "src/pages/Commercial/Comptoir.jsx:406"
  ],
  "Caisse comptoir : tapez « ecran ayfoun 11 » → « Aucun résultat exact — résultats pour « ecran iPhone 11 » » et l'article Écran iPhone 11 OLED est proposé.": [
-  "src/utils/nouveautes.js:80"
+  "src/utils/nouveautes.js:47"
  ],
  "Caisse déjà fermée": [
   "serveur/services/caisseService.js:274"
@@ -6195,9 +6174,6 @@
  "Chaque personne choisie touche la commission calculée sur tout le périmètre": [
   "src/pages/Atelier/Remuneration.jsx:353"
  ],
- "Chaque traite ou chèque client affiche maintenant son état : reçu, remis à la banque, à échéance, échu, encaissé, rejeté ou remplacé. Les boutons de la ligne permettent de le remettre à la banque, de confirmer l'encaissement avec la date réelle, de le rejeter ou de le remplacer par un nouveau titre ou un paiement lié à l'ancien. En cas de rejet, le montant revient tout seul dans le « Reste à payer » du client. La fiche client a de nouveaux onglets : articles achetés, règlements, crédits libres, traites, chèques, avances, retours et avoirs, échéances, et un relevé chronologique filtrable par période qui donne le solde antérieur, le solde final et le solde actuel. Un réglage permet aussi de compter les titres en attente dans la limite de crédit des employés.": [
-  "src/utils/nouveautes.js:195"
- ],
  "Chaque tranche doit avoir une date et un montant": [
   "src/components/venteOccasion/VenteOccasionModal.jsx:322"
  ],
@@ -6248,9 +6224,6 @@
  "Charges hors commissions": [
   "src/pages/Statistiques/tabs/BeneficeFamillesTab.jsx:110",
   "src/pages/Statistiques/tabs/BeneficeFamillesTab.jsx:147"
- ],
- "Chargeur 45 W vendu 35 DT : promotion à 25 DT du 21/11/2026 au 05/12/2026 → il passe à 25 DT à la caisse jusqu'au 05/12, et revient à 35 DT le 06/12 au matin.": [
-  "src/utils/nouveautes.js:143"
  ],
  "Chargeur, boîte…": [
   "src/components/venteOccasion/AchatAppareilModal.jsx:129"
@@ -6693,14 +6666,8 @@
   "src/components/layout/Sidebar.jsx:100",
   "src/pages/Clients/ClientsList.jsx:503"
  ],
- "Clients : « Reste à payer » = ce qu'il reste vraiment à réclamer": [
-  "src/utils/nouveautes.js:204"
- ],
- "Clients → colonne « Reste à payer » ; fiche client → « Compte du client ».": [
-  "src/utils/nouveautes.js:207"
- ],
- "Clients → fiche client → Compte du client → « Ancien solde » ; Achats → Fournisseurs (double-clic) → « Ancien solde » ; onglet « Anciens soldes » des deux comptes.": [
-  "src/utils/nouveautes.js:161"
+ "Clients → filtres en haut de la liste.": [
+  "src/utils/nouveautes.js:29"
  ],
  "Clients à créer": [
   "src/pages/Clients/ClientsList.jsx:551"
@@ -6846,7 +6813,7 @@
   "src/pages/Commercial/CopiesInternes.jsx:125"
  ],
  "Cochez des ventes déjà faites (factures, factures de tickets, tickets, BL) : chacune devient une copie identique avec son propre numéro FA (FA-2026-0001, 0002…), dans une série à part qui ne touche jamais la vraie série. Une vente n'est copiée qu'une fois, et un ticket déjà repris dans une facture de tickets copiée (ou un BL et sa facture) ne l'est pas une deuxième fois. Les copies ne comptent dans aucun chiffre (CA, TVA, stock, primes, soldes). Les ventes « Client comptoir » peuvent être regroupées en une seule copie, au nom d'un client si vous le choisissez. Dans le détail : « Aperçu » (la facture en A4) et, pour vous seul, « Enregistrer en PDF » (fichier « Copie interne FA-….pdf », avec la mention « Copie interne — document sans valeur de facture » en bas de page). Vos employés qui ont le droit « copies internes » les voient dans un menu « Factures », sans jamais voir la vraie vente ; vous, vous voyez le badge COPIE et le vrai numéro.": [
-  "src/utils/nouveautes.js:123"
+  "src/utils/nouveautes.js:90"
  ],
  "Cochez les bons de livraison qui figurent sur la facture du fournisseur.": [
   "src/pages/Atelier/ReceptionsFournisseur.jsx:265"
@@ -7405,7 +7372,7 @@
   "src/pages/Organisations/OrganisationsCRUD.jsx:703"
  ],
  "Copies internes de factures : votre propre série FA, à l'écran seulement": [
-  "src/utils/nouveautes.js:122"
+  "src/utils/nouveautes.js:89"
  ],
  "Correction": [
   "src/pages/Stock/FicheArticle.jsx:29"
@@ -7562,9 +7529,6 @@
  ],
  "Créances clients": [
   "src/pages/Commercial/DashboardCommerce.jsx:77"
- ],
- "Créances clients : par boutique, relevé PDF / Excel et prévisions d'encaissement": [
-  "src/utils/nouveautes.js:184"
  ],
  "Créances clients (total)": [
   "src/pages/Commercial/RapportCommercial.jsx:49",
@@ -7918,9 +7882,6 @@
  "Dans « {0} »": [
   "src/pages/Stock/CatalogueArticles.jsx:80"
  ],
- "Dans « Modifier » une vente occasion, le bouton « Encaisser » marche aussi sur une tranche que vous venez d’ajouter ou de modifier : écrivez le montant, cliquez « Encaisser » puis ✓ — la vente est enregistrée et la tranche encaissée en une fois. Les tranches doivent toujours être égales au reste à payer. Et supprimer une tranche non encaissée (🗑) ajoute son montant à la tranche précédente non encaissée (ou à la suivante s'il n'y en a pas) : le total reste juste.": [
-  "src/utils/nouveautes.js:45"
- ],
  "dans {0} % des cas": [
   "src/components/reparations/DiagnosticPropose.jsx:122"
  ],
@@ -7930,8 +7891,8 @@
  "Dans Excel, sélectionnez les lignes puis {0}, et collez ici avec {1}. Ou choisissez un fichier .xlsx / .csv, un {2} ou une {3} du bon (lus sur cet appareil, rien n'est envoyé ailleurs).": [
   "src/components/common/ImportLignesModal.jsx:106"
  ],
- "Dans le compte d'un client ou d'un fournisseur, le bouton « Ancien solde » enregistre un montant dû d'avant SAFITECK, ou un crédit sans facture enregistrée : date d'origine, montant, motif, observation, boutique, et si vous les avez l'échéance et la référence (n° de l'ancienne facture, du carnet…). Le montant s'ajoute au « Reste à payer », au relevé et aux échéances, sans créer de vente, d'achat, de mouvement de stock, de dépense, de chiffre d'affaires ni de bénéfice. On le règle ensuite comme d'habitude (espèces, virement, chèque, traite), en une ou plusieurs fois, depuis l'onglet « Anciens soldes ». Un administrateur peut aussi saisir une régularisation, qui augmente ou diminue le reste à payer. Tant qu'un ancien solde n'a reçu aucun règlement, on peut l'annuler avec un motif.": [
-  "src/utils/nouveautes.js:159"
+ "Dans le panier du comptoir, le prix vient maintenant avant la quantité, et chaque champ porte son nom au-dessus : « Prix », « Qté », « Remise % ». La référence du produit s'affiche avec sa désignation : dans le panier, dans la liste de recherche et sur les tuiles de produits. Le ticket imprimé ne change pas.": [
+  "src/utils/nouveautes.js:17"
  ],
  "Dans les « Préférences d'impression » du pilote : choisissez le papier 80 mm ou 58 mm (le même que dans Safiteck).": [
   "src/components/commercial/ImprimantePosteModal.jsx:20"
@@ -7952,7 +7913,7 @@
   "src/components/commercial/ImprimantePosteModal.jsx:33"
  ],
  "Dans une commande, un bon de livraison ou une facture d'achat, chaque article montre s'il est un produit de vente, une pièce atelier ou les deux, et un filtre limite la liste. Les appareils d'occasion n'y sont plus proposés. Un nouvel article créé pendant la saisie demande sa destination. Chaque document d'achat peut avoir une « Destination » qui filtre les articles proposés. La liste des factures d'achat sépare ce qui est acheté pour la vente et pour l'atelier, avec un filtre par destination. Nouvel onglet Achats → « Appareils d'occasion » : tous les appareils achetés aux particuliers, par période. Enfin, une ligne de bon de commande peut porter « Pour la réparation n° … » : la fiche de la réparation montre la pièce commandée, puis arrivée.": [
-  "src/utils/nouveautes.js:36"
+  "src/utils/nouveautes.js:37"
  ],
  "Dar Allouch": [
   "src/constants/zones.js:19"
@@ -8550,7 +8511,7 @@
   "src/pages/Atelier/Remuneration.jsx:528"
  ],
  "Dès que l'appareil et la panne sont choisis dans une nouvelle réparation, une carte « Diagnostic proposé » apparaît sous la panne : le prix habituel (avec la fourchette), le délai habituel, le pourcentage d'appareils réparés et la pièce utilisée le plus souvent, avec la quantité en stock dans votre boutique. Tout est calculé à partir de vos propres réparations terminées des 2 dernières années (même modèle, sinon même marque, sinon même objet), sans IA externe : gratuit, illimité, aucune donnée ne sort. Si la boutique n'a pas encore de cas, les cas de vos autres boutiques sont utilisés. Le bouton « Utiliser ce prix » remplit le prix (ou l'estimation si « Prix à définir » est coché) ; le prix reste modifiable. Plus vous travaillez, plus les propositions sont justes, et un nouvel employé donne le même prix que vous.": [
-  "src/utils/nouveautes.js:114"
+  "src/utils/nouveautes.js:81"
  ],
  "Des règlements fournisseur sont affectés à cette facture : annulez-les d'abord": [
   "serveur/services/achatService.js:756"
@@ -8733,7 +8694,7 @@
   "src/pages/Reparations/ReparationDetail.jsx:1311"
  ],
  "Diagnostic et prix proposés à la réception : SAFITECK apprend de vos réparations": [
-  "src/utils/nouveautes.js:113"
+  "src/utils/nouveautes.js:80"
  ],
  "Diagnostic mis à jour": [
   "src/pages/Reparations/ReparationDetail.jsx:1839"
@@ -8744,9 +8705,6 @@
  "Dictée impossible ({0}).": [
   "src/components/common/DicteeBouton.jsx:62",
   "src/components/common/DicteeBouton.jsx:70"
- ],
- "Dictée vocale dans la fiche de réparation": [
-  "src/utils/nouveautes.js:62"
  ],
  "Dicter": [
   "src/components/common/DicteeBouton.jsx:87"
@@ -8861,9 +8819,6 @@
  "Donner la prime": [
   "src/components/atelier/PrimeBeneficeModal.jsx:327"
  ],
- "Donnez à un produit un « Prix de gros » (facultatif, par boutique) et cochez « Client revendeur » sur la fiche de vos clients professionnels (réparateurs, magasins…). À la vente comptoir et sur les factures, devis et BL, un client revendeur paie automatiquement le prix de gros (badge GROS, prix normal barré) ; les autres clients paient le prix normal. Si une promotion est en cours, le prix le plus bas des deux est proposé. Le prix reste modifiable à la main.": [
-  "src/utils/nouveautes.js:133"
- ],
  "dont {0} échu": [
   "src/pages/Clients/ClientsList.jsx:460"
  ],
@@ -8941,9 +8896,6 @@
  ],
  "Double-clic : ouvrir le justificatif": [
   "src/pages/Stock/FicheArticle.jsx:342"
- ],
- "Double-cliquez sur un article : une seule fenêtre s'ouvre. En haut, on voit le classement, les cumuls achetés et vendus, les dates du dernier achat et de la dernière vente, et les prix selon vos droits. Dessous, le stock réel, le disponible et les ventes de chaque boutique ou dépôt, puis le total global. Cliquez une boutique (ou le total) pour voir ses mouvements : onglets Ventes, Achats (avec frais, coût final et CMUP), Transferts, Modifications (prix, référence, classement, TVA) et Journal de stock (avant, entrée, sortie, après). Le bouton « Transférer le stock » est déjà rempli avec l'article. Double-cliquez sur une ligne pour ouvrir le justificatif.": [
-  "src/utils/nouveautes.js:214"
  ],
  "Doublon exclu": [
   "src/components/atelier/ui.jsx:80"
@@ -9082,7 +9034,6 @@
  ],
  "Échéances clients": [
   "src/pages/Commercial/Reglements.jsx:28",
-  "src/utils/nouveautes.js:188",
   "serveur/services/echeancesClientsService.js:197"
  ],
  "Échéances dépassées": [
@@ -9136,9 +9087,6 @@
  ],
  "Écran cassé": [
   "serveur/utils/smsModeles.js:36"
- ],
- "Écran iPhone 11 vendu 120 DT, prix de gros 95 DT : un particulier paie 120 DT ; « Phone Sfax » (client revendeur) paie 95 DT.": [
-  "src/utils/nouveautes.js:134"
  ],
  "Écran réparé il y a {0} jours{1}, aucune protection achetée depuis.": [
   "serveur/services/relanceService.js:140"
@@ -10540,9 +10488,6 @@
  "FACTURE D'ACHAT": [
   "src/components/commercial/imprimer.js:254"
  ],
- "Facture d'achat : acompte payé tout de suite, ou traite / chèque suivi": [
-  "src/utils/nouveautes.js:166"
- ],
  "Facture d'achat {0} ({1})": [
   "src/pages/Atelier/CommandesFournisseur.jsx:305"
  ],
@@ -10583,9 +10528,6 @@
  "Facture d'origine introuvable ou non validée": [
   "serveur/services/venteService.js:1011"
  ],
- "Facture de 1 000 DT, acompte de 300 DT en espèces → reste à payer 700 DT. Facture de 600 DT payée par traite au 11/02 → 600 DT « à débiter » dans « Traites & chèques émis ».": [
-  "src/utils/nouveautes.js:168"
- ],
  "facture de tickets": [
   "serveur/services/venteService.js:1015"
  ],
@@ -10619,7 +10561,7 @@
   "src/components/commercial/DocumentView.jsx:261"
  ],
  "Facture FA-2026-0005 cochée → copie FA-2026-0001, mêmes lignes, même client, même total. Votre employé ouvre « Factures » : il voit FA-2026-0001.": [
-  "src/utils/nouveautes.js:124"
+  "src/utils/nouveautes.js:91"
  ],
  "Facture finalisée : stock et coûts mis à jour": [
   "src/pages/Atelier/FactureAchatView.jsx:66"
@@ -10879,12 +10821,6 @@
  "Février": [
   "src/pages/Atelier/Remuneration.jsx:34"
  ],
- "Fiche article : stock de toutes les boutiques et historique complet": [
-  "src/utils/nouveautes.js:213"
- ],
- "Fiche client → Compte du client ; Règlements → onglet « Échéances clients ».": [
-  "src/utils/nouveautes.js:187"
- ],
  "Fiche et historique (ou double-clic sur la ligne)": [
   "src/pages/Stock/StockList.jsx:1097"
  ],
@@ -11029,9 +10965,6 @@
  "Format non supporté. Utilisez .xlsx, .xls ou .csv": [
   "serveur/routes/clientRoutes.js:18"
  ],
- "Formulaire de réparation plus clair : paiement en haut, erreurs sous chaque champ, SMS coché d'office": [
-  "src/utils/nouveautes.js:16"
- ],
  "Forte rotation": [
   "src/pages/Commercial/Analyses.jsx:362",
   "serveur/services/analysesVentesService.js:280"
@@ -11064,9 +10997,6 @@
   "src/pages/Atelier/Fournisseurs.jsx:83",
   "src/pages/Hubs/Hubs.jsx:62",
   "src/pages/Users/UsersCRUD.jsx:183"
- ],
- "Fournisseurs : « Reste à payer », compte détaillé, traites et chèques suivis jusqu'au débit": [
-  "src/utils/nouveautes.js:175"
  ],
  "fournisseurs, commandes, factures d'achat": [
   "src/pages/Organisations/OrganisationsCRUD.jsx:48"
@@ -11166,7 +11096,7 @@
  "Gardien": [
   "src/components/layout/Sidebar.jsx:129",
   "src/pages/Gardien/Gardien.jsx:132",
-  "src/utils/nouveautes.js:108"
+  "src/utils/nouveautes.js:75"
  ],
  "Gardien : {0} à regarder{1}.": [
   "serveur/services/briefingService.js:203"
@@ -11175,7 +11105,7 @@
   "serveur/services/briefingService.js:205"
  ],
  "Gardien anti-fraude : SAFITECK surveille ce qui sort de l'habitude": [
-  "src/utils/nouveautes.js:104"
+  "src/utils/nouveautes.js:71"
  ],
  "Générale": [
   "src/pages/Atelier/Remuneration.jsx:273",
@@ -11769,7 +11699,7 @@
   "src/pages/Atelier/StockOperations.jsx:163"
  ],
  "iPhone 11 + « Écran cassé » → « D'après 23 réparations semblables : prix habituel 175 DT (165 – 185 DT), délai habituel 1 jour, réparés 96 %, pièce habituelle LCD OLED dans 91 % des cas, 3 en stock ».": [
-  "src/utils/nouveautes.js:115"
+  "src/utils/nouveautes.js:82"
  ],
  "J'accepte les {0} et le traitement de mes données pour la gestion de mon compte.": [
   "src/pages/Login/Inscription.jsx:271"
@@ -11989,7 +11919,7 @@
   "serveur/controllers/marqueController.js:165"
  ],
  "L'onglet « Relance clients » de la page Clients repère vos clients habitués (au moins 3 visites en 2 ans) qui ne viennent plus : absents depuis plus de 2,5 fois leur rythme habituel. Elle propose aussi deux bonnes occasions : un contrôle pour une batterie changée il y a 12 à 24 mois, et un verre trempé pour un écran réparé il y a 15 jours à 6 mois, s'ils n'en ont pas acheté depuis. Pour chaque client : la raison, ce qu'il a dépensé, et un message déjà écrit (modifiable). Envoyez-le par SMS (si l'option est active), par WhatsApp ou appelez, ou écartez le client. Rien ne part tout seul. Un client relancé n'est plus proposé pendant 60 jours, un client écarté pendant 6 mois. La page compte combien de clients relancés sont revenus dans les 30 jours. Calculé par SAFITECK, sans IA externe.": [
-  "src/utils/nouveautes.js:88"
+  "src/utils/nouveautes.js:55"
  ],
  "L'ordre doit être un nombre positif": [
   "serveur/controllers/categorieController.js:119",
@@ -12032,9 +11962,6 @@
  ],
  "La colonne 'Téléphone' est introuvable dans le fichier": [
   "serveur/controllers/clientController.js:217"
- ],
- "La colonne « Qté vendue » est affichée à côté du stock. Par défaut, elle compte les ventes du 1er janvier à aujourd'hui (comptant et crédit, retours déduits). Les réparations atelier, les transferts et les inventaires ne sont pas comptés. Choisissez l'année précédente, un semestre, un trimestre, un mois ou des dates libres, et les ventes de votre boutique, d'une autre ou de toutes vos boutiques. Cliquez sur le titre de la colonne pour trier.": [
-  "src/utils/nouveautes.js:224"
  ],
  "La commission est déjà dans ce mois": [
   "serveur/controllers/remunerationController.js:608"
@@ -12117,17 +12044,11 @@
  "La liste des catégories est requise": [
   "serveur/controllers/exportController.js:299"
  ],
- "La liste des clients affiche « Reste à payer » : ventes, réparations non facturées et ventes occasion, moins tout ce qui est réglé. Les traites et chèques reçus sont déduits dès leur réception. Ils restent signalés (« + X en titres ») jusqu'à leur encaissement. Le total en haut compte tous les clients filtrés. Nouveaux filtres : crédit libre positif ou nul, compte soldé, avec traite, avec chèque, en retard, avec avance, montant minimum, et un tri par reste à payer. Le bouton « Colonnes » ajoute achats cumulés, créance totale, dernier achat, dernier règlement, documents à crédit et état du compte. Sur la fiche client, le « Compte du client » détaille chaque document : encaissé, traites, chèques, avoirs, crédit libre, échéance. La flèche affiche les articles.": [
-  "src/utils/nouveautes.js:205"
- ],
  "La liste des clients est requise": [
   "serveur/controllers/exportController.js:154"
  ],
  "La liste des familles est requise": [
   "serveur/controllers/exportController.js:280"
- ],
- "La liste des fournisseurs affiche « Reste à payer » : ce que vous devez encore et qui n'est couvert par rien. Une traite ou un chèque remis au fournisseur est déduit tout de suite. Il reste signalé (« + X en titres ») jusqu'au débit. Filtres par état du compte, montant, échéance et boutique, tri par montant, et colonnes facultatives (achats, réglé, traites, chèques, engagement, dates, état). Double-clic : le compte du fournisseur, avec ses factures (lignes, n° fournisseur, échéances), les articles achetés, les règlements, les traites, les chèques, les avances, les retours, les échéances et un relevé par période (PDF ou Excel). Chaque traite ou chèque se suit : émis, remis, à échéance, échu, débité, rejeté (le montant revient dans le reste à payer) ou remplacé. On peut payer plusieurs factures à la fois ou verser une avance sans facture. Deux nouveaux onglets dans Achats : « Échéances fournisseurs » (sorties prévues aujourd'hui, sur 7 et 30 jours et par mois) et « Traites & chèques émis ».": [
-  "src/utils/nouveautes.js:176"
  ],
  "La liste des réparateurs est requise": [
   "serveur/controllers/exportController.js:321"
@@ -12249,9 +12170,6 @@
  ],
  "La traite": [
   "src/components/commercial/ActionsTitre.jsx:42"
- ],
- "La traite de 50 DT d'Ahmed revient impayée : bouton « Rejeté », motif « provision insuffisante » → son reste à payer passe de 20 à 70 DT. Il apporte un chèque : bouton « Remplacer » → le chèque est lié à l'ancienne traite.": [
-  "src/utils/nouveautes.js:196"
  ],
  "La TVA de ce produit est figée : il a déjà eu des mouvements de stock.": [
   "serveur/controllers/stockController.js:626"
@@ -12424,9 +12342,6 @@
  ],
  "Le fond laissé doit être entre 0 et le montant compté": [
   "serveur/services/caisseService.js:257"
- ],
- "Le formulaire de réparation est réorganisé pour moins défiler : à droite, Paiement en haut (prix, acompte et mode de paiement sur une ligne, reste à payer en dessous), puis Gestion et Observations. Chaque erreur s'affiche maintenant sous le champ concerné ; celles qui dépendent du statut (sortie depuis « En cours », réparateur obligatoire…) apparaissent dès que vous choisissez le statut, sans attendre « Enregistrer ». La case « Envoyer un SMS au client » est cochée d'office au passage en « Réparé » ou « Non réparé » (décochable). Le SMS contient aussi la description du problème.": [
-  "src/utils/nouveautes.js:17"
  ],
  "Le fournisseur a donné un article neuf : il revient dans le stock vendable, sans perte.": [
   "src/pages/Stock/Defectueux.jsx:29"
@@ -12839,6 +12754,9 @@
  "Les deux s'appliquent : pièces, interventions et bénéfice mensuel sont calculés séparément.": [
   "serveur/services/chevauchementsReglesService.js:106"
  ],
+ "Les filtres « Paiement » et « Compte » de la liste des clients acceptent maintenant plusieurs choix à la fois : la liste montre les clients de l'un OU de l'autre. Une case de recherche dans le filtre retrouve un choix en tapant quelques lettres. Le total « Reste à payer des clients filtrés » suit vos choix.": [
+  "src/utils/nouveautes.js:27"
+ ],
  "Les frais bancaires se saisissent à part, dans les dépenses.": [
   "src/pages/Atelier/TitresFournisseurs.jsx:54"
  ],
@@ -12853,9 +12771,6 @@
  ],
  "Les lignes sont ajoutées au brouillon : rien ne bouge dans le stock avant la validation du document.": [
   "src/components/common/ImportLignesModal.jsx:214"
- ],
- "Les listes se retrouvent comme vous les avez laissées ; « Consulter » sur téléphone": [
-  "src/utils/nouveautes.js:150"
  ],
  "les mêmes lignes": [
   "src/components/commercial/DocumentView.jsx:90"
@@ -13083,8 +12998,8 @@
  "Limiter à (vide = tout le monde)": [
   "src/pages/Atelier/Remuneration.jsx:352"
  ],
- "Liste des articles triée par « Qté vendue », page 3 : vous ouvrez la fiche d'un article, vous la fermez ou revenez de la vente comptoir → vous êtes toujours page 3, au même endroit, avec le même tri.": [
-  "src/utils/nouveautes.js:152"
+ "Liste des clients : plusieurs choix dans les filtres Paiement et Compte": [
+  "src/utils/nouveautes.js:26"
  ],
  "Livraison client #1234": [
   "src/pages/Depenses/DepenseForm.jsx:293"
@@ -13414,13 +13329,10 @@
   "src/pages/Commercial/Comptoir.jsx:358"
  ],
  "Menu → Achats (onglets « Commandes & factures d'achat » et « Appareils d'occasion ») ; fiche d'une réparation.": [
-  "src/utils/nouveautes.js:38"
+  "src/utils/nouveautes.js:39"
  ],
  "Menu Analyses → « Gardien » (espace Commerce : menu « Plus »).": [
-  "src/utils/nouveautes.js:107"
- ],
- "Menu de votre nom (en haut à droite) → 🌐 Langue ; sur la page de connexion, en haut de l'écran.": [
-  "src/utils/nouveautes.js:73"
+  "src/utils/nouveautes.js:74"
  ],
  "Menu principal": [
   "src/components/layout/Sidebar.jsx:320"
@@ -14675,9 +14587,6 @@
  "Nouveau bon de livraison fournisseur": [
   "src/pages/Atelier/ReceptionsFournisseur.jsx:68"
  ],
- "Nouveau champ facultatif « Pris en charge par » : le technicien à qui le téléphone est confié. Le champ « Réparateur » est grisé tant que le statut est « En cours » ; au passage en « Réparé » ou « Non réparé », il devient obligatoire et se remplit avec le technicien « Pris en charge par » (modifiable). Le technicien met le statut à jour ; s'il oublie, le commercial le fait au retour du téléphone : la sortie (livraison au client) est refusée tant que le téléphone est « En cours ». Même règle pour le SAV avec le réparateur SAV. L'historique garde qui a changé le statut, la date et l'heure, à côté du nom du réparateur.": [
-  "src/utils/nouveautes.js:26"
- ],
  "Nouveau client": [
   "src/components/commercial/commun.jsx:126",
   "src/components/commercial/commun.jsx:126",
@@ -14940,9 +14849,6 @@
   "src/components/commercial/CopieInterneView.jsx:239",
   "src/components/commercial/DocumentView.jsx:353"
  ],
- "Observation : 🎤 « écran cassé virgule tactile ne répond plus point final » → « Écran cassé, tactile ne répond plus. »": [
-  "src/utils/nouveautes.js:64"
- ],
  "Observation (explication de l'écart…)": [
   "src/pages/Commercial/Caisse.jsx:262"
  ],
@@ -15160,7 +15066,7 @@
   "src/utils/raccourcis.js:102"
  ],
  "Page Clients → onglet « Relance clients » (administrateurs).": [
-  "src/utils/nouveautes.js:90"
+  "src/utils/nouveautes.js:57"
  ],
  "Page précédente": [
   "src/components/common/Pagination.jsx:29",
@@ -15181,6 +15087,9 @@
  "Paiement :": [
   "src/components/commercial/CopieInterneView.jsx:202",
   "src/components/commercial/DocumentView.jsx:253"
+ ],
+ "Paiement : cochez « Partiellement payés » et « Aucun paiement » → tous les clients qui vous doivent encore de l'argent, en une seule liste.": [
+  "src/utils/nouveautes.js:28"
  ],
  "Paiement de {0} encaissé (tranche {1})": [
   "src/components/venteOccasion/VenteOccasionModal.jsx:305"
@@ -15246,6 +15155,9 @@
  ],
  "Panier": [
   "src/pages/Commercial/Comptoir.jsx:425"
+ ],
+ "Panier : « Réf. 1024 · Chargeur 20W » — Prix 25,000 · Qté − 1 + · Remise % — Total 25,000.": [
+  "src/utils/nouveautes.js:18"
  ],
  "Panne": [
   "src/components/reparations/PannesSearchSelect.jsx:116",
@@ -15425,7 +15337,7 @@
   "src/pages/Login/Inscription.jsx:32"
  ],
  "Partout où l'on recherche un article ou un client : rien à régler.": [
-  "src/utils/nouveautes.js:81"
+  "src/utils/nouveautes.js:48"
  ],
  "Parts égales": [
   "src/components/statistiques/RepartitionDepensesModal.jsx:12"
@@ -16216,9 +16128,6 @@
  "Prix de gros {0} (revendeurs)": [
   "src/pages/Stock/ProduitForm.jsx:413"
  ],
- "Prix de gros pour les clients revendeurs": [
-  "src/utils/nouveautes.js:132"
- ],
  "Prix de réparation (indicatif) TTC": [
   "src/pages/Stock/ProduitForm.jsx:433",
   "src/pages/Stock/StockForm.jsx:864"
@@ -16306,9 +16215,6 @@
  "Prix promotionnel invalide": [
   "serveur/services/promotionService.js:119"
  ],
- "Prix promotionnel programmé : vendu à un autre prix du … au …, puis retour automatique": [
-  "src/utils/nouveautes.js:141"
- ],
  "Prix promotionnel programmé : vendu à un autre prix du … au …, puis retour automatique au prix normal": [
   "src/pages/Stock/Promotions.jsx:198"
  ],
@@ -16393,12 +16299,6 @@
  "Produits / Pièces & stock": [
   "serveur/services/assistant/connaissances.js:20"
  ],
- "Produits → double-clic sur un article (ou bouton Historique).": [
-  "src/utils/nouveautes.js:216"
- ],
- "Produits → liste des articles → filtres « Qté vendue » et « Ventes de ».": [
-  "src/utils/nouveautes.js:226"
- ],
  "Produits choisis": [
   "src/pages/Commercial/Comptoir.jsx:526"
  ],
@@ -16431,9 +16331,6 @@
   "src/pages/Stock/Promotions.jsx:90",
   "src/pages/Stock/Promotions.jsx:199"
  ],
- "Programmez une promotion sur un ou plusieurs articles : un nouveau prix ou une remise en %, avec une date de début et une date de fin, dans une ou plusieurs boutiques. Pendant la période, la vente comptoir et les factures proposent le prix promo (badge PROMO, prix normal barré). Le prix de vente normal n'est jamais modifié : le lendemain de la date de fin, il revient tout seul, sans rien faire. On peut programmer à l'avance, arrêter une promotion avant sa fin, et voir combien d'articles ont été vendus en promo.": [
-  "src/utils/nouveautes.js:142"
- ],
  "Progression": [
   "src/components/reparations/ReparationQRCode.jsx:299"
  ],
@@ -16451,8 +16348,7 @@
  ],
  "Promotions": [
   "src/pages/Hubs/Hubs.jsx:48",
-  "src/pages/Stock/Promotions.jsx:197",
-  "src/utils/nouveautes.js:145"
+  "src/pages/Stock/Promotions.jsx:197"
  ],
  "Promotions (prix promo programmés)": [
   "serveur/services/assistant/connaissances.js:24"
@@ -16575,16 +16471,13 @@
   "src/pages/Stock/TypesArticle.jsx:92"
  ],
  "Quand une recherche ne trouve rien, SAFITECK corrige les mots tapés à partir de VOS articles et de VOS clients : fautes de frappe (« samsong », « chrgeur »), écriture phonétique ou derja (« ayfoun » = iPhone, « chacha » = écran, « batri » = batterie, « kitman » = écouteurs, « koke » = coque) et synonymes (écran = afficheur = LCD). Un bandeau indique « Résultats pour … » pour que vous voyiez la correction. Les nombres ne sont jamais corrigés (un iPhone 12 n'est pas un iPhone 11) et un code-barres inconnu ne donne jamais un article « proche ». Au comptoir, un article trouvé ainsi n'est jamais ajouté au ticket sans que vous le choisissiez. Fonctionne dans le stock, la caisse comptoir, le stock des boutiques, les listes de choix (articles, pannes, marques…) et la liste des clients (« mouhamed » = Mohamed). Calculé par SAFITECK, sans IA externe, sans limite.": [
-  "src/utils/nouveautes.js:79"
+  "src/utils/nouveautes.js:46"
  ],
  "Quand une réparation est-elle clôturée ?": [
   "src/components/assistant/AssistantChat.jsx:29"
  ],
  "Quand une réparation passe à un statut {0}, la case « 📱 Envoyer un SMS au client » apparaît. Les modèles servent à toutes les boutiques de la société.": [
   "src/components/sms/ParametresSms.jsx:227"
- ],
- "Quand vous ouvrez une fiche, un compte ou une autre page puis revenez sur une liste (articles, clients, fournisseurs, échéances…), vous retrouvez le même tri, la même page, le même nombre de lignes par page et le même endroit dans la page, en plus des filtres, de la recherche et des colonnes choisies. Tout s'efface avec « Effacer les filtres », en rechargeant la page ou à la déconnexion. Sur téléphone et tablette, là où il fallait un double-clic, un bouton 👁 « Consulter » ouvre la fiche, l'historique ou le document. Les totaux des listes de traites et chèques comptent toutes les lignes, même quand la liste est très longue. Annuler un paiement fournisseur ou un ancien solde demande le droit « annuler une opération », comme pour les clients.": [
-  "src/utils/nouveautes.js:151"
  ],
  "Quantité": [
   "src/components/venteOccasion/FraisOccasionModal.jsx:59",
@@ -16663,9 +16556,6 @@
  ],
  "Quantité supérieure au dossier ({0})": [
   "serveur/services/defectueuxService.js:82"
- ],
- "Quantité vendue à côté du stock dans la liste des articles": [
-  "src/utils/nouveautes.js:223"
  ],
  "Quantité vendue nette": [
   "src/pages/Commercial/Analyses.jsx:206"
@@ -16844,7 +16734,7 @@
   "src/utils/raccourcis.js:47"
  ],
  "Recherche qui tolère les fautes (et la derja)": [
-  "src/utils/nouveautes.js:78"
+  "src/utils/nouveautes.js:45"
  ],
  "Recherche…": [
   "src/pages/Stock/StockBoutiques.jsx:69"
@@ -17191,10 +17081,7 @@
  "Règlements": [
   "src/pages/Atelier/CompteFournisseur.jsx:27",
   "src/pages/Clients/CompteClient.jsx:49",
-  "src/utils/nouveautes.js:198"
- ],
- "Règlements → onglet « Chèques & traites » ; fiche client → Compte du client ; Paramètres → « Documents de vente » pour le réglage de la limite de crédit.": [
-  "src/utils/nouveautes.js:197"
+  "serveur/services/rapportVenteService.js:148"
  ],
  "Règlements clients, relevés, créances": [
   "src/pages/Users/UsersCRUD.jsx:198"
@@ -17270,10 +17157,10 @@
  "Relance clients": [
   "src/pages/Clients/ClientsPage.jsx:19",
   "src/pages/Relances/Relances.jsx:137",
-  "src/utils/nouveautes.js:91"
+  "src/utils/nouveautes.js:58"
  ],
  "Relance clients : faites revenir les clients qui ne viennent plus": [
-  "src/utils/nouveautes.js:87"
+  "src/utils/nouveautes.js:54"
  ],
  "Relance de {0} notée ({1}).": [
   "src/pages/Relances/Relances.jsx:119"
@@ -17790,9 +17677,6 @@
   "src/components/layout/Sidebar.jsx:94",
   "src/pages/Clients/ClientDetail.jsx:318"
  ],
- "Réparations : « Pris en charge par », réparateur obligatoire, pas de sortie depuis « En cours »": [
-  "src/utils/nouveautes.js:25"
- ],
  "réparations {0} + occasion {1}{2} · CA total {3} DT": [
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:141"
  ],
@@ -17800,16 +17684,7 @@
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:170"
  ],
  "Réparations → Nouvelle réparation → section Panne (sous le choix de la panne).": [
-  "src/utils/nouveautes.js:116"
- ],
- "Réparations → nouvelle réparation ou ✏️ Modifier → bloc « Gestion » ; colonne « Pris en charge » dans la liste.": [
-  "src/utils/nouveautes.js:28"
- ],
- "Réparations → nouvelle réparation ou ✏️ Modifier. Texte des SMS : Paramètres → SMS (variable {description}).": [
-  "src/utils/nouveautes.js:19"
- ],
- "Réparations → nouvelle réparation ou modification : bouton micro à côté des champs texte.": [
-  "src/utils/nouveautes.js:65"
+  "src/utils/nouveautes.js:83"
  ],
  "Réparations clôturées": [
   "src/components/atelier/PrimeBeneficeModal.jsx:238"
@@ -17989,9 +17864,6 @@
  ],
  "Reste ≥ (DT)": [
   "src/pages/Atelier/Fournisseurs.jsx:99"
- ],
- "Reste 300 DT : « Ajouter une tranche » de 100 DT (les autres s’ajustent) → « Encaisser » → ✓ : enregistré et 100 DT encaissés.": [
-  "src/utils/nouveautes.js:46"
  ],
  "Reste à crédit": [
   "src/pages/Commercial/Comptoir.jsx:619"
@@ -18415,7 +18287,7 @@
   "src/pages/Atelier/Remuneration.jsx:85"
  ],
  "S'ouvre tout seul le matin ; sinon bouton ☀ en haut de l'écran, à côté des alertes.": [
-  "src/utils/nouveautes.js:99"
+  "src/utils/nouveautes.js:66"
  ],
  "Safi Phone": [
   "serveur/utils/smsModeles.js:37"
@@ -18423,9 +18295,6 @@
  "Safiteck": [
   "src/utils/contact.js:20",
   "serveur/services/validationInscriptionService.js:27"
- ],
- "SAFITECK en arabe, en français et en anglais": [
-  "src/utils/nouveautes.js:70"
  ],
  "Safiteck SMS": [
   "src/components/sms/ParametresSms.jsx:124"
@@ -18848,12 +18717,6 @@
  "Sidi Daoued": [
   "src/constants/zones.js:6"
  ],
- "Silicone A12 : 5 en stock, 20 vendus au 1er trimestre → environ 15 à commander pour 3 mois comparables (vérifiez d'abord le stock des autres boutiques).": [
-  "src/utils/nouveautes.js:225"
- ],
- "Silicone A12 : Centre-ville 5, Lycée 20, Dépôt 50 → « Transférer le stock » de Dépôt vers Centre-ville, 15 pièces.": [
-  "src/utils/nouveautes.js:215"
- ],
  "Simplifié — entrées / consommations, solde théorique": [
   "src/pages/Atelier/ParametresAtelier.jsx:15"
  ],
@@ -19222,12 +19085,6 @@
  "Stock & Valorisation": [
   "src/pages/Stock/StockForm.jsx:828"
  ],
- "Stock → onglet « Promotions » → « Programmer une promotion ».": [
-  "src/utils/nouveautes.js:144"
- ],
- "Stock → Produits → modifier un produit → « Prix de gros » ; Clients → modifier un client → « Client revendeur ».": [
-  "src/utils/nouveautes.js:135"
- ],
  "Stock actuel": [
   "src/pages/Commercial/Analyses.jsx:209",
   "serveur/services/analysesVentesService.js:493"
@@ -19474,9 +19331,6 @@
  "Sur devis": [
   "src/components/layout/EssaiTermine.jsx:46"
  ],
- "Sur la fiche client, le compte se lit boutique par boutique : crédit libre, traites, chèques et créance totale de chaque boutique (celle de la vente), avec le total. Un clic sur une boutique affiche son compte. Les boutons rapides servent à encaisser ou enregistrer une avance, à ouvrir les traites et les chèques, et à sortir le relevé en PDF (impression) ou en Excel sur la période choisie, avec le solde antérieur, le solde final et le solde actuel. Le relevé ne contient que les opérations de ce client. Dans Règlements, le nouvel onglet « Échéances clients » montre ce qui doit rentrer : crédit libre, titres à encaisser, échu, sans échéance, avances, puis les encaissements prévus aujourd'hui, sur 7 et 30 jours et mois par mois. On peut filtrer par client, boutique, vendeur, caissier, banque, type, statut et période d'échéance, et exporter en Excel.": [
-  "src/utils/nouveautes.js:185"
- ],
  "Sur mesure": [
   "src/components/layout/EssaiTermine.jsx:19",
   "src/pages/Organisations/OrganisationsCRUD.jsx:37",
@@ -19687,9 +19541,6 @@
   "src/components/common/ImportExcelButton.jsx:197",
   "src/components/common/ImportExcelButton.jsx:312"
  ],
- "Téléphone « En cours » → vous choisissez « Sortie réparé » : le message rouge s'affiche tout de suite sous le statut. Vous choisissez « Réparé » : la case SMS se coche et le client reçoit « … votre réparation R12 (Écran cassé) est terminée… ».": [
-  "src/utils/nouveautes.js:18"
- ],
  "Téléphone (8 chiffres) *": [
   "src/components/reparations/ClientSelector.jsx:803"
  ],
@@ -19703,9 +19554,6 @@
  ],
  "Téléphone 2 (optionnel)": [
   "src/components/reparations/ClientSelector.jsx:880"
- ],
- "Téléphone confié à Ali (« Pris en charge par ») → Ali le passe en « Réparé » : il est noté réparateur tout seul. Ali a oublié ? Le commercial ne peut pas faire « Sortie réparé » directement : il passe d'abord en « Réparé » (réparateur Ali), puis fait la sortie.": [
-  "src/utils/nouveautes.js:27"
  ],
  "Téléphone de chaque boutique (appli Safiteck SMS)": [
   "src/pages/Organisations/OrganisationsCRUD.jsx:724"
@@ -20281,9 +20129,6 @@
  "Toute l'année": [
   "src/pages/Atelier/Remuneration.jsx:923"
  ],
- "Toute l'application s'affiche maintenant dans la langue de chacun : français, arabe (écran de droite à gauche, police arabe) ou anglais. Menus, boutons, tableaux, messages d'erreur, aide : tout est traduit. Chaque utilisateur choisit sa langue, elle est gardée sur son compte et suit sur tous ses appareils. Vos données (noms d'articles, de clients…) ne changent pas, et les documents imprimés (factures, tickets) restent en français pour le moment.": [
-  "src/utils/nouveautes.js:71"
- ],
  "Toute une famille de pièces, toutes marques et tous modèles confondus (ex. tous les afficheurs).": [
   "src/pages/Atelier/Remuneration.jsx:86"
  ],
@@ -20341,9 +20186,6 @@
  ],
  "Toutes les lignes sont annulées et le client est remboursé (un avoir est imprimé)": [
   "src/components/commercial/DocumentView.jsx:200"
- ],
- "Toutes les listes ; sur téléphone : bouton 👁 au début de la ligne.": [
-  "src/utils/nouveautes.js:153"
  ],
  "Toutes les marques": [
   "src/pages/modeles/ModelesCRUD.jsx:297"
@@ -20431,18 +20273,12 @@
  "Traites et chèques à encaisser : {0} (créance totale {1})": [
   "src/pages/Clients/ClientsList.jsx:750"
  ],
- "Traites et chèques clients : suivi de la réception jusqu'à l'encaissement": [
-  "src/utils/nouveautes.js:194"
- ],
  "Traites non débitées": [
   "src/pages/Atelier/EcheancesFournisseurs.jsx:75"
  ],
  "Tranche": [
   "src/components/venteOccasion/imprimerOccasion.js:17",
   "src/pages/VenteOccasion/VentesOccasion.jsx:211"
- ],
- "Tranche de 200 DT encaissée sur le mauvais client → ⊘, motif « mauvais client » → la tranche de 200 DT redevient due, puis encaissez sur la bonne vente.": [
-  "src/utils/nouveautes.js:55"
  ],
  "Tranche introuvable (enregistrez la vente puis réessayez)": [
   "serveur/services/venteOccasionService.js:379"
@@ -20753,9 +20589,6 @@
  "Un bon de retour ne contient que des articles du stock (sinon : faites un avoir)": [
   "serveur/services/venteService.js:1023"
  ],
- "Un bouton micro 🎤 à côté de la note interne, de la description du problème et de chaque observation : appuyez, parlez, le texte s'écrit tout seul ; appuyez encore pour arrêter. Le texte dicté s'ajoute après ce qui est déjà écrit et reste modifiable. Dites « virgule », « point final », « point d'interrogation » ou « à la ligne » pour la ponctuation. Le petit bouton FR / ع change la langue (français ou arabe de Tunisie, écrit en lettres arabes), retenue sur le poste. Gratuit et sans limite : c'est la dictée de Chrome / Edge (il faut internet ; le son est transcrit par Google ou Microsoft). Absent sur Firefox.": [
-  "src/utils/nouveautes.js:63"
- ],
  "Un client": [
   "src/pages/Commercial/CopiesInternes.jsx:154"
  ],
@@ -20831,9 +20664,6 @@
  "Une équipe : une seule commission partagée": [
   "src/pages/Atelier/Remuneration.jsx:54"
  ],
- "Une facture « À crédit » a maintenant un cadre « Acompte payé maintenant ». Mettez le montant et le mode : à la validation, l'acompte est enregistré sur la facture et le reste reste à payer. Si vous payez toute la facture par traite ou par chèque à un fournisseur de la liste, le titre est enregistré et suivi jusqu'au débit (remis, à débiter, débité, rejeté…), au lieu d'être compté payé tout de suite.": [
-  "src/utils/nouveautes.js:167"
- ],
  "Une facture d'achat cochée « À payer plus tard » apparaît ici jusqu'à son paiement. Les factures payées comptant n'y figurent pas. Les bons de livraison pas encore facturés sont comptés à part (« Reçu non facturé ») jusqu'à la facture du mois.": [
   "src/pages/Atelier/DettesFournisseurs.jsx:38"
  ],
@@ -20874,7 +20704,7 @@
   "serveur/controllers/stockController.js:454"
  ],
  "Une nouvelle page « Gardien », réservée aux administrateurs, signale chaque jour ce qui sort de l'habitude : ventes sous le prix d'achat, ventes très remisées, employé qui remise beaucoup plus que le reste de l'équipe ou que d'habitude, annulations et avoirs en série, manquants de caisse (surtout répétés), excédents, caisses rouvertes, grosses sorties d'espèces, sorties de stock sans vente ni réparation, manquants d'inventaire, prix de réparation baissés après coup. Chaque alerte dit pourquoi, avec le lien vers la vente, le dossier ou la caisse. Vérifiez, puis cliquez « Vérifié » (avec une note si vous voulez) : l'alerte passe en fin de liste. Une pastille sur le menu montre le nombre d'alertes à regarder (rouge s'il y en a une grave). Vos propres opérations ne sont jamais signalées et les employés ne voient pas cette page. Tout est calculé par SAFITECK, sans IA externe : gratuit et illimité.": [
-  "src/utils/nouveautes.js:105"
+  "src/utils/nouveautes.js:72"
  ],
  "Une ou plusieurs familles / catégories (ex. GSM + Tablette). Bénéfice et interventions : famille / catégorie de la réparation ; pièces : catégorie de la pièce.": [
   "src/pages/Atelier/Remuneration.jsx:88"
@@ -20933,9 +20763,6 @@
  ],
  "Une tranche déjà (partiellement) payée ne peut pas être supprimée": [
   "serveur/services/venteOccasionService.js:134"
- ],
- "Une tranche ou un acompte encaissé par erreur s'annule sans annuler la vente : bouton ⊘ sur la ligne du paiement, motif obligatoire. Le paiement reste visible (barré, avec le motif) et une ligne « Annulation » le compense aujourd'hui : le payé baisse, la tranche redevient due (un acompte devient une tranche due aujourd'hui), et en espèces la caisse du jour baisse du même montant. Réservé à l'administrateur ; un employé peut annuler son propre encaissement le jour même.": [
-  "src/utils/nouveautes.js:54"
  ],
  "Unidentified": [
   "src/utils/raccourcis.js:87"
@@ -21313,6 +21140,9 @@
   "src/components/layout/Sidebar.jsx:235",
   "src/pages/Commercial/Comptoir.jsx:355"
  ],
+ "Vente comptoir : prix avant la quantité, chaque champ nommé, référence des produits": [
+  "src/utils/nouveautes.js:16"
+ ],
  "Vente comptoir (caisse)": [
   "src/utils/raccourcis.js:43"
  ],
@@ -21348,23 +21178,11 @@
   "src/components/venteOccasion/VenteOccasionModal.jsx:95",
   "src/pages/Statistiques/tabs/BeneficeFamillesTab.jsx:164"
  ],
- "Vente occasion : annuler un encaissement fait par erreur": [
-  "src/utils/nouveautes.js:53"
- ],
- "Vente occasion : encaisser une tranche ajoutée sans enregistrer avant, supprimer une tranche sans perdre son montant": [
-  "src/utils/nouveautes.js:44"
- ],
  "Vente occasion : réservation, tranches, vente": [
   "serveur/services/assistant/connaissances.js:81"
  ],
  "Vente occasion (toute)": [
   "src/components/atelier/PrimeBeneficeModal.jsx:173"
- ],
- "Vente occasion → ✏️ Modifier → échéancier.": [
-  "src/utils/nouveautes.js:47"
- ],
- "Vente occasion → 👁 Voir la vente → tableau « Paiements ».": [
-  "src/utils/nouveautes.js:56"
  ],
  "Vente occasion → Échéances dépassées": [
   "src/components/layout/RappelEcheancesOccasion.jsx:90"
@@ -21410,7 +21228,10 @@
   "src/pages/Atelier/ParametresAtelier.jsx:161"
  ],
  "Ventes → « Copies internes » (onglets « À copier » et « Copies ») ; Utilisateurs → droit « copies internes » pour vos employés.": [
-  "src/utils/nouveautes.js:125"
+  "src/utils/nouveautes.js:92"
+ ],
+ "Ventes → Vente comptoir.": [
+  "src/utils/nouveautes.js:19"
  ],
  "ventes − retours": [
   "src/pages/Commercial/Analyses.jsx:206"
@@ -21718,9 +21539,6 @@
  ],
  "Votre société a atteint la limite de questions pour aujourd'hui. À demain !": [
   "serveur/routes/assistantRoutes.js:89"
- ],
- "Votre vendeur choisit « عربي » : il travaille en arabe, et vous restez en français sur votre compte.": [
-  "src/utils/nouveautes.js:72"
  ],
  "Voulez-vous supprimer \"{0}{1} {2} {3}\" (qté: {4}) ? Cette action est irréversible.": [
   "src/pages/Stock/StockList.jsx:1214"
