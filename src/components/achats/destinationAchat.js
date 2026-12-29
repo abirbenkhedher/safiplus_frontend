@@ -15,10 +15,9 @@ export const libelleDestination = (d) => (DESTINATIONS.find(([k]) => k === (d ||
 
 /** Badge court d'un article selon son usage. */
 export const BADGES_USAGE = {
-  // ✅ 2026-12-28 : mêmes couleurs que la colonne « Usage » de la page Stock
-  vente: { court: "Vente", couleur: "#b45309", fond: "rgba(245,158,11,0.12)" },
-  reparation: { court: "Atelier", couleur: "var(--primary)", fond: "rgba(var(--primary-rgb), 0.1)" },
-  mixte: { court: "Mixte", couleur: "#047857", fond: "rgba(16,185,129,0.12)" },
+  vente: { court: "Vente", couleur: "#2563eb", fond: "rgba(37,99,235,.1)" },
+  reparation: { court: "Atelier", couleur: "#b45309", fond: "rgba(180,83,9,.1)" },
+  mixte: { court: "Mixte", couleur: "#7c3aed", fond: "rgba(124,58,237,.1)" },
 };
 export const usageDe = (a) => a?.usage || "reparation";
 

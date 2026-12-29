@@ -3,7 +3,7 @@ import { useFiltreMemoire } from "../../utils/filtresMemoire";
 import { PERIODES_VENTE, bornesPeriodeVente, libellePeriodeVente, dateCourte } from "../../utils/periodesVente";
 import { useAuth } from "../../context/AuthContext";
 import { peutVoirCouts } from "../../utils/droitsCouts";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { withBoutiqueColumn } from "../../components/common/boutiqueColumn";
 import {
   FaPlus, FaSearch, FaTimes, FaTrash, FaFilter,
@@ -13,11 +13,8 @@ import {
 } from "react-icons/fa";
 import {
   getStock, getStockStats, getStockReferentiels,
-  incrementStock, setStockQuantite, deleteStock, getDefectueux, changerUsageMasse,
+  incrementStock, setStockQuantite, deleteStock, getDefectueux,
 } from "../../api/stock";
-import { createCommandeFournisseur } from "../../api/atelier";
-import { ecrireMemoire } from "../../utils/filtresMemoire";
-import { confirmer } from "../../utils/dialog";
 import DataTable from "../../components/common/DataTable";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import MultiSelect from "../../components/common/MultiSelect";
@@ -66,16 +63,12 @@ const StockList = () => {
   const canDelete = ['ADMIN', 'SUPER_ADMIN'].includes(user?.role);
   // ✅ "stock:read" = consultation seule (pas d'ajout / modification)
   const canWrite = hasPermission('stock');
-  const peutCommander = hasModule('achats') && (hasPermission('achats') || hasPermission('depenses')); // ✅ 2026-12-28
   const voitCouts = peutVoirCouts(hasPermission); // ✅ §3.1
 
   const [filtresOuverts, setFiltresOuverts] = useState(false); // téléphone : critères repliés
   const [stocks, setStocks] = useState([]);
   const [correction, setCorrection] = useState(null); // ✅ 2026-12-23 : recherche qui tolère les fautes
   const [stats, setStats] = useState(null);
-  const navigate = useNavigate();
-  const [usageMasse, setUsageMasse] = useState(null); // ✅ 2026-12-28 : « Changer l'usage… » de la sélection
-  const [commandeEnCours, setCommandeEnCours] = useState(false);
   const [referentiels, setReferentiels] = useState({
     typesArticle: [],
     categories: [],
@@ -142,7 +135,7 @@ const StockList = () => {
       if (choixVendus.boutique) params.vendusBoutique = choixVendus.boutique;
       const [res, statsRes, defRes] = await Promise.all([
         getStock(params),
-        getStockStats(["reparation", "vente", "occasion"].includes(usage) ? { usage } : {}),
+        getStockStats(),
         getDefectueux({ statut: "en_cours" }).catch(() => null), // ✅ articles défectueux (hors stock vendable)
       ]);
       if (demande !== derniereDemande.current) return;
@@ -262,39 +255,6 @@ const StockList = () => {
   const clearSelection = () => {
     setSelectedRows([]);
     setToggleCleared((prev) => !prev);
-  };
-
-  // ✅ 2026-12-28 : bon de commande fournisseur en brouillon avec la sélection.
-  //    Quantité proposée : de quoi revenir à 2 × le seuil d'alerte (moins ce qui est déjà commandé), sinon 1.
-  const commanderSelection = async () => {
-    if (blockInGlobalView()) return;
-    const lignes = selectedRows
-      .filter((r) => (r.usage || "reparation") !== "occasion")
-      .map((r) => {
-        const seuil = Number(r.seuilAlerte) || 0;
-        const manque = seuil > 0 ? seuil * 2 - (Number(r.quantite) || 0) - (Number(r.enCommande?.quantite) || 0) : 1;
-        return { stock: r._id, quantite: Math.max(1, manque) };
-      });
-    if (!lignes.length) return;
-    const destination = usage === "vente" ? "vente" : usage === "reparation" ? "reparation" : "";
-    try {
-      setCommandeEnCours(true);
-      const r = await createCommandeFournisseur({ lignes, destination });
-      const numero = r.data?.data?.numero || "";
-      clearSelection();
-      const ouvrir = await confirmer({
-        title: "Bon de commande",
-        message: `Brouillon ${numero} créé avec ${lignes.length} article(s). Choisissez le fournisseur, vérifiez les quantités puis validez-le dans Achats → Bons de commande.`,
-        confirmText: "Ouvrir les achats",
-        cancelText: "Rester ici",
-        variant: "success",
-      });
-      if (ouvrir) { ecrireMemoire("achats:onglet", "commandes"); navigate("/achats"); }
-    } catch (e) {
-      informer({ title: "Bon de commande", message: e?.response?.data?.message || "Erreur", variant: "danger" });
-    } finally {
-      setCommandeEnCours(false);
-    }
   };
 
   const resetFilters = () => {
@@ -671,24 +631,6 @@ const StockList = () => {
         ),
       },
       {
-        // ✅ 2026-12-28 : quantité commandée au fournisseur (bons validés, pas encore reçus ni facturés)
-        name: "En commande",
-        selector: (row) => row.enCommande?.quantite || 0,
-        sortable: true,
-        center: true,
-        width: "120px",
-        omit: usage === "occasion",
-        cell: (row) => {
-          const q = row.enCommande?.quantite || 0;
-          if (!q) return <span style={{ color: "var(--gray-400)", fontSize: 13 }}>—</span>;
-          return (
-            <span style={{ fontWeight: 800, fontSize: 13, color: "#2563eb" }} title={`Bons de commande : ${(row.enCommande.numeros || []).join(", ")}`}>
-              + {q}
-            </span>
-          );
-        },
-      },
-      {
         // ✅ Cahier V1.9 §1 : quantité vendue sur la période (ventes validées, retours déduits ;
         //    hors consommations atelier, transferts, inventaires). 0 sans vente ; tri sur tous les résultats
         name: "Qté vendue",
@@ -857,20 +799,6 @@ const StockList = () => {
             </button>
           )}
 
-          {/* ✅ 2026-12-28 : changer l'usage de plusieurs articles d'un coup */}
-          {selectedRows.length > 0 && canWrite && usage !== "occasion" && (
-            <button className="btn-modern btn-modern-outline" onClick={() => setUsageMasse({ usage: "" })} title="Pièce d'atelier, produit de vente ou les deux">
-              🔁 Changer l'usage… ({selectedRows.length})
-            </button>
-          )}
-
-          {/* ✅ 2026-12-28 : bon de commande fournisseur (brouillon) avec les articles sélectionnés */}
-          {selectedRows.length > 0 && peutCommander && usage !== "occasion" && (
-            <button className="btn-modern btn-modern-outline" disabled={commandeEnCours} onClick={commanderSelection} title="Préparer un bon de commande fournisseur (brouillon) avec ces articles">
-              🚚 Commander ({selectedRows.length})
-            </button>
-          )}
-
           {/* ✅ §2.2 Étiquettes code-barres des articles sélectionnés */}
           {selectedRows.length > 0 && (
             <button className="btn-modern btn-modern-outline" onClick={() => setEtiquettesPour(selectedRows)} title="Imprimer les étiquettes (code-barres, référence, prix)">
@@ -905,10 +833,10 @@ const StockList = () => {
         </div>
       </div>
 
-      {/* KPI — 3 cartes (+ valeur du stock pour qui voit les coûts) — ✅ 2026-12-28 : chiffres de l'onglet affiché */}
+      {/* KPI — 3 cartes */}
       {stats && (
         <div className="row g-3 mb-4">
-          <div className={stats.valeurStock != null ? "col-6 col-lg-3" : "col-6 col-lg-4"}>
+          <div className="col-6 col-lg-4">
             <KpiCard
               icon={<FaBoxes />}
               label="Lignes"
@@ -917,7 +845,7 @@ const StockList = () => {
               bg="rgba(var(--primary-rgb), 0.1)"
             />
           </div>
-          <div className={stats.valeurStock != null ? "col-6 col-lg-3" : "col-6 col-lg-4"}>
+          <div className="col-6 col-lg-4">
             <KpiCard
               icon={<FaExclamationTriangle />}
               label="En alerte"
@@ -926,7 +854,7 @@ const StockList = () => {
               bg="rgba(245,158,11,0.1)"
             />
           </div>
-          <div className={stats.valeurStock != null ? "col-6 col-lg-3" : "col-12 col-lg-4"}>
+          <div className="col-12 col-lg-4">
             <KpiCard
               icon={<FaTimesCircle />}
               label="Rupture"
@@ -935,17 +863,6 @@ const StockList = () => {
               bg="rgba(239,68,68,0.1)"
             />
           </div>
-          {stats.valeurStock != null && (
-            <div className="col-6 col-lg-3">
-              <KpiCard
-                icon={<FaTag />}
-                label="Valeur du stock (coût)"
-                value={`${new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(Number(stats.valeurStock) || 0)} DT`}
-                color="#047857"
-                bg="rgba(16,185,129,0.1)"
-              />
-            </div>
-          )}
         </div>
       )}
 
@@ -1202,29 +1119,6 @@ const StockList = () => {
       </div>
 
       {/* MODALES */}
-      {usageMasse && (
-        <FormModal show title={`Changer l'usage de ${selectedRows.length} article(s)`} submitLabel="Changer" busy={false} onClose={() => setUsageMasse(null)}
-          onSubmit={async () => {
-            if (!usageMasse.usage) { informer({ title: "Usage", message: "Choisissez le nouvel usage", variant: "warning" }); return; }
-            try {
-              const r = await changerUsageMasse(selectedRows.map((x) => x._id), usageMasse.usage);
-              setUsageMasse(null);
-              clearSelection();
-              load();
-              informer({ title: "Usage", message: r.data.message, variant: "success" });
-            } catch (e) { informer({ title: "Usage", message: e?.response?.data?.message || "Erreur", variant: "danger" }); }
-          }}>
-          <div className="d-flex flex-column gap-2">
-            {[["reparation", "🔧 Pièce de réparation (atelier)"], ["vente", "🛒 Produit de vente (comptoir)"], ["mixte", "🔁 Les deux"]].map(([v, l]) => (
-              <label key={v} className="d-flex align-items-center gap-2" style={{ fontSize: 14, cursor: "pointer" }}>
-                <input type="radio" name="usageMasse" checked={usageMasse.usage === v} onChange={() => setUsageMasse({ usage: v })} />
-                {l}
-              </label>
-            ))}
-          </div>
-          <div className="at-hint mt-2" style={{ fontStyle: "normal" }}>Le stock, les prix et l'historique ne changent pas. Les appareils d'occasion ne sont pas concernés. Chaque changement est noté dans l'historique de l'article.</div>
-        </FormModal>
-      )}
       {classement && (
         <FormModal show title={`Classer ${selectedRows.length} article(s) dans le catalogue`} submitLabel="Classer" busy={false} onClose={() => setClassement(null)}
           onSubmit={async () => {

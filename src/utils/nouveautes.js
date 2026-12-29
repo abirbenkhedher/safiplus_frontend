@@ -30,15 +30,6 @@ export const NOUVEAUTES = [
   },
   // (les anciennes nouveautés ont été retirées le 2026-12-21 ; l'assistant les connaît toujours)
   {
-    id: "stock-organisation",
-    date: "2026-12-28",
-    titre: "Pièces & stock : usage groupé, valeur du stock, en commande, commander",
-    aQuoiCa: "Les cartes du haut comptent l'onglet affiché (pièces, produits de vente ou appareils d'occasion), avec une nouvelle carte « Valeur du stock (coût) » pour qui voit les coûts. Cochez plusieurs articles puis « Changer l'usage… » : pièce de réparation, produit de vente ou les deux, en une fois (noté dans l'historique). Nouvelle colonne « En commande » : la quantité commandée au fournisseur et pas encore reçue. Le bouton « Commander » prépare un bon de commande en brouillon avec les articles cochés. Les badges Vente / Atelier / Mixte des achats ont les mêmes couleurs que la page Stock.",
-    exemple: "Onglet « Pièces de réparation » : cochez 5 écrans en alerte → « Commander » → brouillon BCF créé ; choisissez le fournisseur et validez-le dans Achats → la colonne « En commande » affiche « + 4 ».",
-    ou: "Menu → Pièces & stock.",
-    lien: { nom: "Pièces & stock", path: "/stock" },
-  },
-  {
     id: "achats-destination",
     date: "2026-12-28",
     titre: "Achats organisés : produits de vente, pièces atelier, appareils d'occasion",

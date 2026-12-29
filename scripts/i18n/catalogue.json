@@ -146,9 +146,6 @@
  "· « {0} » : 70 caractères par SMS{1}": [
   "src/components/sms/EnvoyerSmsModal.jsx:73"
  ],
- "· {0} appareil(s) d'occasion laissé(s) tels quels": [
-  "serveur/controllers/stockController.js:1354"
- ],
  "· {0} article(s)": [
   "src/pages/Stock/StatsCatalogue.jsx:80",
   "src/pages/Stock/StatsCatalogue.jsx:120"
@@ -173,9 +170,6 @@
  ],
  "· {0} HT": [
   "src/pages/Stock/Defectueux.jsx:83"
- ],
- "· {0} l'étai(en)t déjà": [
-  "serveur/controllers/stockController.js:1354"
  ],
  "· {0} manquants sur la période pour la même personne": [
   "serveur/services/gardienService.js:254"
@@ -376,20 +370,20 @@
   "serveur/routes/catalogueRoutes.js:80"
  ],
  "« Ahmed — venait en moyenne tous les 60 jours (4 visites), plus venu depuis 220 jours — dépensé 400 DT » → WhatsApp : « Bonjour Ahmed, cela fait longtemps ! L'équipe Phone Center est toujours là pour vos réparations et accessoires. À bientôt ! »": [
-  "src/utils/nouveautes.js:98"
+  "src/utils/nouveautes.js:89"
  ],
  "« Générale » = dépense sans famille, répartie au prorata du CA dans « Bénéfice détaillé ».": [
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:392"
  ],
  "« Hier (mardi 22/12) : 1 240 DT HT de ventes (12 ventes), −18 % par rapport à mardi dernier » · « Bientôt en rupture : Verre trempé iPhone 13 (≈ 4 jours) » · « 1 appareil réparé attend son client (depuis 9 jours) ».": [
-  "src/utils/nouveautes.js:107"
+  "src/utils/nouveautes.js:98"
  ],
  "« Non classés »": [
   "serveur/routes/catalogueRoutes.js:58",
   "serveur/routes/catalogueRoutes.js:61"
  ],
  "« Remises élevées : 23,6 % de ses ventes (250 DT) — reste de l'équipe : 1,9 % » pour Ali ; « Manquant de caisse : 10 DT — 2 manquants sur la période pour la même personne » pour Sami.": [
-  "src/utils/nouveautes.js:115"
+  "src/utils/nouveautes.js:106"
  ],
  "« Sur l'écran d'accueil »": [
   "src/components/layout/NotificationsPush.jsx:106"
@@ -532,7 +526,7 @@
   "src/components/reparations/PaymentSection.jsx:162"
  ],
  "(même qualité)": [
-  "serveur/controllers/stockController.js:465"
+  "serveur/controllers/stockController.js:454"
  ],
  "(n° fournisseur {0})": [
   "serveur/controllers/depensesController.js:574"
@@ -973,7 +967,7 @@
   "src/pages/Clients/ClientsList.jsx:257"
  ],
  "{0} code(s)-barres généré(s)": [
-  "serveur/controllers/stockController.js:1317"
+  "serveur/controllers/stockController.js:1306"
  ],
  "{0} Colonnes{1}": [
   "src/components/common/ChoixColonnes.jsx:43"
@@ -1073,7 +1067,7 @@
   "src/pages/VenteOccasion/VentesOccasion.jsx:659"
  ],
  "{0} Effacer{1}": [
-  "src/pages/Stock/StockList.jsx:1030"
+  "src/pages/Stock/StockList.jsx:947"
  ],
  "{0} éligible du mois (DT)": [
   "src/pages/Atelier/Remuneration.jsx:122"
@@ -1111,7 +1105,7 @@
  ],
  "{0} entré en stock (réf. {1}). Vendez-le depuis « Vente occasion ».": [
   "src/pages/Atelier/AchatsOccasion.jsx:88",
-  "src/pages/Stock/StockList.jsx:1294"
+  "src/pages/Stock/StockList.jsx:1188"
  ],
  "{0} entrée(s)": [
   "src/pages/Reparations/ReparationDetail.jsx:1740"
@@ -1129,7 +1123,7 @@
   "src/components/commercial/calculs.js:85"
  ],
  "{0} Étiquettes ({1})": [
-  "src/pages/Stock/StockList.jsx:876"
+  "src/pages/Stock/StockList.jsx:804"
  ],
  "{0} évol. %": [
   "serveur/services/analysesVentesService.js:516"
@@ -1183,7 +1177,7 @@
  "{0} HT": [
   "src/pages/Atelier/StockOperations.jsx:235",
   "src/pages/Stock/Defectueux.jsx:231",
-  "src/pages/Stock/StockList.jsx:651"
+  "src/pages/Stock/StockList.jsx:611"
  ],
  "{0} HT · {1} unité(s)": [
   "src/pages/Stock/EntreeStockModal.jsx:127"
@@ -1261,7 +1255,7 @@
   "src/pages/Commercial/ResultatFinancier.jsx:188"
  ],
  "{0} ligne{1} affichée{2}{3}": [
-  "src/pages/Stock/StockList.jsx:833"
+  "src/pages/Stock/StockList.jsx:775"
  ],
  "{0} marque(s) enregistrée(s)": [
   "src/pages/marques/MarquesCRUD.jsx:199"
@@ -1465,7 +1459,7 @@
  "{0} Supprimer ({1})": [
   "src/pages/Clients/ClientsList.jsx:524",
   "src/pages/Reparations/ReparationsList.jsx:1359",
-  "src/pages/Stock/StockList.jsx:882"
+  "src/pages/Stock/StockList.jsx:810"
  ],
  "{0} ticket(s) · {1} facture(s)": [
   "src/pages/Commercial/DashboardCommerce.jsx:47"
@@ -1676,7 +1670,7 @@
  ],
  "• {0} sélectionné(s)": [
   "src/pages/Clients/ClientsList.jsx:509",
-  "src/pages/Stock/StockList.jsx:836"
+  "src/pages/Stock/StockList.jsx:778"
  ],
  "• {0} sélectionnée(s)": [
   "src/pages/Reparations/ReparationsList.jsx:1345",
@@ -1726,7 +1720,7 @@
   "src/components/layout/RappelRetards.jsx:157"
  ],
  "+ {0} défectueux": [
-  "src/pages/Stock/StockList.jsx:666"
+  "src/pages/Stock/StockList.jsx:626"
  ],
  "+ {0} DT": [
   "src/components/reparations/PaymentSection.jsx:278",
@@ -2162,10 +2156,10 @@
   "src/pages/Users/UsersCRUD.jsx:864"
  ],
  "📂 Classement": [
-  "src/pages/Stock/StockList.jsx:1058"
+  "src/pages/Stock/StockList.jsx:975"
  ],
  "📂 Classer dans… ({0})": [
-  "src/pages/Stock/StockList.jsx:855"
+  "src/pages/Stock/StockList.jsx:797"
  ],
  "📄 Lignes lues dans le PDF : vérifiez-les avant d'ajouter.": [
   "src/components/common/ImportLignesModal.jsx:133"
@@ -2284,14 +2278,14 @@
   "src/pages/Statistiques/tabs/ReparationsTab.jsx:73"
  ],
  "📱 Appareils d'occasion": [
-  "src/pages/Stock/StockList.jsx:957"
+  "src/pages/Stock/StockList.jsx:874"
  ],
  "📱 Envoyer un SMS au client": [
   "src/components/reparations/ReparationModal.jsx:1875",
   "src/components/sms/EnvoyerSmsModal.jsx:50"
  ],
  "📱 Occasion": [
-  "src/pages/Stock/StockList.jsx:508"
+  "src/pages/Stock/StockList.jsx:468"
  ],
  "📱 Scannez pour suivre votre réparation": [
   "src/components/reparations/ReparationQRCode.jsx:182"
@@ -2331,13 +2325,9 @@
  "📷 Lignes lues sur l'image : vérifiez chaque désignation, quantité et prix avant d'ajouter (la lecture peut se tromper).": [
   "src/components/common/ImportLignesModal.jsx:133"
  ],
- "🔁 Changer l'usage… ({0})": [
-  "src/pages/Stock/StockList.jsx:862"
- ],
  "🔁 Les deux": [
   "src/pages/Stock/StockForm.jsx:900",
-  "src/pages/Stock/StockList.jsx:511",
-  "src/pages/Stock/StockList.jsx:1218"
+  "src/pages/Stock/StockList.jsx:471"
  ],
  "🔁 Vente + réparation": [
   "src/pages/Stock/ProduitForm.jsx:429"
@@ -2387,11 +2377,8 @@
  "🔧 Pièce de réparation": [
   "src/pages/Stock/StockForm.jsx:898"
  ],
- "🔧 Pièce de réparation (atelier)": [
-  "src/pages/Stock/StockList.jsx:1218"
- ],
  "🔧 Pièces de réparation": [
-  "src/pages/Stock/StockList.jsx:955"
+  "src/pages/Stock/StockList.jsx:872"
  ],
  "🔧 Réparateur": [
   "src/pages/Categories/CategoriesCRUD.jsx:763",
@@ -2408,7 +2395,7 @@
  "🔧 Réparation": [
   "src/pages/Depenses/DepenseForm.jsx:174",
   "src/pages/Depenses/DepensesList.jsx:422",
-  "src/pages/Stock/StockList.jsx:512"
+  "src/pages/Stock/StockList.jsx:472"
  ],
  "🔧 Top 5 des pannes (par CA)": [
   "src/pages/Statistiques/tabs/OverviewTab.jsx:170"
@@ -2417,8 +2404,8 @@
   "src/pages/Reparations/ReparationDetail.jsx:1194"
  ],
  "🔴 Rupture": [
-  "src/pages/Stock/StockList.jsx:412",
-  "src/pages/Stock/StockList.jsx:423"
+  "src/pages/Stock/StockList.jsx:372",
+  "src/pages/Stock/StockList.jsx:383"
  ],
  "🗂️ Dépenses par famille": [
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:389"
@@ -2459,9 +2446,6 @@
  "🧾 Facture d'achat": [
   "src/pages/Depenses/DepensesList.jsx:424"
  ],
- "🚚 Commander ({0})": [
-  "src/pages/Stock/StockList.jsx:869"
- ],
  "🚚 Diverse": [
   "src/pages/Depenses/DepenseForm.jsx:174",
   "src/pages/Depenses/DepensesList.jsx:423"
@@ -2473,23 +2457,20 @@
   "src/pages/Stock/ProduitForm.jsx:428",
   "src/pages/Stock/StockForm.jsx:899"
  ],
- "🛒 Produit de vente (comptoir)": [
-  "src/pages/Stock/StockList.jsx:1218"
- ],
  "🛒 Produits de vente": [
-  "src/pages/Stock/StockList.jsx:956"
+  "src/pages/Stock/StockList.jsx:873"
  ],
  "🛒 Vente": [
-  "src/pages/Stock/StockList.jsx:510"
+  "src/pages/Stock/StockList.jsx:470"
  ],
  "🛠️ Réparés non livrés": [
   "src/components/statistiques/ReparesNonLivres.jsx:27"
  ],
  "🟡 Faible": [
-  "src/pages/Stock/StockList.jsx:413"
+  "src/pages/Stock/StockList.jsx:373"
  ],
  "🟡 Faible ({0}/{1})": [
-  "src/pages/Stock/StockList.jsx:424"
+  "src/pages/Stock/StockList.jsx:384"
  ],
  "$_ca": [
   "serveur/services/statistiquesService.js:88"
@@ -2542,9 +2523,6 @@
  "2. Les règles de commission": [
   "src/utils/tutoriels.js:38"
  ],
- "2000 articles au plus à la fois": [
-  "serveur/controllers/stockController.js:1340"
- ],
  "3 à 30 caractères : lettres, chiffres, . _ - (sans espace)": [
   "src/pages/Login/Inscription.jsx:100"
  ],
@@ -2559,7 +2537,7 @@
   "serveur/services/echeancesClientsService.js:210"
  ],
  "300 articles au maximum par bon de transfert": [
-  "serveur/controllers/stockController.js:996"
+  "serveur/controllers/stockController.js:985"
  ],
  "4. Primes sur bénéfice clôturé": [
   "src/utils/tutoriels.js:42"
@@ -2737,10 +2715,10 @@
   "src/pages/Gardien/Gardien.jsx:169"
  ],
  "À votre première connexion de la journée, une fenêtre ☀ résume l'essentiel : les ventes et les réparations de la veille (ou du dernier jour d'activité), comparées au même jour de la semaine précédente, l'article le plus vendu, les alertes graves du gardien, les réparations en retard, les appareils réparés qui attendent leur client, les articles qui seront bientôt en rupture au rythme actuel, et les échéances clients du jour. Chaque phrase est cliquable et ouvre la bonne page. Elle ne s'ouvre qu'une fois par jour ; le bouton ☀ (nuage et soleil) en haut de l'écran la rouvre quand vous voulez. Calculé par SAFITECK à partir de vos chiffres, sans IA externe : gratuit et illimité.": [
-  "src/utils/nouveautes.js:106"
+  "src/utils/nouveautes.js:97"
  ],
  "ABC Distribution : 15 000 DT d'achats, 3 000 payés en espèces, 2 traites de 4 000 remises → la liste affiche 4 000 DT ; le compte montre 12 000 DT d'engagements. Au débit de la 1re traite, il reste 8 000 DT d'engagements.": [
-  "src/utils/nouveautes.js:186"
+  "src/utils/nouveautes.js:177"
  ],
  "Aben": [
   "src/constants/zones.js:12"
@@ -2864,7 +2842,7 @@
   "serveur/services/occasionStockService.js:300"
  ],
  "Achat moyen TTC / HT": [
-  "src/pages/Stock/StockList.jsx:638"
+  "src/pages/Stock/StockList.jsx:598"
  ],
  "achat non saisi": [
   "src/pages/VenteOccasion/VentesOccasion.jsx:550"
@@ -2882,10 +2860,10 @@
   "src/pages/Commercial/EtatTva.jsx:59"
  ],
  "Achats → Fournisseurs (double-clic) ; Achats → Factures d'achat → onglets « Échéances fournisseurs » et « Traites & chèques émis ».": [
-  "src/utils/nouveautes.js:187"
+  "src/utils/nouveautes.js:178"
  ],
  "Achats → Nouvelle facture d'achat → Mode de paiement.": [
-  "src/utils/nouveautes.js:178"
+  "src/utils/nouveautes.js:169"
  ],
  "Achats cumulés": [
   "src/pages/Atelier/Fournisseurs.jsx:131",
@@ -2905,7 +2883,7 @@
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:407"
  ],
  "Achats organisés : produits de vente, pièces atelier, appareils d'occasion": [
-  "src/utils/nouveautes.js:44"
+  "src/utils/nouveautes.js:35"
  ],
  "achats stock de la période : {0} DT": [
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:46"
@@ -2925,11 +2903,11 @@
  ],
  "Acheter un appareil d'occasion": [
   "src/components/venteOccasion/AchatAppareilModal.jsx:78",
-  "src/pages/Stock/StockList.jsx:902",
-  "src/pages/Stock/StockList.jsx:1172"
+  "src/pages/Stock/StockList.jsx:830",
+  "src/pages/Stock/StockList.jsx:1089"
  ],
  "Achetez ici un appareil d'occasion (téléphone, PC…) : il entre en stock à son prix d'achat exact. Vous le vendez ensuite depuis « Vente occasion ».": [
-  "src/pages/Stock/StockList.jsx:1169"
+  "src/pages/Stock/StockList.jsx:1086"
  ],
  "Achetez un téléphone ou un PC à un particulier : il entre en stock avec son prix d'achat, puis se vend par « Vente occasion ».": [
   "src/pages/Atelier/AchatsOccasion.jsx:84"
@@ -3138,16 +3116,16 @@
   "src/components/common/BoutonModeGrille.jsx:4"
  ],
  "Ahmed achète 160 DT, paie 90 DT en espèces et remet une traite de 50 DT : la liste affiche 20 DT ; la fiche montre 70 DT de créance totale, dont 50 DT en traite.": [
-  "src/utils/nouveautes.js:215"
+  "src/utils/nouveautes.js:206"
  ],
  "Ahmed Ben Ali": [
   "serveur/utils/smsModeles.js:33"
  ],
  "Ahmed doit 20 DT au Centre-ville et 80 DT au Lycée : la fiche affiche les deux lignes et un total de 100 DT. L'onglet « Échéances clients » annonce 1 500 DT de traites qui arrivent en janvier.": [
-  "src/utils/nouveautes.js:195"
+  "src/utils/nouveautes.js:186"
  ],
  "Ahmed vous devait 350 DT sur l'ancien carnet : Ancien solde → 350 DT, motif « Ancien carnet » → son reste à payer passe à 350 DT. Il donne un chèque de 200 DT : « Régler » → il reste 150 DT, plus 200 DT de chèque à encaisser. ABC Distribution : ancienne facture de 2 500 DT → reste à payer 2 500 DT, payée par traite le mois suivant.": [
-  "src/utils/nouveautes.js:169"
+  "src/utils/nouveautes.js:160"
  ],
  "Aide & vidéos": [
   "src/components/layout/Sidebar.jsx:151",
@@ -3158,7 +3136,7 @@
   "src/pages/Stock/StockHistory.jsx:16"
  ],
  "Ajout rapide": [
-  "serveur/controllers/stockController.js:748"
+  "serveur/controllers/stockController.js:737"
  ],
  "Ajouté au coût de l'appareil : il sortira du stock à ce coût le jour de la vente.": [
   "src/components/venteOccasion/FicheAppareilOccasion.jsx:181"
@@ -3211,7 +3189,7 @@
  "Ajouter un produit": [
   "src/components/commercial/BienDemarrer.jsx:17",
   "src/pages/Commercial/Comptoir.jsx:546",
-  "src/pages/Stock/StockList.jsx:1173"
+  "src/pages/Stock/StockList.jsx:1090"
  ],
  "Ajouter un produit : scanner ou écrire le code, ou le nom…": [
   "src/components/commercial/GrilleComptoirModal.jsx:84"
@@ -3231,7 +3209,7 @@
   "src/utils/raccourcis.js:30"
  ],
  "Ajouter une pièce": [
-  "src/pages/Stock/StockList.jsx:1173"
+  "src/pages/Stock/StockList.jsx:1090"
  ],
  "Ajouter une qualité": [
   "src/pages/Stock/TypesArticle.jsx:102"
@@ -3244,7 +3222,7 @@
  ],
  "Ajoutez au moins un article": [
   "src/pages/Stock/Promotions.jsx:72",
-  "serveur/controllers/stockController.js:995",
+  "serveur/controllers/stockController.js:984",
   "serveur/services/venteService.js:1428"
  ],
  "Ajoutez au moins un article (nom, ou code écrit / scanné)": [
@@ -3272,7 +3250,7 @@
   "src/components/commercial/RetourClientModal.jsx:384"
  ],
  "Ajoutez ici ce que vous vendez ou utilisez en réparation : nom, prix, quantité. Le stock se met ensuite à jour tout seul à chaque vente.": [
-  "src/pages/Stock/StockList.jsx:1170"
+  "src/pages/Stock/StockList.jsx:1087"
  ],
  "Ajoutez les articles, encaissez : le stock et la caisse se mettent à jour tout seuls": [
   "src/pages/Commercial/Comptoir.jsx:355"
@@ -3289,7 +3267,7 @@
   "src/pages/Atelier/Remuneration.jsx:599"
  ],
  "Ajuster": [
-  "src/pages/Stock/StockList.jsx:710"
+  "src/pages/Stock/StockList.jsx:652"
  ],
  "Ajustez depuis la liste ou par un achat": [
   "src/pages/Stock/ProduitForm.jsx:365"
@@ -3427,7 +3405,7 @@
   "src/pages/Stock/FicheArticle.jsx:66"
  ],
  "Anciennes créances et dettes : reprendre ce qu'on vous doit (ou ce que vous devez) d'avant SAFITECK": [
-  "src/utils/nouveautes.js:167"
+  "src/utils/nouveautes.js:158"
  ],
  "Anciens soldes": [
   "src/pages/Atelier/CompteFournisseur.jsx:27",
@@ -3473,7 +3451,7 @@
   "src/pages/Stock/StockHistory.jsx:40"
  ],
  "Annulation de consommation ({0})": [
-  "serveur/controllers/stockController.js:913"
+  "serveur/controllers/stockController.js:902"
  ],
  "Annulations en série": [
   "serveur/services/gardienService.js:204",
@@ -3609,11 +3587,11 @@
  ],
  "Appareil d'occasion": [
   "src/components/venteOccasion/FicheAppareilOccasion.jsx:77",
-  "src/pages/Stock/StockList.jsx:1294",
+  "src/pages/Stock/StockList.jsx:1188",
   "serveur/services/compteClientService.js:287"
  ],
  "Appareil d'occasion : 1 ligne = 1 appareil (ouvrez sa fiche)": [
-  "src/pages/Stock/StockList.jsx:778"
+  "src/pages/Stock/StockList.jsx:720"
  ],
  "Appareil d'occasion : ouvrez sa fiche (frais, modification, annulation de l'achat) ; il sort du stock par une vente occasion": [
   "serveur/routes/stockRoutes.js:17"
@@ -3889,9 +3867,9 @@
   "src/components/achats/LignesAchatTable.jsx:233"
  ],
  "Article introuvable": [
-  "serveur/controllers/stockController.js:942",
-  "serveur/controllers/stockController.js:1009",
-  "serveur/controllers/stockController.js:1120"
+  "serveur/controllers/stockController.js:931",
+  "serveur/controllers/stockController.js:998",
+  "serveur/controllers/stockController.js:1109"
  ],
  "Article introuvable dans cette boutique": [
   "serveur/services/propositionAchatService.js:147"
@@ -4031,7 +4009,7 @@
   "src/pages/Login/Conditions.jsx:17"
  ],
  "Atelier": [
-  "src/components/achats/destinationAchat.js:20",
+  "src/components/achats/destinationAchat.js:19",
   "src/components/layout/EspaceSwitch.jsx:35",
   "src/components/layout/EssaiTermine.jsx:17"
  ],
@@ -4165,14 +4143,11 @@
  ],
  "Aucun article": [
   "src/pages/Stock/Defectueux.jsx:219",
-  "serveur/controllers/stockController.js:1306"
+  "serveur/controllers/stockController.js:1295"
  ],
  "Aucun article acheté": [
   "src/pages/Atelier/CompteFournisseur.jsx:220",
   "src/pages/Clients/CompteClient.jsx:304"
- ],
- "Aucun article choisi": [
-  "serveur/controllers/stockController.js:1339"
  ],
  "Aucun article dans cette case": [
   "src/pages/Atelier/PropositionAchat.jsx:121"
@@ -4190,7 +4165,7 @@
   "src/pages/Stock/CatalogueArticles.jsx:208"
  ],
  "Aucun article ne correspond exactement à « {0} » — résultats pour « {1} ».": [
-  "src/pages/Stock/StockList.jsx:1155"
+  "src/pages/Stock/StockList.jsx:1072"
  ],
  "Aucun article pour le code {0}.": [
   "src/pages/Commercial/Comptoir.jsx:453"
@@ -4603,10 +4578,10 @@
   "src/components/common/ImportLignesModal.jsx:67"
  ],
  "Aucune ligne d'inventaire": [
-  "serveur/controllers/stockController.js:1148"
+  "serveur/controllers/stockController.js:1137"
  ],
  "Aucune ligne de stock": [
-  "src/pages/Stock/StockList.jsx:1166"
+  "src/pages/Stock/StockList.jsx:1083"
  ],
  "Aucune ligne pour cette période": [
   "src/pages/Stock/FicheArticle.jsx:339"
@@ -4615,7 +4590,7 @@
   "src/pages/marques/MarquesCRUD.jsx:273"
  ],
  "Aucune modification": [
-  "serveur/controllers/stockController.js:784"
+  "serveur/controllers/stockController.js:773"
  ],
  "Aucune nouveauté": [
   "serveur/controllers/nouveautesController.js:20"
@@ -4793,7 +4768,7 @@
   "src/pages/Users/UsersCRUD.jsx:1367"
  ],
  "Aussi dans les autres boutiques (articles de même référence)": [
-  "src/pages/Stock/StockList.jsx:1242"
+  "src/pages/Stock/StockList.jsx:1136"
  ],
  "Auteur": [
   "src/pages/Stock/FicheArticle.jsx:65"
@@ -5227,7 +5202,7 @@
   "src/components/commercial/imprimer.js:268"
  ],
  "Bon de commande : « Écran iPhone 11 » pour la réparation R20260137 → sur la fiche de la réparation : « Commandée », puis « Arrivée le 30/12 (BRF-2026-0012) » à la réception.": [
-  "src/utils/nouveautes.js:46"
+  "src/utils/nouveautes.js:37"
  ],
  "Bon de commande annulé": [
   "src/pages/Atelier/CommandesFournisseur.jsx:294",
@@ -5471,11 +5446,11 @@
   "serveur/controllers/boutiqueController.js:120"
  ],
  "Boutique de chaque article": [
-  "src/pages/Stock/StockList.jsx:96",
-  "src/pages/Stock/StockList.jsx:1018"
+  "src/pages/Stock/StockList.jsx:89",
+  "src/pages/Stock/StockList.jsx:935"
  ],
  "Boutique de destination identique": [
-  "serveur/controllers/stockController.js:981"
+  "serveur/controllers/stockController.js:970"
  ],
  "Boutique de la règle": [
   "serveur/controllers/remunerationController.js:135",
@@ -5492,7 +5467,7 @@
   "serveur/controllers/boutiqueController.js:141"
  ],
  "Boutique non autorisée : vous devez y avoir accès": [
-  "serveur/controllers/stockController.js:1091"
+  "serveur/controllers/stockController.js:1080"
  ],
  "Boutique non trouvée": [
   "serveur/controllers/boutiqueController.js:132",
@@ -5526,7 +5501,7 @@
   "src/components/layout/Header.jsx:184"
  ],
  "Briefing du matin : votre journée résumée en quelques phrases": [
-  "src/utils/nouveautes.js:105"
+  "src/utils/nouveautes.js:96"
  ],
  "Brouillon": [
   "src/components/achats/lignesAchat.js:73",
@@ -5638,7 +5613,7 @@
   "src/pages/Commercial/Comptoir.jsx:406"
  ],
  "Caisse comptoir : tapez « ecran ayfoun 11 » → « Aucun résultat exact — résultats pour « ecran iPhone 11 » » et l'article Écran iPhone 11 OLED est proposé.": [
-  "src/utils/nouveautes.js:89"
+  "src/utils/nouveautes.js:80"
  ],
  "Caisse déjà fermée": [
   "serveur/services/caisseService.js:274"
@@ -5761,7 +5736,7 @@
  "Catalogue": [
   "src/components/layout/Sidebar.jsx:139",
   "src/components/stock/ArticleRapideModal.jsx:79",
-  "src/pages/Stock/StockList.jsx:482"
+  "src/pages/Stock/StockList.jsx:442"
  ],
  "Catalogue : classé dans {0} (reclassement groupé)": [
   "serveur/routes/catalogueRoutes.js:58"
@@ -5832,7 +5807,7 @@
   "serveur/controllers/categorieController.js:319"
  ],
  "Catégorie obligatoire": [
-  "serveur/controllers/stockController.js:435"
+  "serveur/controllers/stockController.js:424"
  ],
  "Catégorie occasion introuvable": [
   "serveur/services/primesBeneficeService.js:180"
@@ -6014,7 +5989,7 @@
   "serveur/services/occasionStockService.js:324"
  ],
  "Cet article est un produit de vente : changez son usage en « Les deux » pour l'utiliser en réparation": [
-  "serveur/controllers/stockController.js:844"
+  "serveur/controllers/stockController.js:833"
  ],
  "Cet article peut générer une commission": [
   "src/pages/Stock/StockForm.jsx:986"
@@ -6047,7 +6022,7 @@
   "serveur/controllers/categorieController.js:243"
  ],
  "Cette combinaison existe déjà": [
-  "serveur/controllers/stockController.js:541"
+  "serveur/controllers/stockController.js:530"
  ],
  "Cette facture ressemble à {0}{1} du {2}, {3} DT, déjà validée. Est-ce bien une autre facture ?": [
   "serveur/controllers/depensesController.js:574"
@@ -6077,10 +6052,10 @@
   "serveur/controllers/panneController.js:209"
  ],
  "Cette pièce appartient au stock d'une autre boutique": [
-  "serveur/controllers/stockController.js:840"
+  "serveur/controllers/stockController.js:829"
  ],
  "Cette pièce est déjà \"{0}\". Impossible de l'annuler.": [
-  "serveur/controllers/stockController.js:905"
+  "serveur/controllers/stockController.js:894"
  ],
  "Cette promotion est déjà terminée": [
   "serveur/services/promotionService.js:203"
@@ -6171,11 +6146,8 @@
  "Changer de mode de paiement": [
   "src/utils/raccourcis.js:49"
  ],
- "Changer l'usage de {0} article(s)": [
-  "src/pages/Stock/StockList.jsx:1206"
- ],
  "Changer la qualité d'un article est réservé à l'administrateur": [
-  "serveur/controllers/stockController.js:605"
+  "serveur/controllers/stockController.js:594"
  ],
  "Changer le mode de stock": [
   "src/pages/Atelier/ParametresAtelier.jsx:110"
@@ -6208,7 +6180,7 @@
   "src/components/statistiques/RepartitionDepensesModal.jsx:11"
  ],
  "Chaque ligne demande un article et une quantité entière (≥ 1)": [
-  "serveur/controllers/stockController.js:991"
+  "serveur/controllers/stockController.js:980"
  ],
  "Chaque livraison d'un fournisseur entre en stock tout de suite, avec ou sans bon de commande. À la fin du mois, cochez ses bons de livraison et créez {0}.": [
   "src/pages/Atelier/ReceptionsFournisseur.jsx:232"
@@ -6224,7 +6196,7 @@
   "src/pages/Atelier/Remuneration.jsx:353"
  ],
  "Chaque traite ou chèque client affiche maintenant son état : reçu, remis à la banque, à échéance, échu, encaissé, rejeté ou remplacé. Les boutons de la ligne permettent de le remettre à la banque, de confirmer l'encaissement avec la date réelle, de le rejeter ou de le remplacer par un nouveau titre ou un paiement lié à l'ancien. En cas de rejet, le montant revient tout seul dans le « Reste à payer » du client. La fiche client a de nouveaux onglets : articles achetés, règlements, crédits libres, traites, chèques, avances, retours et avoirs, échéances, et un relevé chronologique filtrable par période qui donne le solde antérieur, le solde final et le solde actuel. Un réglage permet aussi de compter les titres en attente dans la limite de crédit des employés.": [
-  "src/utils/nouveautes.js:204"
+  "src/utils/nouveautes.js:195"
  ],
  "Chaque tranche doit avoir une date et un montant": [
   "src/components/venteOccasion/VenteOccasionModal.jsx:322"
@@ -6278,7 +6250,7 @@
   "src/pages/Statistiques/tabs/BeneficeFamillesTab.jsx:147"
  ],
  "Chargeur 45 W vendu 35 DT : promotion à 25 DT du 21/11/2026 au 05/12/2026 → il passe à 25 DT à la caisse jusqu'au 05/12, et revient à 35 DT le 06/12 au matin.": [
-  "src/utils/nouveautes.js:152"
+  "src/utils/nouveautes.js:143"
  ],
  "Chargeur, boîte…": [
   "src/components/venteOccasion/AchatAppareilModal.jsx:129"
@@ -6494,7 +6466,7 @@
   "src/pages/Atelier/StockOperations.jsx:73"
  ],
  "Choisissez la boutique de départ et la boutique d'arrivée": [
-  "serveur/controllers/stockController.js:980"
+  "serveur/controllers/stockController.js:969"
  ],
  "Choisissez la catégorie": [
   "src/components/venteOccasion/AchatAppareilModal.jsx:57",
@@ -6527,9 +6499,6 @@
  ],
  "Choisissez le fournisseur dans la liste pour suivre {0} jusqu'au débit (sinon la facture est comptée payée tout de suite).": [
   "src/pages/Atelier/FactureAchatEditor.jsx:109"
- ],
- "Choisissez le nouvel usage": [
-  "src/pages/Stock/StockList.jsx:1208"
  ],
  "Choisissez le type d'article": [
   "src/components/stock/ArticleRapideModal.jsx:48"
@@ -6595,10 +6564,10 @@
   "serveur/services/assistant/connaissances.js:31"
  ],
  "Classer": [
-  "src/pages/Stock/StockList.jsx:1229"
+  "src/pages/Stock/StockList.jsx:1123"
  ],
  "Classer les articles sélectionnés dans le catalogue": [
-  "src/pages/Stock/StockList.jsx:855"
+  "src/pages/Stock/StockList.jsx:797"
  ],
  "Classer par": [
   "src/pages/Commercial/Analyses.jsx:180",
@@ -6725,13 +6694,13 @@
   "src/pages/Clients/ClientsList.jsx:503"
  ],
  "Clients : « Reste à payer » = ce qu'il reste vraiment à réclamer": [
-  "src/utils/nouveautes.js:213"
+  "src/utils/nouveautes.js:204"
  ],
  "Clients → colonne « Reste à payer » ; fiche client → « Compte du client ».": [
-  "src/utils/nouveautes.js:216"
+  "src/utils/nouveautes.js:207"
  ],
  "Clients → fiche client → Compte du client → « Ancien solde » ; Achats → Fournisseurs (double-clic) → « Ancien solde » ; onglet « Anciens soldes » des deux comptes.": [
-  "src/utils/nouveautes.js:170"
+  "src/utils/nouveautes.js:161"
  ],
  "Clients à créer": [
   "src/pages/Clients/ClientsList.jsx:551"
@@ -6832,7 +6801,7 @@
   "serveur/controllers/rapportsController.js:78"
  ],
  "CMP invalide": [
-  "serveur/controllers/stockController.js:597"
+  "serveur/controllers/stockController.js:586"
  ],
  "CMUP {0}{1}": [
   "src/pages/Commercial/Comptoir.jsx:488"
@@ -6877,7 +6846,7 @@
   "src/pages/Commercial/CopiesInternes.jsx:125"
  ],
  "Cochez des ventes déjà faites (factures, factures de tickets, tickets, BL) : chacune devient une copie identique avec son propre numéro FA (FA-2026-0001, 0002…), dans une série à part qui ne touche jamais la vraie série. Une vente n'est copiée qu'une fois, et un ticket déjà repris dans une facture de tickets copiée (ou un BL et sa facture) ne l'est pas une deuxième fois. Les copies ne comptent dans aucun chiffre (CA, TVA, stock, primes, soldes). Les ventes « Client comptoir » peuvent être regroupées en une seule copie, au nom d'un client si vous le choisissez. Dans le détail : « Aperçu » (la facture en A4) et, pour vous seul, « Enregistrer en PDF » (fichier « Copie interne FA-….pdf », avec la mention « Copie interne — document sans valeur de facture » en bas de page). Vos employés qui ont le droit « copies internes » les voient dans un menu « Factures », sans jamais voir la vraie vente ; vous, vous voyez le badge COPIE et le vrai numéro.": [
-  "src/utils/nouveautes.js:132"
+  "src/utils/nouveautes.js:123"
  ],
  "Cochez les bons de livraison qui figurent sur la facture du fournisseur.": [
   "src/pages/Atelier/ReceptionsFournisseur.jsx:265"
@@ -7436,7 +7405,7 @@
   "src/pages/Organisations/OrganisationsCRUD.jsx:703"
  ],
  "Copies internes de factures : votre propre série FA, à l'écran seulement": [
-  "src/utils/nouveautes.js:131"
+  "src/utils/nouveautes.js:122"
  ],
  "Correction": [
   "src/pages/Stock/FicheArticle.jsx:29"
@@ -7595,7 +7564,7 @@
   "src/pages/Commercial/DashboardCommerce.jsx:77"
  ],
  "Créances clients : par boutique, relevé PDF / Excel et prévisions d'encaissement": [
-  "src/utils/nouveautes.js:193"
+  "src/utils/nouveautes.js:184"
  ],
  "Créances clients (total)": [
   "src/pages/Commercial/RapportCommercial.jsx:49",
@@ -7610,7 +7579,7 @@
   "src/pages/History/HistoryView.jsx:221"
  ],
  "Création de la ligne de stock": [
-  "serveur/controllers/stockController.js:528"
+  "serveur/controllers/stockController.js:517"
  ],
  "Création de la ligne de stock (copie depuis une autre boutique)": [
   "serveur/services/boutiquesArticleService.js:89"
@@ -7950,7 +7919,7 @@
   "src/pages/Stock/CatalogueArticles.jsx:80"
  ],
  "Dans « Modifier » une vente occasion, le bouton « Encaisser » marche aussi sur une tranche que vous venez d’ajouter ou de modifier : écrivez le montant, cliquez « Encaisser » puis ✓ — la vente est enregistrée et la tranche encaissée en une fois. Les tranches doivent toujours être égales au reste à payer. Et supprimer une tranche non encaissée (🗑) ajoute son montant à la tranche précédente non encaissée (ou à la suivante s'il n'y en a pas) : le total reste juste.": [
-  "src/utils/nouveautes.js:54"
+  "src/utils/nouveautes.js:45"
  ],
  "dans {0} % des cas": [
   "src/components/reparations/DiagnosticPropose.jsx:122"
@@ -7962,7 +7931,7 @@
   "src/components/common/ImportLignesModal.jsx:106"
  ],
  "Dans le compte d'un client ou d'un fournisseur, le bouton « Ancien solde » enregistre un montant dû d'avant SAFITECK, ou un crédit sans facture enregistrée : date d'origine, montant, motif, observation, boutique, et si vous les avez l'échéance et la référence (n° de l'ancienne facture, du carnet…). Le montant s'ajoute au « Reste à payer », au relevé et aux échéances, sans créer de vente, d'achat, de mouvement de stock, de dépense, de chiffre d'affaires ni de bénéfice. On le règle ensuite comme d'habitude (espèces, virement, chèque, traite), en une ou plusieurs fois, depuis l'onglet « Anciens soldes ». Un administrateur peut aussi saisir une régularisation, qui augmente ou diminue le reste à payer. Tant qu'un ancien solde n'a reçu aucun règlement, on peut l'annuler avec un motif.": [
-  "src/utils/nouveautes.js:168"
+  "src/utils/nouveautes.js:159"
  ],
  "Dans les « Préférences d'impression » du pilote : choisissez le papier 80 mm ou 58 mm (le même que dans Safiteck).": [
   "src/components/commercial/ImprimantePosteModal.jsx:20"
@@ -7983,7 +7952,7 @@
   "src/components/commercial/ImprimantePosteModal.jsx:33"
  ],
  "Dans une commande, un bon de livraison ou une facture d'achat, chaque article montre s'il est un produit de vente, une pièce atelier ou les deux, et un filtre limite la liste. Les appareils d'occasion n'y sont plus proposés. Un nouvel article créé pendant la saisie demande sa destination. Chaque document d'achat peut avoir une « Destination » qui filtre les articles proposés. La liste des factures d'achat sépare ce qui est acheté pour la vente et pour l'atelier, avec un filtre par destination. Nouvel onglet Achats → « Appareils d'occasion » : tous les appareils achetés aux particuliers, par période. Enfin, une ligne de bon de commande peut porter « Pour la réparation n° … » : la fiche de la réparation montre la pièce commandée, puis arrivée.": [
-  "src/utils/nouveautes.js:45"
+  "src/utils/nouveautes.js:36"
  ],
  "Dar Allouch": [
   "src/constants/zones.js:19"
@@ -8131,10 +8100,10 @@
   "src/pages/Atelier/StockOperations.jsx:155"
  ],
  "de départ": [
-  "serveur/controllers/stockController.js:983"
+  "serveur/controllers/stockController.js:972"
  ],
  "de destination": [
-  "serveur/controllers/stockController.js:983"
+  "serveur/controllers/stockController.js:972"
  ],
  "de la main-d'œuvre": [
   "src/pages/Atelier/Remuneration.jsx:114"
@@ -8318,7 +8287,7 @@
   "src/components/sms/ParametresSms.jsx:61"
  ],
  "Delta invalide (1 ou -1)": [
-  "serveur/controllers/stockController.js:723"
+  "serveur/controllers/stockController.js:712"
  ],
  "Demande du fournisseur…": [
   "src/components/commercial/ActionsTitreFournisseur.jsx:70"
@@ -8581,7 +8550,7 @@
   "src/pages/Atelier/Remuneration.jsx:528"
  ],
  "Dès que l'appareil et la panne sont choisis dans une nouvelle réparation, une carte « Diagnostic proposé » apparaît sous la panne : le prix habituel (avec la fourchette), le délai habituel, le pourcentage d'appareils réparés et la pièce utilisée le plus souvent, avec la quantité en stock dans votre boutique. Tout est calculé à partir de vos propres réparations terminées des 2 dernières années (même modèle, sinon même marque, sinon même objet), sans IA externe : gratuit, illimité, aucune donnée ne sort. Si la boutique n'a pas encore de cas, les cas de vos autres boutiques sont utilisés. Le bouton « Utiliser ce prix » remplit le prix (ou l'estimation si « Prix à définir » est coché) ; le prix reste modifiable. Plus vous travaillez, plus les propositions sont justes, et un nouvel employé donne le même prix que vous.": [
-  "src/utils/nouveautes.js:123"
+  "src/utils/nouveautes.js:114"
  ],
  "Des règlements fournisseur sont affectés à cette facture : annulez-les d'abord": [
   "serveur/services/achatService.js:756"
@@ -8664,7 +8633,7 @@
   "src/components/stock/ArticleRapideModal.jsx:66"
  ],
  "Désignation du produit (ou catégorie) obligatoire": [
-  "serveur/controllers/stockController.js:435"
+  "serveur/controllers/stockController.js:424"
  ],
  "Désignation obligatoire": [
   "serveur/models/CommandeFournisseur.js:15",
@@ -8764,7 +8733,7 @@
   "src/pages/Reparations/ReparationDetail.jsx:1311"
  ],
  "Diagnostic et prix proposés à la réception : SAFITECK apprend de vos réparations": [
-  "src/utils/nouveautes.js:122"
+  "src/utils/nouveautes.js:113"
  ],
  "Diagnostic mis à jour": [
   "src/pages/Reparations/ReparationDetail.jsx:1839"
@@ -8777,7 +8746,7 @@
   "src/components/common/DicteeBouton.jsx:70"
  ],
  "Dictée vocale dans la fiche de réparation": [
-  "src/utils/nouveautes.js:71"
+  "src/utils/nouveautes.js:62"
  ],
  "Dicter": [
   "src/components/common/DicteeBouton.jsx:87"
@@ -8893,7 +8862,7 @@
   "src/components/atelier/PrimeBeneficeModal.jsx:327"
  ],
  "Donnez à un produit un « Prix de gros » (facultatif, par boutique) et cochez « Client revendeur » sur la fiche de vos clients professionnels (réparateurs, magasins…). À la vente comptoir et sur les factures, devis et BL, un client revendeur paie automatiquement le prix de gros (badge GROS, prix normal barré) ; les autres clients paient le prix normal. Si une promotion est en cours, le prix le plus bas des deux est proposé. Le prix reste modifiable à la main.": [
-  "src/utils/nouveautes.js:142"
+  "src/utils/nouveautes.js:133"
  ],
  "dont {0} échu": [
   "src/pages/Clients/ClientsList.jsx:460"
@@ -8974,7 +8943,7 @@
   "src/pages/Stock/FicheArticle.jsx:342"
  ],
  "Double-cliquez sur un article : une seule fenêtre s'ouvre. En haut, on voit le classement, les cumuls achetés et vendus, les dates du dernier achat et de la dernière vente, et les prix selon vos droits. Dessous, le stock réel, le disponible et les ventes de chaque boutique ou dépôt, puis le total global. Cliquez une boutique (ou le total) pour voir ses mouvements : onglets Ventes, Achats (avec frais, coût final et CMUP), Transferts, Modifications (prix, référence, classement, TVA) et Journal de stock (avant, entrée, sortie, après). Le bouton « Transférer le stock » est déjà rempli avec l'article. Double-cliquez sur une ligne pour ouvrir le justificatif.": [
-  "src/utils/nouveautes.js:223"
+  "src/utils/nouveautes.js:214"
  ],
  "Doublon exclu": [
   "src/components/atelier/ui.jsx:80"
@@ -9113,7 +9082,7 @@
  ],
  "Échéances clients": [
   "src/pages/Commercial/Reglements.jsx:28",
-  "src/utils/nouveautes.js:197",
+  "src/utils/nouveautes.js:188",
   "serveur/services/echeancesClientsService.js:197"
  ],
  "Échéances dépassées": [
@@ -9169,7 +9138,7 @@
   "serveur/utils/smsModeles.js:36"
  ],
  "Écran iPhone 11 vendu 120 DT, prix de gros 95 DT : un particulier paie 120 DT ; « Phone Sfax » (client revendeur) paie 95 DT.": [
-  "src/utils/nouveautes.js:143"
+  "src/utils/nouveautes.js:134"
  ],
  "Écran réparé il y a {0} jours{1}, aucune protection achetée depuis.": [
   "serveur/services/relanceService.js:140"
@@ -9291,7 +9260,7 @@
   "src/pages/Atelier/ParametresAtelier.jsx:260"
  ],
  "En alerte": [
-  "src/pages/Stock/StockList.jsx:923"
+  "src/pages/Stock/StockList.jsx:851"
  ],
  "En attente": [
   "src/components/reparations/DiagnosticSection.jsx:198",
@@ -9316,8 +9285,7 @@
   "src/components/sms/ParametresSms.jsx:97"
  ],
  "En commande": [
-  "src/pages/Atelier/PropositionAchat.jsx:115",
-  "src/pages/Stock/StockList.jsx:675"
+  "src/pages/Atelier/PropositionAchat.jsx:115"
  ],
  "En concurrence : seule la règle la plus précise s'applique (à précision égale : la priorité, puis la plus récente).": [
   "serveur/services/chevauchementsReglesService.js:109"
@@ -9601,13 +9569,13 @@
  "Entrée en stock": [
   "src/pages/Stock/EntreeStockModal.jsx:110",
   "src/utils/tutoriels.js:58",
-  "serveur/controllers/stockController.js:1115"
+  "serveur/controllers/stockController.js:1104"
  ],
  "Entrée en stock : +{0} à {1} HT": [
-  "serveur/controllers/stockController.js:1137"
+  "serveur/controllers/stockController.js:1126"
  ],
  "Entrée en stock (quantité + prix d'achat)": [
-  "src/pages/Stock/StockList.jsx:778"
+  "src/pages/Stock/StockList.jsx:720"
  ],
  "Entrée en stock ou facture d'achat": [
   "src/pages/Stock/EntreeStockModal.jsx:86"
@@ -9619,7 +9587,7 @@
   "serveur/controllers/historyController.js:209"
  ],
  "EntreeStock": [
-  "serveur/controllers/stockController.js:1127"
+  "serveur/controllers/stockController.js:1116"
  ],
  "Entreprise assujettie à la TVA : une facture ou un BL ne se valide pas avec un article dont la TVA n'est pas renseignée (au comptoir : simple avertissement)": [
   "src/pages/Atelier/ParametresAtelier.jsx:345"
@@ -10217,7 +10185,7 @@
   "src/pages/Clients/ClientsList.jsx:841"
  ],
  "Êtes-vous sûr de vouloir supprimer les {0} lignes sélectionnées ? Cette action est irréversible.": [
-  "src/pages/Stock/StockList.jsx:1331"
+  "src/pages/Stock/StockList.jsx:1225"
  ],
  "Étiquettes": [
   "src/components/stock/EtiquettesModal.jsx:104",
@@ -10573,7 +10541,7 @@
   "src/components/commercial/imprimer.js:254"
  ],
  "Facture d'achat : acompte payé tout de suite, ou traite / chèque suivi": [
-  "src/utils/nouveautes.js:175"
+  "src/utils/nouveautes.js:166"
  ],
  "Facture d'achat {0} ({1})": [
   "src/pages/Atelier/CommandesFournisseur.jsx:305"
@@ -10616,7 +10584,7 @@
   "serveur/services/venteService.js:1011"
  ],
  "Facture de 1 000 DT, acompte de 300 DT en espèces → reste à payer 700 DT. Facture de 600 DT payée par traite au 11/02 → 600 DT « à débiter » dans « Traites & chèques émis ».": [
-  "src/utils/nouveautes.js:177"
+  "src/utils/nouveautes.js:168"
  ],
  "facture de tickets": [
   "serveur/services/venteService.js:1015"
@@ -10651,7 +10619,7 @@
   "src/components/commercial/DocumentView.jsx:261"
  ],
  "Facture FA-2026-0005 cochée → copie FA-2026-0001, mêmes lignes, même client, même total. Votre employé ouvre « Factures » : il voit FA-2026-0001.": [
-  "src/utils/nouveautes.js:133"
+  "src/utils/nouveautes.js:124"
  ],
  "Facture finalisée : stock et coûts mis à jour": [
   "src/pages/Atelier/FactureAchatView.jsx:66"
@@ -10912,13 +10880,13 @@
   "src/pages/Atelier/Remuneration.jsx:34"
  ],
  "Fiche article : stock de toutes les boutiques et historique complet": [
-  "src/utils/nouveautes.js:222"
+  "src/utils/nouveautes.js:213"
  ],
  "Fiche client → Compte du client ; Règlements → onglet « Échéances clients ».": [
-  "src/utils/nouveautes.js:196"
+  "src/utils/nouveautes.js:187"
  ],
  "Fiche et historique (ou double-clic sur la ligne)": [
-  "src/pages/Stock/StockList.jsx:1180"
+  "src/pages/Stock/StockList.jsx:1097"
  ],
  "fiche, ticket, QR code de suivi pour le client": [
   "src/pages/Login/Inscription.jsx:29"
@@ -11098,7 +11066,7 @@
   "src/pages/Users/UsersCRUD.jsx:183"
  ],
  "Fournisseurs : « Reste à payer », compte détaillé, traites et chèques suivis jusqu'au débit": [
-  "src/utils/nouveautes.js:184"
+  "src/utils/nouveautes.js:175"
  ],
  "fournisseurs, commandes, factures d'achat": [
   "src/pages/Organisations/OrganisationsCRUD.jsx:48"
@@ -11198,7 +11166,7 @@
  "Gardien": [
   "src/components/layout/Sidebar.jsx:129",
   "src/pages/Gardien/Gardien.jsx:132",
-  "src/utils/nouveautes.js:117"
+  "src/utils/nouveautes.js:108"
  ],
  "Gardien : {0} à regarder{1}.": [
   "serveur/services/briefingService.js:203"
@@ -11207,7 +11175,7 @@
   "serveur/services/briefingService.js:205"
  ],
  "Gardien anti-fraude : SAFITECK surveille ce qui sort de l'habitude": [
-  "src/utils/nouveautes.js:113"
+  "src/utils/nouveautes.js:104"
  ],
  "Générale": [
   "src/pages/Atelier/Remuneration.jsx:273",
@@ -11272,7 +11240,7 @@
   "serveur/controllers/venteController.js:370"
  ],
  "Gros": [
-  "src/pages/Stock/StockList.jsx:577"
+  "src/pages/Stock/StockList.jsx:537"
  ],
  "groupBy invalide": [
   "serveur/controllers/rapportsController.js:44",
@@ -11626,7 +11594,7 @@
   "src/pages/Commercial/Comptoir.jsx:634"
  ],
  "Imprimer les étiquettes (code-barres, référence, prix)": [
-  "src/pages/Stock/StockList.jsx:876"
+  "src/pages/Stock/StockList.jsx:804"
  ],
  "Imprimer, ou choisir « Enregistrer en PDF »": [
   "src/pages/Atelier/CompteFournisseur.jsx:125"
@@ -11774,7 +11742,7 @@
  ],
  "Introuvable": [
   "src/pages/Stock/StockBoutiques.jsx:28",
-  "serveur/controllers/stockController.js:1251",
+  "serveur/controllers/stockController.js:1240",
   "serveur/controllers/typeArticlesController.js:78"
  ],
  "Inventaire": [
@@ -11786,7 +11754,7 @@
   "src/pages/Stock/StockHistory.jsx:61"
  ],
  "Inventaire enregistré": [
-  "serveur/controllers/stockController.js:1194"
+  "serveur/controllers/stockController.js:1183"
  ],
  "Inventaires": [
   "src/components/atelier/HistoriqueStock.jsx:59"
@@ -11801,7 +11769,7 @@
   "src/pages/Atelier/StockOperations.jsx:163"
  ],
  "iPhone 11 + « Écran cassé » → « D'après 23 réparations semblables : prix habituel 175 DT (165 – 185 DT), délai habituel 1 jour, réparés 96 %, pièce habituelle LCD OLED dans 91 % des cas, 3 en stock ».": [
-  "src/utils/nouveautes.js:124"
+  "src/utils/nouveautes.js:115"
  ],
  "J'accepte les {0} et le traitement de mes données pour la gestion de mon compte.": [
   "src/pages/Login/Inscription.jsx:271"
@@ -12006,7 +11974,7 @@
   "src/components/venteOccasion/FicheAppareilOccasion.jsx:46"
  ],
  "L'inventaire nécessite le mode de stock détaillé": [
-  "serveur/controllers/stockController.js:1162"
+  "serveur/controllers/stockController.js:1151"
  ],
  "L'objet est obligatoire": [
   "src/components/reparations/QuickCreateMarqueModal.jsx:47",
@@ -12021,7 +11989,7 @@
   "serveur/controllers/marqueController.js:165"
  ],
  "L'onglet « Relance clients » de la page Clients repère vos clients habitués (au moins 3 visites en 2 ans) qui ne viennent plus : absents depuis plus de 2,5 fois leur rythme habituel. Elle propose aussi deux bonnes occasions : un contrôle pour une batterie changée il y a 12 à 24 mois, et un verre trempé pour un écran réparé il y a 15 jours à 6 mois, s'ils n'en ont pas acheté depuis. Pour chaque client : la raison, ce qu'il a dépensé, et un message déjà écrit (modifiable). Envoyez-le par SMS (si l'option est active), par WhatsApp ou appelez, ou écartez le client. Rien ne part tout seul. Un client relancé n'est plus proposé pendant 60 jours, un client écarté pendant 6 mois. La page compte combien de clients relancés sont revenus dans les 30 jours. Calculé par SAFITECK, sans IA externe.": [
-  "src/utils/nouveautes.js:97"
+  "src/utils/nouveautes.js:88"
  ],
  "L'ordre doit être un nombre positif": [
   "serveur/controllers/categorieController.js:119",
@@ -12039,7 +12007,7 @@
   "serveur/models/plugins/tenantPlugin.js:72"
  ],
  "La boutique « {0} » a le stock désactivé : transfert impossible": [
-  "serveur/controllers/stockController.js:1029"
+  "serveur/controllers/stockController.js:1018"
  ],
  "La boutique est obligatoire": [
   "serveur/models/plugins/tenantPlugin.js:82"
@@ -12066,7 +12034,7 @@
   "serveur/controllers/clientController.js:217"
  ],
  "La colonne « Qté vendue » est affichée à côté du stock. Par défaut, elle compte les ventes du 1er janvier à aujourd'hui (comptant et crédit, retours déduits). Les réparations atelier, les transferts et les inventaires ne sont pas comptés. Choisissez l'année précédente, un semestre, un trimestre, un mois ou des dates libres, et les ventes de votre boutique, d'une autre ou de toutes vos boutiques. Cliquez sur le titre de la colonne pour trier.": [
-  "src/utils/nouveautes.js:233"
+  "src/utils/nouveautes.js:224"
  ],
  "La commission est déjà dans ce mois": [
   "serveur/controllers/remunerationController.js:608"
@@ -12150,7 +12118,7 @@
   "serveur/controllers/exportController.js:299"
  ],
  "La liste des clients affiche « Reste à payer » : ventes, réparations non facturées et ventes occasion, moins tout ce qui est réglé. Les traites et chèques reçus sont déduits dès leur réception. Ils restent signalés (« + X en titres ») jusqu'à leur encaissement. Le total en haut compte tous les clients filtrés. Nouveaux filtres : crédit libre positif ou nul, compte soldé, avec traite, avec chèque, en retard, avec avance, montant minimum, et un tri par reste à payer. Le bouton « Colonnes » ajoute achats cumulés, créance totale, dernier achat, dernier règlement, documents à crédit et état du compte. Sur la fiche client, le « Compte du client » détaille chaque document : encaissé, traites, chèques, avoirs, crédit libre, échéance. La flèche affiche les articles.": [
-  "src/utils/nouveautes.js:214"
+  "src/utils/nouveautes.js:205"
  ],
  "La liste des clients est requise": [
   "serveur/controllers/exportController.js:154"
@@ -12159,7 +12127,7 @@
   "serveur/controllers/exportController.js:280"
  ],
  "La liste des fournisseurs affiche « Reste à payer » : ce que vous devez encore et qui n'est couvert par rien. Une traite ou un chèque remis au fournisseur est déduit tout de suite. Il reste signalé (« + X en titres ») jusqu'au débit. Filtres par état du compte, montant, échéance et boutique, tri par montant, et colonnes facultatives (achats, réglé, traites, chèques, engagement, dates, état). Double-clic : le compte du fournisseur, avec ses factures (lignes, n° fournisseur, échéances), les articles achetés, les règlements, les traites, les chèques, les avances, les retours, les échéances et un relevé par période (PDF ou Excel). Chaque traite ou chèque se suit : émis, remis, à échéance, échu, débité, rejeté (le montant revient dans le reste à payer) ou remplacé. On peut payer plusieurs factures à la fois ou verser une avance sans facture. Deux nouveaux onglets dans Achats : « Échéances fournisseurs » (sorties prévues aujourd'hui, sur 7 et 30 jours et par mois) et « Traites & chèques émis ».": [
-  "src/utils/nouveautes.js:185"
+  "src/utils/nouveautes.js:176"
  ],
  "La liste des réparateurs est requise": [
   "serveur/controllers/exportController.js:321"
@@ -12283,10 +12251,10 @@
   "src/components/commercial/ActionsTitre.jsx:42"
  ],
  "La traite de 50 DT d'Ahmed revient impayée : bouton « Rejeté », motif « provision insuffisante » → son reste à payer passe de 20 à 70 DT. Il apporte un chèque : bouton « Remplacer » → le chèque est lié à l'ancienne traite.": [
-  "src/utils/nouveautes.js:205"
+  "src/utils/nouveautes.js:196"
  ],
  "La TVA de ce produit est figée : il a déjà eu des mouvements de stock.": [
-  "serveur/controllers/stockController.js:637"
+  "serveur/controllers/stockController.js:626"
  ],
  "La valeur '{0}' existe déjà pour le champ '{1}'": [
   "serveur/middleware/errorHandler.js:21"
@@ -12419,7 +12387,7 @@
   "src/pages/Login/Conditions.jsx:13"
  ],
  "Le code « {0} » est déjà utilisé par un autre article.": [
-  "serveur/controllers/stockController.js:478"
+  "serveur/controllers/stockController.js:467"
  ],
  "Le code de la boutique est obligatoire": [
   "serveur/models/Boutique.js:21"
@@ -12680,8 +12648,8 @@
   "serveur/models/Reparation.js:191"
  ],
  "Le produit « {0} » existe déjà. Modifiez sa quantité ou changez le nom.": [
-  "serveur/controllers/stockController.js:464",
-  "serveur/controllers/stockController.js:474"
+  "serveur/controllers/stockController.js:453",
+  "serveur/controllers/stockController.js:463"
  ],
  "Le réglage de l'imprimante est propre à chaque caisse : faites-le sur chaque poste.": [
   "src/components/commercial/ImprimantePosteModal.jsx:41"
@@ -12744,10 +12712,7 @@
   "src/utils/tutoriels.js:48"
  ],
  "Le stock, les prix et l'historique des articles ne changent pas. Leurs ventes passées comptent dans ce niveau du catalogue.": [
-  "src/pages/Stock/StockList.jsx:1246"
- ],
- "Le stock, les prix et l'historique ne changent pas. Les appareils d'occasion ne sont pas concernés. Chaque changement est noté dans l'historique de l'article.": [
-  "src/pages/Stock/StockList.jsx:1225"
+  "src/pages/Stock/StockList.jsx:1140"
  ],
  "Le tableau de bord Vente": [
   "src/utils/tutoriels.js:72",
@@ -12815,10 +12780,10 @@
   "src/components/commercial/DocumentView.jsx:342"
  ],
  "Les appareils d'occasion ne se transfèrent pas entre boutiques": [
-  "serveur/controllers/stockController.js:1012"
+  "serveur/controllers/stockController.js:1001"
  ],
  "Les articles « les deux » apparaissent dans les deux listes.": [
-  "src/pages/Stock/StockList.jsx:966"
+  "src/pages/Stock/StockList.jsx:883"
  ],
  "Les articles cochés reviendront en stock.": [
   "src/components/commercial/DocumentView.jsx:122"
@@ -12844,9 +12809,6 @@
  "Les articles sortiront du stock.": [
   "src/components/commercial/DocumentView.jsx:122"
  ],
- "Les cartes du haut comptent l'onglet affiché (pièces, produits de vente ou appareils d'occasion), avec une nouvelle carte « Valeur du stock (coût) » pour qui voit les coûts. Cochez plusieurs articles puis « Changer l'usage… » : pièce de réparation, produit de vente ou les deux, en une fois (noté dans l'historique). Nouvelle colonne « En commande » : la quantité commandée au fournisseur et pas encore reçue. Le bouton « Commander » prépare un bon de commande en brouillon avec les articles cochés. Les badges Vente / Atelier / Mixte des achats ont les mêmes couleurs que la page Stock.": [
-  "src/utils/nouveautes.js:36"
- ],
  "Les charges communes sont déduites seulement du résultat global. Idéal pour un petit atelier qui vend aussi des accessoires.": [
   "src/pages/Commercial/ResultatFinancier.jsx:18"
  ],
@@ -12864,9 +12826,6 @@
  ],
  "Les dépenses suivront à nouveau le dossier (comptées à sa livraison).": [
   "src/components/reparations/DepensesDossierCard.jsx:50"
- ],
- "les deux": [
-  "serveur/controllers/stockController.js:1351"
  ],
  "Les deux (vente et atelier)": [
   "src/components/stock/ArticleRapideModal.jsx:88"
@@ -12896,7 +12855,7 @@
   "src/components/common/ImportLignesModal.jsx:214"
  ],
  "Les listes se retrouvent comme vous les avez laissées ; « Consulter » sur téléphone": [
-  "src/utils/nouveautes.js:159"
+  "src/utils/nouveautes.js:150"
  ],
  "les mêmes lignes": [
   "src/components/commercial/DocumentView.jsx:90"
@@ -12992,7 +12951,7 @@
   "src/components/venteOccasion/VenteOccasionModal.jsx:560"
  ],
  "Les transferts nécessitent le mode de stock détaillé (boutique {0})": [
-  "serveur/controllers/stockController.js:1027"
+  "serveur/controllers/stockController.js:1016"
  ],
  "Les transferts SAFITECK sont reçus aussitôt : rien ne reste en transit.": [
   "src/pages/Stock/FicheArticle.jsx:358"
@@ -13073,7 +13032,7 @@
   "src/pages/Commercial/Comptoir.jsx:519"
  ],
  "Ligne supprimée": [
-  "serveur/controllers/stockController.js:1255"
+  "serveur/controllers/stockController.js:1244"
  ],
  "Lignes": [
   "src/components/commercial/DocumentEditor.jsx:417",
@@ -13125,7 +13084,7 @@
   "src/pages/Atelier/Remuneration.jsx:352"
  ],
  "Liste des articles triée par « Qté vendue », page 3 : vous ouvrez la fiche d'un article, vous la fermez ou revenez de la vente comptoir → vous êtes toujours page 3, au même endroit, avec le même tri.": [
-  "src/utils/nouveautes.js:161"
+  "src/utils/nouveautes.js:152"
  ],
  "Livraison client #1234": [
   "src/pages/Depenses/DepenseForm.jsx:293"
@@ -13419,7 +13378,7 @@
   "src/pages/Clients/CompteClient.jsx:247"
  ],
  "Masquer les critères": [
-  "src/pages/Stock/StockList.jsx:1041"
+  "src/pages/Stock/StockList.jsx:958"
  ],
  "Masquer TVA, autre prix, remise et frais (colonnes utilisées toujours visibles)": [
   "src/components/common/BoutonModeGrille.jsx:4"
@@ -13455,16 +13414,13 @@
   "src/pages/Commercial/Comptoir.jsx:358"
  ],
  "Menu → Achats (onglets « Commandes & factures d'achat » et « Appareils d'occasion ») ; fiche d'une réparation.": [
-  "src/utils/nouveautes.js:47"
- ],
- "Menu → Pièces & stock.": [
   "src/utils/nouveautes.js:38"
  ],
  "Menu Analyses → « Gardien » (espace Commerce : menu « Plus »).": [
-  "src/utils/nouveautes.js:116"
+  "src/utils/nouveautes.js:107"
  ],
  "Menu de votre nom (en haut à droite) → 🌐 Langue ; sur la page de connexion, en haut de l'écran.": [
-  "src/utils/nouveautes.js:82"
+  "src/utils/nouveautes.js:73"
  ],
  "Menu principal": [
   "src/components/layout/Sidebar.jsx:320"
@@ -13581,7 +13537,7 @@
   "src/components/atelier/PrimeBeneficeModal.jsx:236"
  ],
  "Mixte": [
-  "src/components/achats/destinationAchat.js:21"
+  "src/components/achats/destinationAchat.js:20"
  ],
  "Mixte (salaire + commission)": [
   "src/pages/Atelier/MaRemuneration.jsx:7",
@@ -13727,10 +13683,10 @@
   "src/pages/Depenses/DepensesList.jsx:991"
  ],
  "Modification manuelle": [
-  "serveur/controllers/stockController.js:660"
+  "serveur/controllers/stockController.js:649"
  ],
  "Modification manuelle (input direct)": [
-  "serveur/controllers/stockController.js:797"
+  "serveur/controllers/stockController.js:786"
  ],
  "Modifications": [
   "src/pages/History/HistoryView.jsx:590",
@@ -14583,7 +14539,7 @@
   "src/pages/Stock/CatalogueArticles.jsx:255"
  ],
  "Non classés": [
-  "src/pages/Stock/StockList.jsx:1061",
+  "src/pages/Stock/StockList.jsx:978",
   "serveur/services/statsCatalogueService.js:152"
  ],
  "Non créés": [
@@ -14764,7 +14720,7 @@
  ],
  "Nouveau produit": [
   "src/pages/Stock/ProduitForm.jsx:299",
-  "src/pages/Stock/StockList.jsx:902",
+  "src/pages/Stock/StockList.jsx:830",
   "serveur/services/assistant/connaissances.js:21"
  ],
  "Nouveau statut": [
@@ -14832,7 +14788,7 @@
   "src/pages/Familles/FamillesCRUD.jsx:223"
  ],
  "Nouvelle ligne": [
-  "src/pages/Stock/StockList.jsx:902"
+  "src/pages/Stock/StockList.jsx:830"
  ],
  "Nouvelle ligne de stock": [
   "src/pages/Stock/StockForm.jsx:464"
@@ -14985,7 +14941,7 @@
   "src/components/commercial/DocumentView.jsx:353"
  ],
  "Observation : 🎤 « écran cassé virgule tactile ne répond plus point final » → « Écran cassé, tactile ne répond plus. »": [
-  "src/utils/nouveautes.js:73"
+  "src/utils/nouveautes.js:64"
  ],
  "Observation (explication de l'écart…)": [
   "src/pages/Commercial/Caisse.jsx:262"
@@ -15032,9 +14988,6 @@
  ],
  "Offre inconnue": [
   "serveur/controllers/organisationController.js:66"
- ],
- "Onglet « Pièces de réparation » : cochez 5 écrans en alerte → « Commander » → brouillon BCF créé ; choisissez le fournisseur et validez-le dans Achats → la colonne « En commande » affiche « + 4 ».": [
-  "src/utils/nouveautes.js:37"
  ],
  "Onglet inconnu": [
   "serveur/services/ficheArticleService.js:328"
@@ -15194,9 +15147,6 @@
  "Ouvrir le tiroir-caisse à chaque encaissement (tiroir branché sur l'imprimante)": [
   "src/components/commercial/ImprimantePosteModal.jsx:104"
  ],
- "Ouvrir les achats": [
-  "src/pages/Stock/StockList.jsx:288"
- ],
  "Page": [
   "src/pages/Assistant/JournalAssistant.jsx:45"
  ],
@@ -15210,7 +15160,7 @@
   "src/utils/raccourcis.js:102"
  ],
  "Page Clients → onglet « Relance clients » (administrateurs).": [
-  "src/utils/nouveautes.js:99"
+  "src/utils/nouveautes.js:90"
  ],
  "Page précédente": [
   "src/components/common/Pagination.jsx:29",
@@ -15475,7 +15425,7 @@
   "src/pages/Login/Inscription.jsx:32"
  ],
  "Partout où l'on recherche un article ou un client : rien à régler.": [
-  "src/utils/nouveautes.js:90"
+  "src/utils/nouveautes.js:81"
  ],
  "Parts égales": [
   "src/components/statistiques/RepartitionDepensesModal.jsx:12"
@@ -15743,22 +15693,16 @@
   "src/components/layout/NouveauMenu.jsx:43"
  ],
  "Pièce annulée — {0} unité(s) remise(s) en stock": [
-  "serveur/controllers/stockController.js:931"
- ],
- "pièce atelier": [
-  "serveur/controllers/stockController.js:1351"
+  "serveur/controllers/stockController.js:920"
  ],
  "Pièce atelier (réparation)": [
   "src/components/stock/ArticleRapideModal.jsx:87"
  ],
  "Pièce consommée": [
-  "serveur/controllers/stockController.js:879"
+  "serveur/controllers/stockController.js:868"
  ],
  "Pièce consommée (coût estimé)": [
-  "serveur/controllers/stockController.js:879"
- ],
- "Pièce d'atelier, produit de vente ou les deux": [
-  "src/pages/Stock/StockList.jsx:862"
+  "serveur/controllers/stockController.js:868"
  ],
  "Pièce du stock": [
   "src/components/venteOccasion/FraisOccasionModal.jsx:51"
@@ -15767,7 +15711,7 @@
   "src/components/reparations/DiagnosticPropose.jsx:118"
  ],
  "Pièce introuvable": [
-  "serveur/controllers/stockController.js:903",
+  "serveur/controllers/stockController.js:892",
   "serveur/services/occasionStockService.js:212"
  ],
  "Pièce jointe introuvable": [
@@ -15788,11 +15732,7 @@
  ],
  "Pièces & stock": [
   "src/components/layout/Sidebar.jsx:108",
-  "src/pages/Hubs/Hubs.jsx:43",
-  "src/utils/nouveautes.js:39"
- ],
- "Pièces & stock : usage groupé, valeur du stock, en commande, commander": [
-  "src/utils/nouveautes.js:35"
+  "src/pages/Hubs/Hubs.jsx:43"
  ],
  "Pièces + commissions": [
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:106"
@@ -15879,7 +15819,7 @@
   "src/pages/Commercial/EcheancesClients.jsx:113"
  ],
  "Plus de critères": [
-  "src/pages/Stock/StockList.jsx:1041"
+  "src/pages/Stock/StockList.jsx:958"
  ],
  "Plus de différence avec la commission validée": [
   "serveur/services/commissionsReglesService.js:463"
@@ -16045,9 +15985,6 @@
  "Préparé, pas encore remis au fournisseur": [
   "src/pages/Atelier/FactureAchatEditor.jsx:145",
   "src/pages/Atelier/ReglementFournisseurModal.jsx:120"
- ],
- "Préparer un bon de commande fournisseur (brouillon) avec ces articles": [
-  "src/pages/Stock/StockList.jsx:869"
  ],
  "Pressé ? Appelez-nous au": [
   "src/pages/Login/Inscription.jsx:417"
@@ -16224,7 +16161,7 @@
   "src/components/achats/LignesAchatTable.jsx:218"
  ],
  "Prix d'achat HT obligatoire": [
-  "serveur/controllers/stockController.js:1112"
+  "serveur/controllers/stockController.js:1101"
  ],
  "Prix d'achat initial HT": [
   "src/pages/Stock/StockForm.jsx:960"
@@ -16280,7 +16217,7 @@
   "src/pages/Stock/ProduitForm.jsx:413"
  ],
  "Prix de gros pour les clients revendeurs": [
-  "src/utils/nouveautes.js:141"
+  "src/utils/nouveautes.js:132"
  ],
  "Prix de réparation (indicatif) TTC": [
   "src/pages/Stock/ProduitForm.jsx:433",
@@ -16290,11 +16227,11 @@
   "serveur/services/gardienService.js:369"
  ],
  "Prix de réparation indicatif": [
-  "src/pages/Stock/StockList.jsx:560"
+  "src/pages/Stock/StockList.jsx:520"
  ],
  "Prix de vente": [
   "src/pages/Stock/FicheArticle.jsx:233",
-  "src/pages/Stock/StockList.jsx:560",
+  "src/pages/Stock/StockList.jsx:520",
   "serveur/services/ficheArticleService.js:262"
  ],
  "Prix de vente (tarif)": [
@@ -16370,7 +16307,7 @@
   "serveur/services/promotionService.js:119"
  ],
  "Prix promotionnel programmé : vendu à un autre prix du … au …, puis retour automatique": [
-  "src/utils/nouveautes.js:150"
+  "src/utils/nouveautes.js:141"
  ],
  "Prix promotionnel programmé : vendu à un autre prix du … au …, puis retour automatique au prix normal": [
   "src/pages/Stock/Promotions.jsx:198"
@@ -16402,7 +16339,7 @@
  ],
  "Prix TTC": [
   "src/components/commercial/RetourClientModal.jsx:360",
-  "src/pages/Stock/StockList.jsx:549"
+  "src/pages/Stock/StockList.jsx:509"
  ],
  "Prix unitaire": [
   "src/pages/Atelier/CompteFournisseur.jsx:199",
@@ -16442,9 +16379,6 @@
  "Produit ajouté": [
   "src/pages/Stock/ProduitForm.jsx:245"
  ],
- "produit de vente": [
-  "serveur/controllers/stockController.js:1351"
- ],
  "Produit de vente": [
   "src/components/stock/ArticleRapideModal.jsx:86"
  ],
@@ -16460,10 +16394,10 @@
   "serveur/services/assistant/connaissances.js:20"
  ],
  "Produits → double-clic sur un article (ou bouton Historique).": [
-  "src/utils/nouveautes.js:225"
+  "src/utils/nouveautes.js:216"
  ],
  "Produits → liste des articles → filtres « Qté vendue » et « Ventes de ».": [
-  "src/utils/nouveautes.js:235"
+  "src/utils/nouveautes.js:226"
  ],
  "Produits choisis": [
   "src/pages/Commercial/Comptoir.jsx:526"
@@ -16498,7 +16432,7 @@
   "src/pages/Stock/Promotions.jsx:199"
  ],
  "Programmez une promotion sur un ou plusieurs articles : un nouveau prix ou une remise en %, avec une date de début et une date de fin, dans une ou plusieurs boutiques. Pendant la période, la vente comptoir et les factures proposent le prix promo (badge PROMO, prix normal barré). Le prix de vente normal n'est jamais modifié : le lendemain de la date de fin, il revient tout seul, sans rien faire. On peut programmer à l'avance, arrêter une promotion avant sa fin, et voir combien d'articles ont été vendus en promo.": [
-  "src/utils/nouveautes.js:151"
+  "src/utils/nouveautes.js:142"
  ],
  "Progression": [
   "src/components/reparations/ReparationQRCode.jsx:299"
@@ -16513,12 +16447,12 @@
   "serveur/services/promotionService.js:200"
  ],
  "Promotion jusqu'au {0} : prix normal ensuite": [
-  "src/pages/Stock/StockList.jsx:572"
+  "src/pages/Stock/StockList.jsx:532"
  ],
  "Promotions": [
   "src/pages/Hubs/Hubs.jsx:48",
   "src/pages/Stock/Promotions.jsx:197",
-  "src/utils/nouveautes.js:154"
+  "src/utils/nouveautes.js:145"
  ],
  "Promotions (prix promo programmés)": [
   "serveur/services/assistant/connaissances.js:24"
@@ -16604,8 +16538,8 @@
  ],
  "Qté vendue": [
   "src/pages/Stock/FicheArticle.jsx:263",
-  "src/pages/Stock/StockList.jsx:694",
-  "src/pages/Stock/StockList.jsx:993"
+  "src/pages/Stock/StockList.jsx:636",
+  "src/pages/Stock/StockList.jsx:910"
  ],
  "Qté vendue nette": [
   "serveur/services/analysesVentesService.js:457"
@@ -16617,7 +16551,7 @@
  "Qualité": [
   "src/components/reparations/ReparationModal.jsx:1409",
   "src/pages/Stock/StockForm.jsx:783",
-  "src/pages/Stock/StockList.jsx:539"
+  "src/pages/Stock/StockList.jsx:499"
  ],
  "Qualité introuvable": [
   "serveur/controllers/qualiteController.js:49",
@@ -16641,7 +16575,7 @@
   "src/pages/Stock/TypesArticle.jsx:92"
  ],
  "Quand une recherche ne trouve rien, SAFITECK corrige les mots tapés à partir de VOS articles et de VOS clients : fautes de frappe (« samsong », « chrgeur »), écriture phonétique ou derja (« ayfoun » = iPhone, « chacha » = écran, « batri » = batterie, « kitman » = écouteurs, « koke » = coque) et synonymes (écran = afficheur = LCD). Un bandeau indique « Résultats pour … » pour que vous voyiez la correction. Les nombres ne sont jamais corrigés (un iPhone 12 n'est pas un iPhone 11) et un code-barres inconnu ne donne jamais un article « proche ». Au comptoir, un article trouvé ainsi n'est jamais ajouté au ticket sans que vous le choisissiez. Fonctionne dans le stock, la caisse comptoir, le stock des boutiques, les listes de choix (articles, pannes, marques…) et la liste des clients (« mouhamed » = Mohamed). Calculé par SAFITECK, sans IA externe, sans limite.": [
-  "src/utils/nouveautes.js:88"
+  "src/utils/nouveautes.js:79"
  ],
  "Quand une réparation est-elle clôturée ?": [
   "src/components/assistant/AssistantChat.jsx:29"
@@ -16650,7 +16584,7 @@
   "src/components/sms/ParametresSms.jsx:227"
  ],
  "Quand vous ouvrez une fiche, un compte ou une autre page puis revenez sur une liste (articles, clients, fournisseurs, échéances…), vous retrouvez le même tri, la même page, le même nombre de lignes par page et le même endroit dans la page, en plus des filtres, de la recherche et des colonnes choisies. Tout s'efface avec « Effacer les filtres », en rechargeant la page ou à la déconnexion. Sur téléphone et tablette, là où il fallait un double-clic, un bouton 👁 « Consulter » ouvre la fiche, l'historique ou le document. Les totaux des listes de traites et chèques comptent toutes les lignes, même quand la liste est très longue. Annuler un paiement fournisseur ou un ancien solde demande le droit « annuler une opération », comme pour les clients.": [
-  "src/utils/nouveautes.js:160"
+  "src/utils/nouveautes.js:151"
  ],
  "Quantité": [
   "src/components/venteOccasion/FraisOccasionModal.jsx:59",
@@ -16673,7 +16607,7 @@
   "src/pages/Atelier/StockOperations.jsx:236"
  ],
  "Quantité comptée invalide": [
-  "serveur/controllers/stockController.js:1158"
+  "serveur/controllers/stockController.js:1147"
  ],
  "Quantité et prix de vente d'un article dans chaque boutique (consultation seule)": [
   "src/pages/Stock/StockBoutiques.jsx:56"
@@ -16687,11 +16621,11 @@
  ],
  "Quantité invalide": [
   "src/components/venteOccasion/FraisOccasionModal.jsx:34",
-  "serveur/controllers/stockController.js:773",
-  "serveur/controllers/stockController.js:825"
+  "serveur/controllers/stockController.js:762",
+  "serveur/controllers/stockController.js:814"
  ],
  "Quantité invalide (entier > 0)": [
-  "serveur/controllers/stockController.js:1109"
+  "serveur/controllers/stockController.js:1098"
  ],
  "Quantité invalide (nombre entier supérieur à 0)": [
   "src/pages/Stock/EntreeStockModal.jsx:62",
@@ -16713,10 +16647,10 @@
   "src/utils/importLignes.js:106"
  ],
  "Quantité mise à jour": [
-  "serveur/controllers/stockController.js:805"
+  "serveur/controllers/stockController.js:794"
  ],
  "Quantité négative interdite": [
-  "serveur/controllers/stockController.js:648"
+  "serveur/controllers/stockController.js:637"
  ],
  "Quantité reçue (bon de livraison)": [
   "src/components/achats/LignesAchatTable.jsx:238"
@@ -16731,7 +16665,7 @@
   "serveur/services/defectueuxService.js:82"
  ],
  "Quantité vendue à côté du stock dans la liste des articles": [
-  "src/utils/nouveautes.js:232"
+  "src/utils/nouveautes.js:223"
  ],
  "Quantité vendue nette": [
   "src/pages/Commercial/Analyses.jsx:206"
@@ -16910,7 +16844,7 @@
   "src/utils/raccourcis.js:47"
  ],
  "Recherche qui tolère les fautes (et la derja)": [
-  "src/utils/nouveautes.js:87"
+  "src/utils/nouveautes.js:78"
  ],
  "Recherche…": [
   "src/pages/Stock/StockBoutiques.jsx:69"
@@ -16935,7 +16869,7 @@
   "src/pages/Reparations/ReparationsList.jsx:1696"
  ],
  "Rechercher : référence, code-barres (écrit ou scanné), nom, marque…": [
-  "src/pages/Stock/StockList.jsx:982"
+  "src/pages/Stock/StockList.jsx:899"
  ],
  "Rechercher (question, employé)": [
   "src/pages/Assistant/JournalAssistant.jsx:121"
@@ -17257,10 +17191,10 @@
  "Règlements": [
   "src/pages/Atelier/CompteFournisseur.jsx:27",
   "src/pages/Clients/CompteClient.jsx:49",
-  "src/utils/nouveautes.js:207"
+  "src/utils/nouveautes.js:198"
  ],
  "Règlements → onglet « Chèques & traites » ; fiche client → Compte du client ; Paramètres → « Documents de vente » pour le réglage de la limite de crédit.": [
-  "src/utils/nouveautes.js:206"
+  "src/utils/nouveautes.js:197"
  ],
  "Règlements clients, relevés, créances": [
   "src/pages/Users/UsersCRUD.jsx:198"
@@ -17336,10 +17270,10 @@
  "Relance clients": [
   "src/pages/Clients/ClientsPage.jsx:19",
   "src/pages/Relances/Relances.jsx:137",
-  "src/utils/nouveautes.js:100"
+  "src/utils/nouveautes.js:91"
  ],
  "Relance clients : faites revenir les clients qui ne viennent plus": [
-  "src/utils/nouveautes.js:96"
+  "src/utils/nouveautes.js:87"
  ],
  "Relance de {0} notée ({1}).": [
   "src/pages/Relances/Relances.jsx:119"
@@ -17659,7 +17593,7 @@
   "src/pages/VenteOccasion/VentesOccasion.jsx:132"
  ],
  "Rendus défectueux / retirés : hors stock vendable (Stock → Défectueux)": [
-  "src/pages/Stock/StockList.jsx:666"
+  "src/pages/Stock/StockList.jsx:626"
  ],
  "Rendus défectueux par les clients ou retirés du stock : jamais vendables, en attente de la garantie fournisseur": [
   "src/pages/Stock/Defectueux.jsx:185"
@@ -17690,7 +17624,7 @@
   "src/pages/Commercial/Caisse.jsx:304"
  ],
  "Rép.": [
-  "src/pages/Stock/StockList.jsx:578"
+  "src/pages/Stock/StockList.jsx:538"
  ],
  "Répa": [
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:336"
@@ -17736,8 +17670,8 @@
  ],
  "Reparation": [
   "serveur/controllers/reparationController.js:322",
-  "serveur/controllers/stockController.js:849",
-  "serveur/controllers/stockController.js:914"
+  "serveur/controllers/stockController.js:838",
+  "serveur/controllers/stockController.js:903"
  ],
  "Réparation": [
   "src/components/layout/NouveauMenu.jsx:37",
@@ -17846,7 +17780,7 @@
   "src/components/atelier/PrimeBeneficeModal.jsx:118"
  ],
  "reparationId et stockId requis": [
-  "serveur/controllers/stockController.js:821"
+  "serveur/controllers/stockController.js:810"
  ],
  "réparations": [
   "src/pages/MonDashboard/MonDashboard.jsx:245"
@@ -17866,7 +17800,7 @@
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:170"
  ],
  "Réparations → Nouvelle réparation → section Panne (sous le choix de la panne).": [
-  "src/utils/nouveautes.js:125"
+  "src/utils/nouveautes.js:116"
  ],
  "Réparations → nouvelle réparation ou ✏️ Modifier → bloc « Gestion » ; colonne « Pris en charge » dans la liste.": [
   "src/utils/nouveautes.js:28"
@@ -17875,7 +17809,7 @@
   "src/utils/nouveautes.js:19"
  ],
  "Réparations → nouvelle réparation ou modification : bouton micro à côté des champs texte.": [
-  "src/utils/nouveautes.js:74"
+  "src/utils/nouveautes.js:65"
  ],
  "Réparations clôturées": [
   "src/components/atelier/PrimeBeneficeModal.jsx:238"
@@ -18057,7 +17991,7 @@
   "src/pages/Atelier/Fournisseurs.jsx:99"
  ],
  "Reste 300 DT : « Ajouter une tranche » de 100 DT (les autres s’ajustent) → « Encaisser » → ✓ : enregistré et 100 DT encaissés.": [
-  "src/utils/nouveautes.js:55"
+  "src/utils/nouveautes.js:46"
  ],
  "Reste à crédit": [
   "src/pages/Commercial/Comptoir.jsx:619"
@@ -18152,9 +18086,6 @@
  "Rester connecté": [
   "src/hooks/useAutoLogout.js:64"
  ],
- "Rester ici": [
-  "src/pages/Stock/StockList.jsx:289"
- ],
  "Résultat": [
   "src/components/reparations/RentabiliteCard.jsx:48",
   "src/pages/Assistant/JournalAssistant.jsx:62",
@@ -18225,7 +18156,7 @@
   "src/pages/Stock/CatalogueArticles.jsx:229"
  ],
  "Retirer 1": [
-  "src/pages/Stock/StockList.jsx:732"
+  "src/pages/Stock/StockList.jsx:674"
  ],
  "Retirer ce frais": [
   "src/components/venteOccasion/FicheAppareilOccasion.jsx:150"
@@ -18373,7 +18304,7 @@
   "serveur/services/gardienService.js:312"
  ],
  "Retrait rapide": [
-  "serveur/controllers/stockController.js:748"
+  "serveur/controllers/stockController.js:737"
  ],
  "Revendu tel quel (comptoir, factures)": [
   "src/pages/Stock/StockForm.jsx:899"
@@ -18475,7 +18406,7 @@
   "src/components/layout/AlertesStock.jsx:141"
  ],
  "Rupture": [
-  "src/pages/Stock/StockList.jsx:932"
+  "src/pages/Stock/StockList.jsx:860"
  ],
  "Rupture de stock": [
   "src/components/layout/AlertesStock.jsx:142"
@@ -18484,7 +18415,7 @@
   "src/pages/Atelier/Remuneration.jsx:85"
  ],
  "S'ouvre tout seul le matin ; sinon bouton ☀ en haut de l'écran, à côté des alertes.": [
-  "src/utils/nouveautes.js:108"
+  "src/utils/nouveautes.js:99"
  ],
  "Safi Phone": [
   "serveur/utils/smsModeles.js:37"
@@ -18494,7 +18425,7 @@
   "serveur/services/validationInscriptionService.js:27"
  ],
  "SAFITECK en arabe, en français et en anglais": [
-  "src/utils/nouveautes.js:79"
+  "src/utils/nouveautes.js:70"
  ],
  "Safiteck SMS": [
   "src/components/sms/ParametresSms.jsx:124"
@@ -18799,7 +18730,7 @@
   "src/pages/Commercial/ResultatFinancier.jsx:323"
  ],
  "Seul l'administrateur peut modifier les autres boutiques": [
-  "serveur/controllers/stockController.js:559",
+  "serveur/controllers/stockController.js:548",
   "serveur/routes/catalogueRoutes.js:50"
  ],
  "Seul un acompte ou une tranche encaissée peut être annulé": [
@@ -18918,10 +18849,10 @@
   "src/constants/zones.js:6"
  ],
  "Silicone A12 : 5 en stock, 20 vendus au 1er trimestre → environ 15 à commander pour 3 mois comparables (vérifiez d'abord le stock des autres boutiques).": [
-  "src/utils/nouveautes.js:234"
+  "src/utils/nouveautes.js:225"
  ],
  "Silicone A12 : Centre-ville 5, Lycée 20, Dépôt 50 → « Transférer le stock » de Dépôt vers Centre-ville, 15 pièces.": [
-  "src/utils/nouveautes.js:224"
+  "src/utils/nouveautes.js:215"
  ],
  "Simplifié — entrées / consommations, solde théorique": [
   "src/pages/Atelier/ParametresAtelier.jsx:15"
@@ -19292,10 +19223,10 @@
   "src/pages/Stock/StockForm.jsx:828"
  ],
  "Stock → onglet « Promotions » → « Programmer une promotion ».": [
-  "src/utils/nouveautes.js:153"
+  "src/utils/nouveautes.js:144"
  ],
  "Stock → Produits → modifier un produit → « Prix de gros » ; Clients → modifier un client → « Client revendeur ».": [
-  "src/utils/nouveautes.js:144"
+  "src/utils/nouveautes.js:135"
  ],
  "Stock actuel": [
   "src/pages/Commercial/Analyses.jsx:209",
@@ -19305,7 +19236,7 @@
   "src/components/atelier/HistoriqueStock.jsx:52"
  ],
  "Stock créé": [
-  "serveur/controllers/stockController.js:536"
+  "serveur/controllers/stockController.js:525"
  ],
  "Stock des boutiques": [
   "src/pages/Hubs/Hubs.jsx:50",
@@ -19348,20 +19279,20 @@
   "serveur/services/valorisationService.js:141"
  ],
  "Stock insuffisant à {0} pour « {1} » : {2} disponible(s), {3} demandé(s)": [
-  "serveur/controllers/stockController.js:1014"
+  "serveur/controllers/stockController.js:1003"
  ],
  "Stock insuffisant ou introuvable": [
-  "serveur/controllers/stockController.js:738"
+  "serveur/controllers/stockController.js:727"
  ],
  "Stock insuffisant pour le retour (disponible : {0})": [
   "serveur/services/valorisationService.js:251"
  ],
  "Stock introuvable": [
-  "serveur/controllers/stockController.js:778",
-  "serveur/controllers/stockController.js:837"
+  "serveur/controllers/stockController.js:767",
+  "serveur/controllers/stockController.js:826"
  ],
  "Stock modifié": [
-  "serveur/controllers/stockController.js:701"
+  "serveur/controllers/stockController.js:690"
  ],
  "Stock modifié ; aucune fiche avec la référence « {0} » dans les autres boutiques": [
   "serveur/controllers/stockController.js:120"
@@ -19373,7 +19304,7 @@
   "serveur/controllers/stockController.js:118"
  ],
  "Stock non trouvé": [
-  "serveur/controllers/stockController.js:554"
+  "serveur/controllers/stockController.js:543"
  ],
  "Stock réel": [
   "src/pages/Stock/FicheArticle.jsx:263"
@@ -19421,7 +19352,7 @@
  "Suppression...": [
   "src/pages/Clients/ClientsList.jsx:855",
   "src/pages/Reparations/ReparationsList.jsx:1778",
-  "src/pages/Stock/StockList.jsx:1332"
+  "src/pages/Stock/StockList.jsx:1226"
  ],
  "Supprimer": [
   "src/components/achats/LignesAchatTable.jsx:170",
@@ -19472,7 +19403,7 @@
   "src/pages/Familles/FamillesCRUD.jsx:296"
  ],
  "Supprimer la ligne de stock ?": [
-  "src/pages/Stock/StockList.jsx:1319"
+  "src/pages/Stock/StockList.jsx:1213"
  ],
  "Supprimer la ligne en cours": [
   "src/utils/raccourcis.js:19",
@@ -19520,7 +19451,7 @@
   "src/pages/Clients/ClientsList.jsx:527"
  ],
  "Supprimer les {0} lignes sélectionnées": [
-  "src/pages/Stock/StockList.jsx:885"
+  "src/pages/Stock/StockList.jsx:813"
  ],
  "Supprimer les {0} réparations sélectionnées": [
   "src/pages/Reparations/ReparationsList.jsx:1362"
@@ -19528,7 +19459,7 @@
  "Supprimer tout": [
   "src/pages/Clients/ClientsList.jsx:855",
   "src/pages/Reparations/ReparationsList.jsx:1778",
-  "src/pages/Stock/StockList.jsx:1332"
+  "src/pages/Stock/StockList.jsx:1226"
  ],
  "sur": [
   "src/components/common/DataTable.jsx:348"
@@ -19544,7 +19475,7 @@
   "src/components/layout/EssaiTermine.jsx:46"
  ],
  "Sur la fiche client, le compte se lit boutique par boutique : crédit libre, traites, chèques et créance totale de chaque boutique (celle de la vente), avec le total. Un clic sur une boutique affiche son compte. Les boutons rapides servent à encaisser ou enregistrer une avance, à ouvrir les traites et les chèques, et à sortir le relevé en PDF (impression) ou en Excel sur la période choisie, avec le solde antérieur, le solde final et le solde actuel. Le relevé ne contient que les opérations de ce client. Dans Règlements, le nouvel onglet « Échéances clients » montre ce qui doit rentrer : crédit libre, titres à encaisser, échu, sans échéance, avances, puis les encaissements prévus aujourd'hui, sur 7 et 30 jours et mois par mois. On peut filtrer par client, boutique, vendeur, caissier, banque, type, statut et période d'échéance, et exporter en Excel.": [
-  "src/utils/nouveautes.js:194"
+  "src/utils/nouveautes.js:185"
  ],
  "Sur mesure": [
   "src/components/layout/EssaiTermine.jsx:19",
@@ -19675,8 +19606,8 @@
   "src/pages/Stock/CatalogueArticles.jsx:134"
  ],
  "Taux de TVA invalide": [
-  "serveur/controllers/stockController.js:420",
-  "serveur/controllers/stockController.js:626",
+  "serveur/controllers/stockController.js:409",
+  "serveur/controllers/stockController.js:615",
   "serveur/services/venteService.js:116"
  ],
  "Taux de TVA invalide (0 à 100)": [
@@ -20222,10 +20153,10 @@
   "src/pages/Statistiques/tabs/AppareilsTab.jsx:572"
  ],
  "Tous les articles": [
-  "src/pages/Stock/StockList.jsx:958"
+  "src/pages/Stock/StockList.jsx:875"
  ],
  "Tous les articles avaient déjà un code-barres": [
-  "serveur/controllers/stockController.js:1317"
+  "serveur/controllers/stockController.js:1306"
  ],
  "Tous les articles sont classés.": [
   "src/pages/Stock/CatalogueArticles.jsx:208"
@@ -20288,7 +20219,7 @@
  ],
  "Tout": [
   "src/pages/Commercial/Analyses.jsx:196",
-  "src/pages/Stock/StockList.jsx:1060"
+  "src/pages/Stock/StockList.jsx:977"
  ],
  "Tout afficher (réinitialiser)": [
   "src/components/common/ChoixColonnes.jsx:61"
@@ -20351,7 +20282,7 @@
   "src/pages/Atelier/Remuneration.jsx:923"
  ],
  "Toute l'application s'affiche maintenant dans la langue de chacun : français, arabe (écran de droite à gauche, police arabe) ou anglais. Menus, boutons, tableaux, messages d'erreur, aide : tout est traduit. Chaque utilisateur choisit sa langue, elle est gardée sur son compte et suit sur tous ses appareils. Vos données (noms d'articles, de clients…) ne changent pas, et les documents imprimés (factures, tickets) restent en français pour le moment.": [
-  "src/utils/nouveautes.js:80"
+  "src/utils/nouveautes.js:71"
  ],
  "Toute une famille de pièces, toutes marques et tous modèles confondus (ex. tous les afficheurs).": [
   "src/pages/Atelier/Remuneration.jsx:86"
@@ -20412,7 +20343,7 @@
   "src/components/commercial/DocumentView.jsx:200"
  ],
  "Toutes les listes ; sur téléphone : bouton 👁 au début de la ligne.": [
-  "src/utils/nouveautes.js:162"
+  "src/utils/nouveautes.js:153"
  ],
  "Toutes les marques": [
   "src/pages/modeles/ModelesCRUD.jsx:297"
@@ -20448,10 +20379,10 @@
   "src/pages/Reparations/ReparationsList.jsx:1638"
  ],
  "Toutes mes boutiques": [
-  "src/pages/Stock/StockList.jsx:95"
+  "src/pages/Stock/StockList.jsx:88"
  ],
  "Toutes mes boutiques et dépôts": [
-  "src/pages/Stock/StockList.jsx:1020"
+  "src/pages/Stock/StockList.jsx:937"
  ],
  "Toutes taxes comprises (TTC)": [
   "src/pages/Atelier/Remuneration.jsx:467"
@@ -20501,7 +20432,7 @@
   "src/pages/Clients/ClientsList.jsx:750"
  ],
  "Traites et chèques clients : suivi de la réception jusqu'à l'encaissement": [
-  "src/utils/nouveautes.js:203"
+  "src/utils/nouveautes.js:194"
  ],
  "Traites non débitées": [
   "src/pages/Atelier/EcheancesFournisseurs.jsx:75"
@@ -20511,7 +20442,7 @@
   "src/pages/VenteOccasion/VentesOccasion.jsx:211"
  ],
  "Tranche de 200 DT encaissée sur le mauvais client → ⊘, motif « mauvais client » → la tranche de 200 DT redevient due, puis encaissez sur la bonne vente.": [
-  "src/utils/nouveautes.js:64"
+  "src/utils/nouveautes.js:55"
  ],
  "Tranche introuvable (enregistrez la vente puis réessayez)": [
   "serveur/services/venteOccasionService.js:379"
@@ -20541,8 +20472,8 @@
   "src/pages/Stock/FicheArticle.jsx:256"
  ],
  "Transfert": [
-  "serveur/controllers/stockController.js:1053",
-  "serveur/controllers/stockController.js:1058"
+  "serveur/controllers/stockController.js:1042",
+  "serveur/controllers/stockController.js:1047"
  ],
  "Transfert envoyé": [
   "src/pages/Stock/FicheArticle.jsx:32"
@@ -20670,7 +20601,7 @@
  ],
  "TVA du produit": [
   "src/pages/Stock/EntreeStockModal.jsx:79",
-  "src/pages/Stock/StockList.jsx:591"
+  "src/pages/Stock/StockList.jsx:551"
  ],
  "TVA du produit (non modifiable)": [
   "src/components/achats/LignesAchatTable.jsx:246",
@@ -20680,7 +20611,7 @@
   "src/components/common/TvaInput.jsx:34"
  ],
  "TVA figée (mouvements de stock)": [
-  "src/pages/Stock/StockList.jsx:591"
+  "src/pages/Stock/StockList.jsx:551"
  ],
  "TVA nette": [
   "serveur/services/rapportVenteService.js:319"
@@ -20717,7 +20648,7 @@
  "Type d'article": [
   "src/pages/Atelier/Remuneration.jsx:423",
   "src/pages/Stock/StockForm.jsx:621",
-  "src/pages/Stock/StockList.jsx:474"
+  "src/pages/Stock/StockList.jsx:434"
  ],
  "Type d'article (ex. tous les afficheurs)": [
   "src/pages/Atelier/Remuneration.jsx:404"
@@ -20727,10 +20658,10 @@
  ],
  "Type d'article invalide": [
   "serveur/controllers/qualiteController.js:34",
-  "serveur/controllers/stockController.js:444"
+  "serveur/controllers/stockController.js:433"
  ],
  "Type d'article obligatoire": [
-  "serveur/controllers/stockController.js:439"
+  "serveur/controllers/stockController.js:428"
  ],
  "Type d'entité": [
   "src/pages/History/HistoryView.jsx:549"
@@ -20796,7 +20727,7 @@
   "serveur/services/venteOccasionService.js:306"
  ],
  "Un article au nom très proche existe déjà : « {0} »{1}. Est-ce un autre produit ?": [
-  "serveur/controllers/stockController.js:405"
+  "serveur/controllers/stockController.js:394"
  ],
  "Un article déjà rangé ailleurs y est déplacé (un article n'est rangé qu'à un seul endroit).": [
   "src/pages/Stock/CatalogueArticles.jsx:358"
@@ -20808,7 +20739,7 @@
   "serveur/controllers/stockController.js:109"
  ],
  "Un autre article porte déjà ce nom ou ce code, ou existe déjà avec cette qualité": [
-  "serveur/controllers/stockController.js:708"
+  "serveur/controllers/stockController.js:697"
  ],
  "Un avoir / retour fournisseur existe sur cette facture : annulation impossible": [
   "serveur/services/achatService.js:758"
@@ -20823,7 +20754,7 @@
   "serveur/services/venteService.js:1023"
  ],
  "Un bouton micro 🎤 à côté de la note interne, de la description du problème et de chaque observation : appuyez, parlez, le texte s'écrit tout seul ; appuyez encore pour arrêter. Le texte dicté s'ajoute après ce qui est déjà écrit et reste modifiable. Dites « virgule », « point final », « point d'interrogation » ou « à la ligne » pour la ponctuation. Le petit bouton FR / ع change la langue (français ou arabe de Tunisie, écrit en lettres arabes), retenue sur le poste. Gratuit et sans limite : c'est la dictée de Chrome / Edge (il faut internet ; le son est transcrit par Google ou Microsoft). Absent sur Firefox.": [
-  "src/utils/nouveautes.js:72"
+  "src/utils/nouveautes.js:63"
  ],
  "Un client": [
   "src/pages/Commercial/CopiesInternes.jsx:154"
@@ -20901,7 +20832,7 @@
   "src/pages/Atelier/Remuneration.jsx:54"
  ],
  "Une facture « À crédit » a maintenant un cadre « Acompte payé maintenant ». Mettez le montant et le mode : à la validation, l'acompte est enregistré sur la facture et le reste reste à payer. Si vous payez toute la facture par traite ou par chèque à un fournisseur de la liste, le titre est enregistré et suivi jusqu'au débit (remis, à débiter, débité, rejeté…), au lieu d'être compté payé tout de suite.": [
-  "src/utils/nouveautes.js:176"
+  "src/utils/nouveautes.js:167"
  ],
  "Une facture d'achat cochée « À payer plus tard » apparaît ici jusqu'à son paiement. Les factures payées comptant n'y figurent pas. Les bons de livraison pas encore facturés sont comptés à part (« Reçu non facturé ») jusqu'à la facture du mois.": [
   "src/pages/Atelier/DettesFournisseurs.jsx:38"
@@ -20940,10 +20871,10 @@
   "serveur/services/repartitionDepensesService.js:42"
  ],
  "Une ligne de stock existe déjà pour cette combinaison{0}. Modifiez la quantité existante.": [
-  "serveur/controllers/stockController.js:465"
+  "serveur/controllers/stockController.js:454"
  ],
  "Une nouvelle page « Gardien », réservée aux administrateurs, signale chaque jour ce qui sort de l'habitude : ventes sous le prix d'achat, ventes très remisées, employé qui remise beaucoup plus que le reste de l'équipe ou que d'habitude, annulations et avoirs en série, manquants de caisse (surtout répétés), excédents, caisses rouvertes, grosses sorties d'espèces, sorties de stock sans vente ni réparation, manquants d'inventaire, prix de réparation baissés après coup. Chaque alerte dit pourquoi, avec le lien vers la vente, le dossier ou la caisse. Vérifiez, puis cliquez « Vérifié » (avec une note si vous voulez) : l'alerte passe en fin de liste. Une pastille sur le menu montre le nombre d'alertes à regarder (rouge s'il y en a une grave). Vos propres opérations ne sont jamais signalées et les employés ne voient pas cette page. Tout est calculé par SAFITECK, sans IA externe : gratuit et illimité.": [
-  "src/utils/nouveautes.js:114"
+  "src/utils/nouveautes.js:105"
  ],
  "Une ou plusieurs familles / catégories (ex. GSM + Tablette). Bénéfice et interventions : famille / catégorie de la réparation ; pièces : catégorie de la pièce.": [
   "src/pages/Atelier/Remuneration.jsx:88"
@@ -21004,7 +20935,7 @@
   "serveur/services/venteOccasionService.js:134"
  ],
  "Une tranche ou un acompte encaissé par erreur s'annule sans annuler la vente : bouton ⊘ sur la ligne du paiement, motif obligatoire. Le paiement reste visible (barré, avec le motif) et une ligne « Annulation » le compense aujourd'hui : le payé baisse, la tranche redevient due (un acompte devient une tranche due aujourd'hui), et en espèces la caisse du jour baisse du même montant. Réservé à l'administrateur ; un employé peut annuler son propre encaissement le jour même.": [
-  "src/utils/nouveautes.js:63"
+  "src/utils/nouveautes.js:54"
  ],
  "Unidentified": [
   "src/utils/raccourcis.js:87"
@@ -21025,24 +20956,17 @@
  ],
  "Usage": [
   "src/pages/Stock/ProduitForm.jsx:426",
-  "src/pages/Stock/StockList.jsx:501",
-  "src/pages/Stock/StockList.jsx:1208"
- ],
- "Usage changé (plusieurs articles à la fois)": [
-  "serveur/controllers/stockController.js:1349"
+  "src/pages/Stock/StockList.jsx:461"
  ],
  "Usage de l'article": [
   "src/pages/Stock/StockForm.jsx:895"
  ],
  "Usage des articles": [
-  "src/pages/Stock/StockList.jsx:953"
- ],
- "Usage invalide : pièce atelier, produit de vente ou les deux": [
-  "serveur/controllers/stockController.js:1337"
+  "src/pages/Stock/StockList.jsx:870"
  ],
  "Usage invalide (reparation, vente ou mixte)": [
-  "serveur/controllers/stockController.js:426",
-  "serveur/controllers/stockController.js:617"
+  "serveur/controllers/stockController.js:415",
+  "serveur/controllers/stockController.js:606"
  ],
  "useAuth doit être utilisé dans un AuthProvider": [
   "src/context/AuthContext.jsx:20"
@@ -21160,11 +21084,8 @@
   "serveur/services/analysesVentesService.js:466",
   "serveur/services/analysesVentesService.js:493"
  ],
- "Valeur du stock (coût)": [
-  "src/pages/Stock/StockList.jsx:942"
- ],
  "Valeur invalide pour « {0} »": [
-  "serveur/controllers/stockController.js:591"
+  "serveur/controllers/stockController.js:580"
  ],
  "Valeur reprise{0}": [
   "src/components/commercial/RetourClientModal.jsx:387"
@@ -21225,7 +21146,7 @@
   "src/pages/Commercial/FacturationTickets.jsx:205"
  ],
  "Valider la quantité": [
-  "src/pages/Stock/StockList.jsx:791"
+  "src/pages/Stock/StockList.jsx:733"
  ],
  "Valider le retour": [
   "src/components/commercial/RetourClientModal.jsx:267"
@@ -21306,7 +21227,7 @@
   "src/components/stock/BoutiquesVente.jsx:64"
  ],
  "Vendu du {0} au {1} ({2}), retours déduits": [
-  "src/pages/Stock/StockList.jsx:703"
+  "src/pages/Stock/StockList.jsx:645"
  ],
  "Vendu en promo": [
   "src/pages/Stock/Promotions.jsx:239"
@@ -21352,7 +21273,7 @@
   "src/pages/Stock/StockForm.jsx:899"
  ],
  "Vente": [
-  "src/components/achats/destinationAchat.js:19",
+  "src/components/achats/destinationAchat.js:18",
   "src/pages/Commercial/CopiesInternes.jsx:196",
   "src/pages/Statistiques/tabs/VentesOccasionTab.jsx:152"
  ],
@@ -21428,10 +21349,10 @@
   "src/pages/Statistiques/tabs/BeneficeFamillesTab.jsx:164"
  ],
  "Vente occasion : annuler un encaissement fait par erreur": [
-  "src/utils/nouveautes.js:62"
+  "src/utils/nouveautes.js:53"
  ],
  "Vente occasion : encaisser une tranche ajoutée sans enregistrer avant, supprimer une tranche sans perdre son montant": [
-  "src/utils/nouveautes.js:53"
+  "src/utils/nouveautes.js:44"
  ],
  "Vente occasion : réservation, tranches, vente": [
   "serveur/services/assistant/connaissances.js:81"
@@ -21440,10 +21361,10 @@
   "src/components/atelier/PrimeBeneficeModal.jsx:173"
  ],
  "Vente occasion → ✏️ Modifier → échéancier.": [
-  "src/utils/nouveautes.js:56"
+  "src/utils/nouveautes.js:47"
  ],
  "Vente occasion → 👁 Voir la vente → tableau « Paiements ».": [
-  "src/utils/nouveautes.js:65"
+  "src/utils/nouveautes.js:56"
  ],
  "Vente occasion → Échéances dépassées": [
   "src/components/layout/RappelEcheancesOccasion.jsx:90"
@@ -21489,7 +21410,7 @@
   "src/pages/Atelier/ParametresAtelier.jsx:161"
  ],
  "Ventes → « Copies internes » (onglets « À copier » et « Copies ») ; Utilisateurs → droit « copies internes » pour vos employés.": [
-  "src/utils/nouveautes.js:134"
+  "src/utils/nouveautes.js:125"
  ],
  "ventes − retours": [
   "src/pages/Commercial/Analyses.jsx:206"
@@ -21507,7 +21428,7 @@
   "src/pages/Commercial/Caisse.jsx:25"
  ],
  "Ventes de": [
-  "src/pages/Stock/StockList.jsx:1015"
+  "src/pages/Stock/StockList.jsx:932"
  ],
  "Ventes de la période (chaque vente une seule fois)": [
   "src/pages/Commercial/FacturationTickets.jsx:187"
@@ -21519,7 +21440,7 @@
   "src/pages/Stock/FicheArticle.jsx:246"
  ],
  "Ventes du {0} au {1} · {2}": [
-  "src/pages/Stock/StockList.jsx:1024"
+  "src/pages/Stock/StockList.jsx:941"
  ],
  "Ventes du jour (TTC)": [
   "src/pages/Commercial/DashboardCommerce.jsx:46"
@@ -21799,10 +21720,10 @@
   "serveur/routes/assistantRoutes.js:89"
  ],
  "Votre vendeur choisit « عربي » : il travaille en arabe, et vous restez en français sur votre compte.": [
-  "src/utils/nouveautes.js:81"
+  "src/utils/nouveautes.js:72"
  ],
  "Voulez-vous supprimer \"{0}{1} {2} {3}\" (qté: {4}) ? Cette action est irréversible.": [
-  "src/pages/Stock/StockList.jsx:1320"
+  "src/pages/Stock/StockList.jsx:1214"
  ],
  "Vous": [
   "src/components/layout/TeamMessages.jsx:521",
