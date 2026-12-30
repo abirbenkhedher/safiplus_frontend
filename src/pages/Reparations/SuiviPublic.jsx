@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import ChoixLangue from "../../i18n/ChoixLangue";
+import EcouterBouton from "../../components/common/EcouterBouton";
+import DemandesAccord from "../../components/reparations/DemandesAccord";
 import {
   FaTools,
   FaCalendarAlt,
@@ -43,6 +45,10 @@ const SuiviPublic = () => {
       setLoading(false);
     }
   }
+
+  // ✅ Relit la demande sans vider l'écran (prix changé, déjà répondu…)
+  const relire = () => fetch(`${API_URL}/reparations/public/suivi/${encodeURIComponent(token)}`)
+    .then((r) => r.json()).then((d) => { if (d.success) setReparation(d.data); }).catch(() => {});
 
   useEffect(() => {
     loadReparation();
@@ -301,19 +307,27 @@ const formatPannes = (pannes) => {
             {/* ✅ Description du problème : en cours depuis plus de 48 h ou non réparé */}
             {reparation.observationClient?.texte && (
               <div style={{
-                marginTop: "16px", padding: "12px 14px", textAlign: "left",
+                marginTop: "16px", padding: "12px 14px", textAlign: "start",
                 background: "#fffbeb", border: "1px solid #fde68a", borderRadius: "12px",
               }}>
                 <div style={{ fontSize: "12px", fontWeight: "700", color: "#92400e", marginBottom: "4px" }}>
-                  📝 Description
+                  📝 Description du problème
                 </div>
                 <div style={{ fontSize: "13.5px", color: "#78350f", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
                   {reparation.observationClient.texte}
                 </div>
+                {/* ✅ Le client peut écouter la description */}
+                <EcouterBouton texte={reparation.observationClient.texte} />
               </div>
             )}
           </div>
         </div>
+
+        {/* ✅ Supplément à accepter ou refuser (lien secret uniquement) */}
+        {token && !reparation.restreint && (
+          <DemandesAccord token={token} demandes={reparation.demandes} reponses={reparation.reponses}
+            acompte={reparation.acompte} prixTotal={reparation.prixTotal} onMaj={setReparation} onRecharger={relire} />
+        )}
 
         {/* APPAREIL */}
         <div style={{

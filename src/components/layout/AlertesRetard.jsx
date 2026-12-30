@@ -8,7 +8,7 @@ import {
 } from "react-icons/fa";
 import { useReparationsEnRetard } from "../../hooks/useReparationsEnRetard";
 import { saveRetardMode } from "../../utils/filterStorage";
-const AlertesRetard = () => {
+const AlertesRetard = ({ onCount }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(
     typeof window !== "undefined" ? window.innerWidth <= 640 : false
@@ -18,6 +18,9 @@ const AlertesRetard = () => {
   const navigate = useNavigate();
 
   const { reparationsEnRetard, count } = useReparationsEnRetard();
+
+  // ✅ Total de la cloche unique du téléphone (GroupeNotifications)
+  useEffect(() => { onCount?.(count); }, [count, onCount]);
 
   // ✅ Détecter le mobile en temps réel
   useEffect(() => {
@@ -117,6 +120,7 @@ const AlertesRetard = () => {
       {/* BOUTON CLOCHE */}
       <button
         ref={buttonRef}
+        className="header-notif-btn"
         onClick={() => setIsOpen(!isOpen)}
         title={`${count} réparation(s) en retard`}
         style={{
@@ -142,9 +146,11 @@ const AlertesRetard = () => {
         }}
       >
         <FaBell />
+        <span className="header-notif-libelle">Réparations en retard</span>
 
         {/* BADGE COMPTEUR */}
         <span
+          className="header-notif-badge"
           style={{
             position: "absolute",
             top: "-6px",

@@ -138,7 +138,7 @@ const styles = `
   [data-theme="dark"] .boutique-selector-select option,
   [data-theme="dark"] .boutique-selector-select optgroup { background: #1a1d27; color: #e5e7eb; }
   @media (max-width: 576px) {
-    .boutique-selector { order: 10; flex: 1 0 100%; max-width: none; margin-right: 0; padding: 4px 10px; }
+    .boutique-selector { flex: 1 1 0; max-width: none; margin-right: 0; padding: 7px 10px; }
     .boutique-selector-select { max-width: none; width: 100%; font-size: 13px; }
   }
 `;

@@ -2,12 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   FaSun, FaMoon, FaDesktop, FaChevronDown, 
-  FaSignOutAlt, FaKeyboard, FaCloudSun,
+  FaSignOutAlt, FaKeyboard, FaCloudSun, FaPlayCircle,
 } from 'react-icons/fa';
 import { useAuth } from '../../context/AuthContext';
-import AlertesRetard from "./AlertesRetard";
-import AlertesStock from "./AlertesStock";
-import TeamMessages from "./TeamMessages";
+import GroupeNotifications from "./GroupeNotifications";
 import BoutiqueSelector from "./BoutiqueSelector";
 import GlobalViewNotice from "./GlobalViewNotice";
 import NouveauMenu from "./NouveauMenu";
@@ -18,13 +16,10 @@ const Header = ({ onToggleSidebar }) => {
   const { user, logout, isSuperAdmin, activeBoutique, isAdmin } = useAuth();
   const navigate = useNavigate();
 
-  const [showThemeMenu, setShowThemeMenu] = useState(false);
   const [showShortcutsMenu, setShowShortcutsMenu] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [theme, setTheme] = useState(localStorage.getItem('theme') || 'light');
 
-  const themeRef = useRef(null);
-  const shortcutsRef = useRef(null);
   const userRef = useRef(null);
 
   // ============================================
@@ -54,7 +49,6 @@ const Header = ({ onToggleSidebar }) => {
       }
 
       if (e.key === 'Escape') {
-        setShowThemeMenu(false);
         setShowShortcutsMenu(false);
         setShowUserMenu(false);
       }
@@ -66,13 +60,8 @@ const Header = ({ onToggleSidebar }) => {
 
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (themeRef.current && !themeRef.current.contains(e.target)) {
-        setShowThemeMenu(false);
-      }
-      if (shortcutsRef.current && !shortcutsRef.current.contains(e.target)) {
-        setShowShortcutsMenu(false);
-      }
       if (userRef.current && !userRef.current.contains(e.target)) {
+        setShowShortcutsMenu(false);
         setShowUserMenu(false);
       }
     };
@@ -103,15 +92,7 @@ const Header = ({ onToggleSidebar }) => {
 
   const handleThemeChange = (newTheme) => {
     setTheme(newTheme);
-    setShowThemeMenu(false);
   };
-
-  const getThemeIcon = () => {
-    if (theme === 'dark') return <FaMoon />;
-    if (theme === 'system') return <FaDesktop />;
-    return <FaSun />;
-  };
-
 
   // ============================================
   // RACCOURCIS (pour le menu)
@@ -173,35 +154,121 @@ const Header = ({ onToggleSidebar }) => {
         {/* ✅ Créer depuis n'importe quel écran */}
         <NouveauMenu />
         
-        {/* ✅ ALERTES DE DÉLAI (+48h) — Cloche clignotante */}
-        {(!isSuperAdmin() || activeBoutique) && <AlertesRetard />}
-        {/* ✅ Alertes de stock (rupture / sous le seuil), à côté des retards */}
-        {(!isSuperAdmin() || activeBoutique) && <AlertesStock />}
-        {/* ✅ Messages d'équipe */}
-        {(!isSuperAdmin() || activeBoutique) && <TeamMessages />}
-        {/* ✅ Briefing du matin (administrateurs) : rouvrir à tout moment */}
-        {!isSuperAdmin() && activeBoutique && isAdmin?.() && (
-          <button type="button" className="header-icon-btn" title="Briefing du matin" aria-label="Briefing du matin"
-            onClick={() => window.dispatchEvent(new Event('briefing-ouvrir'))}>
-            <FaCloudSun />
-          </button>
-        )}
-        {/* ✅ Vidéos d'aide de la page affichée */}
-        {(!isSuperAdmin() || activeBoutique) && <AideVideo />}
+        {/* ✅ Retards, stock, messages d'équipe (une seule cloche sur téléphone) */}
+        {(!isSuperAdmin() || activeBoutique) && <GroupeNotifications />}
 
-        {/* Raccourcis clavier */}
-        <div ref={shortcutsRef} style={{ position: 'relative' }} className="d-none d-md-block">
+        {/* Divider */}
+        <div className="header-divider"></div>
+
+        {/* Menu utilisateur : compte, briefing, aide, raccourcis, apparence, langue */}
+        <div ref={userRef} style={{ position: 'relative' }}>
           <button 
-            className={`header-icon-btn ${showShortcutsMenu ? 'active' : ''}`}
+            className={`header-user-btn ${showUserMenu ? 'active' : ''}`}
             onClick={() => {
-              setShowShortcutsMenu(!showShortcutsMenu);
-              setShowThemeMenu(false);
-              setShowUserMenu(false);
+              setShowUserMenu(!showUserMenu);
+              setShowShortcutsMenu(false);
             }}
-            title="Raccourcis clavier"
           >
-            <FaKeyboard />
+            <div className="header-user-avatar">
+              {user?.firstName?.charAt(0)}{user?.lastName?.charAt(0)}
+            </div>
+            <div className="header-user-info d-none d-md-flex">
+              <span className="header-user-name">
+                {user?.firstName} {user?.lastName}
+              </span>
+              <span 
+                className="header-user-role"
+                style={{ color: getRoleColor(user?.role) }}
+              >
+                {getRoleLabel(user?.role)}
+              </span>
+            </div>
+            <FaChevronDown 
+              size={10} 
+              className={`header-user-chevron ${showUserMenu ? 'rotated' : ''}`}
+            />
           </button>
+
+          {showUserMenu && (
+            <div className="header-dropdown-menu" style={{ minWidth: '270px' }}>
+              <div className="header-user-dropdown-header">
+                <div className="header-user-avatar-large">
+                  {user?.firstName?.charAt(0)}{user?.lastName?.charAt(0)}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="header-user-name-large">
+                    {user?.firstName} {user?.lastName}
+                  </div>
+                  <div className="header-user-email">{user?.email}</div>
+                  <span 
+                    className="badge-modern"
+                    style={{ 
+                      background: `${getRoleColor(user?.role)}20`,
+                      color: getRoleColor(user?.role),
+                      marginTop: '6px',
+                    }}
+                  >
+                    {getRoleLabel(user?.role)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="header-dropdown-list header-menu-outils">
+                {/* ✅ Briefing du matin (administrateurs) : rouvrir à tout moment */}
+                {!isSuperAdmin() && activeBoutique && isAdmin?.() && (
+                  <button type="button" className="header-dropdown-item"
+                    onClick={() => { setShowUserMenu(false); window.dispatchEvent(new Event('briefing-ouvrir')); }}>
+                    <FaCloudSun /> <span>Briefing du matin</span>
+                  </button>
+                )}
+                {/* ✅ Vidéos d'aide de la page affichée */}
+                {(!isSuperAdmin() || activeBoutique) && (
+                  <button type="button" className="header-dropdown-item"
+                    onClick={() => { setShowUserMenu(false); window.dispatchEvent(new Event('aide-video-ouvrir')); }}>
+                    <FaPlayCircle /> <span>Vidéos d'aide</span>
+                  </button>
+                )}
+                <button type="button" className="header-dropdown-item header-item-raccourcis"
+                  onClick={() => { setShowUserMenu(false); setShowShortcutsMenu(true); }}>
+                  <FaKeyboard /> <span>Raccourcis clavier</span>
+                </button>
+              </div>
+
+              {/* Apparence */}
+              <div className="header-langue header-apparence">
+                <span>🎨 Apparence</span>
+                <div className="header-theme-choix" role="group" aria-label="Apparence">
+                  {[
+                    { value: 'light', label: 'Clair', icon: <FaSun /> },
+                    { value: 'dark', label: 'Sombre', icon: <FaMoon /> },
+                    { value: 'system', label: 'Système', icon: <FaDesktop /> },
+                  ].map((option) => (
+                    <button key={option.value} type="button" title={option.label} aria-label={option.label}
+                      aria-pressed={theme === option.value} className={theme === option.value ? 'actif' : ''}
+                      onClick={() => handleThemeChange(option.value)}>
+                      {option.icon}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* ✅ Langue de l'interface (gardée sur le compte) */}
+              <div className="header-langue">
+                <span>🌐 Langue</span>
+                <ChoixLangue />
+              </div>
+
+              <div className="header-dropdown-list">
+                <div
+                  className="header-dropdown-item header-dropdown-item-danger"
+                  onClick={handleLogout}
+                >
+                  <FaSignOutAlt size={13} />
+                  <span>Déconnexion</span>
+                </div>
+              </div>
+            </div>
+          )}
 
           {showShortcutsMenu && (
             <div className="header-dropdown-menu" style={{ minWidth: '280px' }}>
@@ -232,122 +299,8 @@ const Header = ({ onToggleSidebar }) => {
               </div>
             </div>
           )}
-        </div>
 
-        {/* Thème */}
-        <div ref={themeRef} style={{ position: 'relative' }}>
-          <button 
-            className={`header-icon-btn ${showThemeMenu ? 'active' : ''}`}
-            onClick={() => {
-              setShowThemeMenu(!showThemeMenu);
-              setShowShortcutsMenu(false);
-              setShowUserMenu(false);
-            }}
-            title="Thème"
-          >
-            {getThemeIcon()}
-          </button>
-
-          {showThemeMenu && (
-            <div className="header-dropdown-menu" style={{ minWidth: '180px' }}>
-              <div className="header-dropdown-header">
-                <strong>🎨 Apparence</strong>
-              </div>
-              <div className="header-dropdown-list">
-                {[
-                  { value: 'light', label: 'Clair', icon: <FaSun /> },
-                  { value: 'dark', label: 'Sombre', icon: <FaMoon /> },
-                  { value: 'system', label: 'Système', icon: <FaDesktop /> },
-                ].map((option) => (
-                  <div
-                    key={option.value}
-                    className={`header-theme-item ${theme === option.value ? 'active' : ''}`}
-                    onClick={() => handleThemeChange(option.value)}
-                  >
-                    <span className="header-theme-icon">{option.icon}</span>
-                    <span>{option.label}</span>
-                    {theme === option.value && <span className="header-theme-check">✓</span>}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Divider */}
-        <div className="header-divider"></div>
-
-        {/* Menu utilisateur */}
-        <div ref={userRef} style={{ position: 'relative' }}>
-          <button 
-            className={`header-user-btn ${showUserMenu ? 'active' : ''}`}
-            onClick={() => {
-              setShowUserMenu(!showUserMenu);
-              setShowThemeMenu(false);
-              setShowShortcutsMenu(false);
-            }}
-          >
-            <div className="header-user-avatar">
-              {user?.firstName?.charAt(0)}{user?.lastName?.charAt(0)}
-            </div>
-            <div className="header-user-info d-none d-md-flex">
-              <span className="header-user-name">
-                {user?.firstName} {user?.lastName}
-              </span>
-              <span 
-                className="header-user-role"
-                style={{ color: getRoleColor(user?.role) }}
-              >
-                {getRoleLabel(user?.role)}
-              </span>
-            </div>
-            <FaChevronDown 
-              size={10} 
-              className={`header-user-chevron ${showUserMenu ? 'rotated' : ''}`}
-            />
-          </button>
-
-          {showUserMenu && (
-            <div className="header-dropdown-menu" style={{ minWidth: '240px' }}>
-              <div className="header-user-dropdown-header">
-                <div className="header-user-avatar-large">
-                  {user?.firstName?.charAt(0)}{user?.lastName?.charAt(0)}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="header-user-name-large">
-                    {user?.firstName} {user?.lastName}
-                  </div>
-                  <div className="header-user-email">{user?.email}</div>
-                  <span 
-                    className="badge-modern"
-                    style={{ 
-                      background: `${getRoleColor(user?.role)}20`,
-                      color: getRoleColor(user?.role),
-                      marginTop: '6px',
-                    }}
-                  >
-                    {getRoleLabel(user?.role)}
-                  </span>
-                </div>
-              </div>
-
-              {/* ✅ Langue de l'interface (gardée sur le compte) */}
-              <div className="header-langue">
-                <span>🌐 Langue</span>
-                <ChoixLangue />
-              </div>
-
-              <div className="header-dropdown-list">
-                <div
-                  className="header-dropdown-item header-dropdown-item-danger"
-                  onClick={handleLogout}
-                >
-                  <FaSignOutAlt size={13} />
-                  <span>Déconnexion</span>
-                </div>
-              </div>
-            </div>
-          )}
+          {(!isSuperAdmin() || activeBoutique) && <AideVideo />}
         </div>
       </div>
 
@@ -580,37 +533,34 @@ const Header = ({ onToggleSidebar }) => {
           box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
         }
 
-        .header-theme-item {
-          display: flex;
+        .header-menu-outils { border-bottom: 1px solid var(--gray-100); }
+        .header-menu-outils .header-dropdown-item {
+          width: 100%;
+          border: none;
+          background: transparent;
+          text-align: start;
+        }
+        .header-menu-outils .header-dropdown-item:hover { background: var(--primary-light); }
+
+        .header-langue > span { white-space: nowrap; }
+        .header-theme-choix { display: inline-flex; gap: 4px; }
+        .header-theme-choix button {
+          width: 38px;
+          height: 28px;
+          display: inline-flex;
           align-items: center;
-          gap: 10px;
-          padding: 10px 12px;
+          justify-content: center;
+          border: 1px solid var(--gray-200);
           border-radius: 8px;
-          font-size: 13.5px;
-          color: var(--gray-700);
+          background: var(--surface);
+          color: var(--gray-600);
           cursor: pointer;
-          transition: all 150ms ease;
-          font-weight: 500;
         }
+        .header-theme-choix button:hover { border-color: var(--primary); }
+        .header-theme-choix button.actif { background: var(--primary); border-color: var(--primary); color: #fff; }
 
-        .header-theme-item:hover {
-          background: var(--gray-100);
-        }
-
-        .header-theme-item.active {
-          background: var(--primary-light);
-          color: var(--primary);
-          font-weight: 600;
-        }
-
-        .header-theme-icon {
-          font-size: 15px;
-        }
-
-        .header-theme-check {
-          margin-left: auto;
-          color: var(--primary);
-          font-weight: 700;
+        @media (max-width: 767.98px) {
+          .header-item-raccourcis { display: none; }
         }
 
         .header-user-dropdown-header {
@@ -665,19 +615,28 @@ const Header = ({ onToggleSidebar }) => {
             display: none;
           }
 
-          /* ✅ Deux lignes : ☰ + actions, puis la boutique sur toute la largeur */
+          /* ✅ Une seule ligne : ☰, boutique, +, cloche, compte */
           .app-header {
-            height: var(--header-height);
-            flex-wrap: wrap;
-            align-content: center;
             gap: 8px;
-            row-gap: 8px;
-            padding: 8px 12px;
+            padding: 0 12px;
           }
           .header-actions {
-            gap: 4px;
-            min-width: 0;
+            gap: 6px;
+            flex-shrink: 0;
           }
+          .header-menu-btn {
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+          }
+          .header-nouveau-btn {
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            justify-content: center;
+          }
+          .header-user-btn { padding: 0; border: none; }
+          .header-user-chevron { display: none; }
           .header-icon-btn {
             width: 36px;
             height: 36px;

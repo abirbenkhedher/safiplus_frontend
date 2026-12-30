@@ -29,7 +29,9 @@ const DiagnosticSection = ({ diagnostic = {}, onChange }) => {
 
   const updateImprevu = (index, patch) => {
     const next = [...safeDiag.imprevus];
-    next[index] = { ...next[index], ...patch };
+    // ✅ Réponse du client : changer le texte ou le prix l'annule (il devra répondre de nouveau)
+    const annule = next[index].parClient && ('description' in patch || 'prixSupplementaire' in patch);
+    next[index] = { ...next[index], ...patch, ...(annule ? { accepte: null, parClient: false } : {}) };
     update({ imprevus: next });
   };
 
@@ -190,6 +192,15 @@ const ImprevuItem = ({ index, imprevu, onUpdate, onRemove }) => {
         </button>
       </div>
 
+      {imprevu.parClient ? (
+        <div style={{ paddingLeft: '34px', fontSize: '12.5px', color: 'var(--gray-700)' }}>
+          <b style={{ color: imprevu.accepte ? 'var(--success)' : 'var(--danger)' }}>{imprevu.accepte ? 'Accepté' : 'Refusé'}</b>
+          {' · '}<span>📱 Répondu par le client lui-même</span>
+          <div style={{ fontSize: '11.5px', color: 'var(--gray-500)' }}>
+            Si vous changez le texte ou le prix, le client devra répondre de nouveau.
+          </div>
+        </div>
+      ) : (
       <div style={{ display: 'flex', gap: '6px', paddingLeft: '34px' }}>
         <DecisionButton
           active={decision === 'en_attente'}
@@ -213,6 +224,7 @@ const ImprevuItem = ({ index, imprevu, onUpdate, onRemove }) => {
           onClick={() => setDecision('refuse')}
         />
       </div>
+      )}
 
       {decision !== 'en_attente' && (
         <input

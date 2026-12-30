@@ -36,6 +36,7 @@ import EnvoyerSmsModal from "../../components/sms/EnvoyerSmsModal";
 import { useAuth } from "../../context/AuthContext";
 import { traduireColonnes } from "../../i18n/moteur";
 import PiecesCommandees from "../../components/reparations/PiecesCommandees";
+import AccordClientCard from "../../components/reparations/AccordClientCard";
 
 // ============================================================
 // ✅ FIELD LABELS
@@ -75,6 +76,7 @@ const ReparationDetail = () => {
   // ✅ Option SMS : SMS libre au client
   const { smsDispo, hasPermission } = useAuth();
   const [showSms, setShowSms] = useState(false);
+  const [smsTexte, setSmsTexte] = useState(""); // message déjà prêt (demande d'accord)
   const [smsMsg, setSmsMsg] = useState("");
 
   const [statuses, setStatuses] = useState([]);
@@ -194,7 +196,7 @@ const ReparationDetail = () => {
       field: m.field,
       oldValue: m.oldValue,
       newValue: m.newValue,
-      user: m.modifiedBy,
+      user: m.source === "client" ? { firstName: "Client", lastName: "par son lien" } : m.modifiedBy,
       date: m.modifiedAt,
     }));
 
@@ -608,6 +610,7 @@ const ReparationDetail = () => {
   const hasDiag =
     diag.constat ||
     diag.imprevus?.length > 0 ||
+    reparation.reponsesClient?.length > 0 ||
     (diag.decisionClient?.statut && diag.decisionClient.statut !== "en_attente");
 
   const imprevusAcceptesList = (diag.imprevus || []).filter((i) => i.accepte === true);
@@ -703,7 +706,7 @@ const ReparationDetail = () => {
                   <FaPrint /> Imprimer
                 </button>
                 {smsDispo && hasPermission("reparations") && (
-                  <button className="btn-modern btn-modern-outline" onClick={() => setShowSms(true)} title="Envoyer un SMS au client">
+                  <button className="btn-modern btn-modern-outline" onClick={() => { setSmsTexte(""); setShowSms(true); }} title="Envoyer un SMS au client">
                     📱 SMS
                   </button>
                 )}
@@ -1222,7 +1225,7 @@ const ReparationDetail = () => {
                     marginBottom: "8px",
                   }}
                 >
-                  📝 Description du problème
+                  📝 Description du problème du client
                 </div>
                 <div
                   style={{
@@ -1402,6 +1405,11 @@ const ReparationDetail = () => {
                               <div style={{ fontSize: "13px", fontWeight: "600", color: "var(--gray-800)" }}>
                                 {imp.description}
                               </div>
+                              {imp.parClient && (
+                                <div style={{ fontSize: "11.5px", color: "var(--gray-500)", marginTop: "2px" }}>
+                                  📱 Répondu par le client lui-même
+                                </div>
+                              )}
                               {imp.noteDecision && (
                                 <div
                                   style={{
@@ -1446,6 +1454,9 @@ const ReparationDetail = () => {
                     </div>
                   </div>
                 )}
+
+                <AccordClientCard reparation={reparation}
+                  onSms={smsDispo && hasPermission("reparations") ? (m) => { setSmsTexte(m); setShowSms(true); } : undefined} />
               </div>
             )}
           </div>
@@ -1761,7 +1772,7 @@ const ReparationDetail = () => {
       </div>
 
       {smsDispo && (
-        <EnvoyerSmsModal show={showSms} reparationId={reparation?._id} onClose={() => setShowSms(false)}
+        <EnvoyerSmsModal show={showSms} messageInitial={smsTexte} reparationId={reparation?._id} onClose={() => setShowSms(false)}
           onEnvoye={(m) => { setSmsMsg(m); loadReparation(); setTimeout(() => setSmsMsg(""), 4000); }} />
       )}
       <ReparationModal

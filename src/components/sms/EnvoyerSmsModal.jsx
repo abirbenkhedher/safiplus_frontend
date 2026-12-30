@@ -8,7 +8,7 @@ import { getSmsReparation, envoyerSmsReparation } from "../../api/sms";
 // ✅ SMS libre au client d'une réparation (option SMS)
 //  Modèles des statuts déjà remplis pour CE dossier, ou message libre.
 // ============================================================
-const EnvoyerSmsModal = ({ show, reparationId, onClose, onEnvoye }) => {
+const EnvoyerSmsModal = ({ show, reparationId, onClose, onEnvoye, messageInitial = "" }) => {
   const [infos, setInfos] = useState(null);
   const [message, setMessage] = useState("");
   const [choix, setChoix] = useState("");
@@ -17,16 +17,16 @@ const EnvoyerSmsModal = ({ show, reparationId, onClose, onEnvoye }) => {
 
   useEffect(() => {
     if (!show || !reparationId) return;
-    setInfos(null); setMessage(""); setChoix(""); setErreur("");
+    setInfos(null); setMessage(messageInitial); setChoix(""); setErreur("");
     getSmsReparation(reparationId)
       .then((r) => {
         const d = r.data.data;
         setInfos(d);
         const actuel = d.modeles.find((m) => m.actuel);
-        if (actuel) { setChoix(String(actuel.statusId)); setMessage(actuel.message); }
+        if (actuel && !messageInitial) { setChoix(String(actuel.statusId)); setMessage(actuel.message); }
       })
       .catch((e) => setErreur(errMsg(e)));
-  }, [show, reparationId]);
+  }, [show, reparationId, messageInitial]);
 
   const choisir = (id) => {
     setChoix(id);

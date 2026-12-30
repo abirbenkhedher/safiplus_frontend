@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { FaCopy, FaFileInvoice, FaEye, FaSync, FaSearch } from "react-icons/fa";
-import { getACopier, getCopies, creerCopies } from "../../api/copiesInternes";
+import { FaCopy, FaFileInvoice, FaEye, FaSync, FaSearch, FaTrash, FaFilePdf, FaPlus } from "react-icons/fa";
+import { getACopier, getCopies, creerCopies, supprimerCopie } from "../../api/copiesInternes";
 import { modeLabel } from "../../api/ventes";
 import { useAuth } from "../../context/AuthContext";
 import { Page, PageHeader, Alert, Kpi, PeriodeFilter, Table, IconBtn, Tabs } from "../../components/atelier/ui";
 import { ClientPicker } from "../../components/commercial/commun";
-import CopieInterneView from "../../components/commercial/CopieInterneView";
+import CopieInterneView, { VraieVenteView, enregistrerPdfCopies } from "../../components/commercial/CopieInterneView";
+import CopieManuelleModal from "../../components/commercial/CopieManuelleModal";
 import { usePeriode, tnd, dateFr, errMsg } from "../../utils/atelier";
 import { useFiltreMemoire } from "../../utils/filtresMemoire";
 import { confirmer } from "../../utils/dialog";
@@ -31,10 +32,32 @@ const ListeCopies = ({ admin, recharger }) => {
   const [recherche, setRecherche] = useState("");
   const [copies, setCopies] = useState(null);
   const [ouverte, setOuverte] = useState(null);
+  const [vente, setVente] = useState(null);
   const [msg, setMsg] = useState(null);
+  const [coches, setCoches] = useState(new Set()); // copies cochées pour le PDF (admin)
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const basculer = (x) => setCoches((s) => { const n = new Set(s); if (n.has(x)) n.delete(x); else n.add(x); return n; });
+  const toutCoche = (copies || []).length > 0 && (copies || []).every((c) => coches.has(c._id));
+  const pdf = async () => {
+    setPdfBusy(true);
+    try {
+      if (!(await enregistrerPdfCopies([...coches]))) setMsg({ text: "Le navigateur a bloqué la fenêtre : autorisez les fenêtres pour ce site" });
+    } catch (e) { setMsg({ text: errMsg(e) }); }
+    setPdfBusy(false);
+  };
+
+  const supprimer = async (c) => {
+    const ok = await confirmer({
+      title: "Supprimer la copie",
+      message: c.manuelle ? `La copie ${c.numero} est supprimée.` : `La copie ${c.numero} est supprimée. La vraie vente n'est pas touchée et pourra être copiée de nouveau (avec un nouveau numéro).`,
+      variant: "danger", confirmText: "Supprimer",
+    });
+    if (!ok) return;
+    try { const r = await supprimerCopie(c._id); setMsg({ type: "success", text: r.data.message }); charger(); } catch (e) { setMsg({ text: errMsg(e) }); }
+  };
 
   const charger = () => getCopies({ from: range.from, to: range.to, client: client.id || undefined, q: recherche || undefined })
-    .then((r) => setCopies(r.data.data || [])).catch((e) => setMsg({ text: errMsg(e) }));
+    .then((r) => { setCopies(r.data.data || []); setCoches(new Set()); }).catch((e) => setMsg({ text: errMsg(e) }));
   useEffect(() => { charger(); }, [range, client.id, recherche, recharger]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const total = (copies || []).reduce((s, c) => s + Number(c.netAPayer || 0), 0);
@@ -58,18 +81,40 @@ const ListeCopies = ({ admin, recharger }) => {
         <div className="col-6 col-lg-3"><Kpi label="Factures" value={(copies || []).length} /></div>
         <div className="col-6 col-lg-3"><Kpi tone="success" label="Total net à payer" value={tnd(total)} /></div>
       </div>
+      {admin && (
+        <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+          <span className="at-muted">{coches.size} copie(s) cochée(s)</span>
+          <div className="d-flex gap-2 flex-wrap">
+            <button type="button" className="btn-modern btn-modern-outline btn-sm" disabled={!(copies || []).length}
+              onClick={() => setCoches(toutCoche ? new Set() : new Set((copies || []).map((c) => c._id)))}>{toutCoche ? "Tout décocher" : "Tout cocher"}</button>
+            <button type="button" className="btn-modern btn-modern-primary btn-sm" disabled={pdfBusy || !coches.size} onClick={pdf}
+              title={`Un seul fichier PDF, une copie par page, avec la mention « Copie interne — document sans valeur de facture » en bas de chaque page`}>
+              <FaFilePdf /> {pdfBusy ? "Préparation…" : `Enregistrer en PDF (${coches.size})`}
+            </button>
+          </div>
+        </div>
+      )}
       <Table tableId={admin ? "copies-internes-admin" : "registre-factures"} rows={copies || []} empty="Aucune facture pour ces filtres" onRowDoubleClick={(c) => setOuverte(c._id)} cols={[
+        ...(admin ? [{ label: "", fixe: true, render: (c) => <input type="checkbox" aria-label={`Cocher ${c.numero}`} checked={coches.has(c._id)} onChange={() => basculer(c._id)} /> }] : []),
         { label: "N°", fixe: true, render: (c) => <><b>{c.numero}</b>{admin && <span className="badge-modern badge-modern-warning ms-2" style={{ fontSize: 10 }}>COPIE</span>}</> },
         { label: "Date", render: (c) => dateFr(c.date) },
         { label: "Client", render: (c) => c.clientSnapshot?.nom || "—" },
-        ...(admin ? [{ label: "Vraie vente", render: (c) => (c.sources || []).map((s) => s.numero).join(", ") || "—" }] : []),
+        ...(admin ? [{ label: "Vraie vente", render: (c) => ((c.sources || []).length ? (c.sources || []).map((s, i) => (
+          <span key={String(s.document)}>{i > 0 && ", "}<button type="button" className="at-link" title="Ouvrir la vraie vente" onClick={() => setVente(String(s.document))}>{s.numero}</button></span>
+        )) : c.manuelle ? <span className="badge-modern badge-modern-gray">Sans vente</span> : "—") }] : []),
         { label: "Total HT", right: true, render: (c) => tnd(c.totalHT) },
         { label: "TVA", right: true, render: (c) => tnd(c.totalTVA) },
         { label: "Net à payer", right: true, render: (c) => <b>{tnd(c.netAPayer)}</b> },
         { label: "Paiement", render: (c) => (c.modePaiement ? modeLabel(c.modePaiement) : "—") },
-        { label: "", render: (c) => <IconBtn title="Voir" onClick={() => setOuverte(c._id)}><FaEye /></IconBtn> },
+        { label: "", render: (c) => (
+          <span className="d-flex gap-1">
+            <IconBtn title="Voir" onClick={() => setOuverte(c._id)}><FaEye /></IconBtn>
+            {admin && <IconBtn title="Supprimer la copie" onClick={() => supprimer(c)}><FaTrash /></IconBtn>}
+          </span>
+        ) },
       ]} />
       {ouverte && <CopieInterneView key={ouverte} id={ouverte} onClose={() => setOuverte(null)} onChanged={charger} />}
+      {vente && <VraieVenteView id={vente} onClose={() => setVente(null)} />}
     </>
   );
 };
@@ -87,6 +132,8 @@ const ACopier = ({ onCree }) => {
   const [mode, setMode] = useState("individuel");
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [vente, setVente] = useState(null); // vraie vente ouverte
+  const [copieOuverte, setCopieOuverte] = useState(null);
 
   const charger = () => getACopier({ from: range.from, to: range.to, type: type || undefined, etat: etat || undefined, client: client.id || undefined, clients: (!client.id && clients) || undefined })
     .then((r) => { setData(r.data.data); setCoches(new Set()); }).catch((e) => setMsg({ text: errMsg(e) }));
@@ -191,7 +238,7 @@ const ACopier = ({ onCree }) => {
         </div>
       </div>
 
-      <Table tableId="copies-internes-a-copier" rows={data?.documents || []} empty="Aucune vente pour ces filtres" cols={[
+      <Table tableId="copies-internes-a-copier" rows={data?.documents || []} empty="Aucune vente pour ces filtres" onRowDoubleClick={(d) => setVente(d._id)} cols={[
         { label: "", render: (d) => (d.etat === "a_copier" ? <input type="checkbox" aria-label={`Cocher ${d.numero}`} checked={coches.has(d._id)} onChange={() => basculer(d._id)} /> : null) },
         { label: "Vente", fixe: true, render: (d) => <><b>{d.numero}</b> <span className="at-muted" style={{ fontSize: 12 }}>{TYPES[d.type]}</span></> },
         { label: "Date", render: (d) => dateFr(d.date) },
@@ -199,8 +246,11 @@ const ACopier = ({ onCree }) => {
         { label: "Total HT", right: true, render: (d) => tnd(d.totalHT) },
         { label: "Net à payer", right: true, render: (d) => <b>{tnd(d.netAPayer)}</b> },
         { label: "État", render: (d) => { const [c, l] = ETATS[d.etat] || ["gray", d.etat]; return <span className={`badge-modern badge-modern-${c}`}>{l}</span>; } },
-        { label: "Copie", render: (d) => d.copie?.numero || "—" },
+        { label: "Copie", render: (d) => (d.copie ? <button type="button" className="at-link" title="Ouvrir la copie" onClick={() => setCopieOuverte(d.copie._id)}>{d.copie.numero}</button> : "—") },
+        { label: "", render: (d) => <IconBtn title="Ouvrir la vente" onClick={() => setVente(d._id)}><FaEye /></IconBtn> },
       ]} />
+      {vente && <VraieVenteView id={vente} onClose={() => setVente(null)} />}
+      {copieOuverte && <CopieInterneView key={copieOuverte} id={copieOuverte} onClose={() => { setCopieOuverte(null); charger(); }} onChanged={charger} />}
     </>
   );
 };
@@ -210,12 +260,20 @@ const CopiesInternes = () => {
   const admin = isAdmin();
   const [onglet, setOnglet] = useState("a_copier");
   const [recharger, setRecharger] = useState(0);
+  const [saisie, setSaisie] = useState(false); // copie saisie à la main
+  const [msg, setMsg] = useState(null);
   return (
     <Page>
       <div className="ecran-seulement">
         {admin ? (
           <>
             <PageHeader icon={<FaCopy />} title="Copies internes" subtitle="Copies de vos ventes avec leur propre numéro FA — vos employés les voient comme « Factures », à l'écran seulement" />
+            <Alert msg={msg} type="success" onClose={() => setMsg(null)} />
+            <div className="d-flex justify-content-end mb-2">
+              <button type="button" className="btn-modern btn-modern-primary btn-sm" onClick={() => setSaisie(true)}><FaPlus /> Nouvelle copie sans vente</button>
+            </div>
+            {saisie && <CopieManuelleModal onClose={() => setSaisie(false)}
+              onCree={(texte) => { setSaisie(false); setMsg(texte); setOnglet("copies"); setRecharger((x) => x + 1); }} />}
             <div className="page-onglets">
               <Tabs tabs={[["a_copier", "À copier"], ["copies", "Copies"]]} value={onglet} onChange={setOnglet} />
             </div>

@@ -1641,14 +1641,14 @@ const ReparationModal = ({
 
                 <div className="col-12 col-md-6">
                   <FieldLabel required={observationRetardRequise} color={observationRetardRequise && !String(formData.problemeDeclare || "").trim() ? "var(--danger)" : undefined}>
-                    Description du problème
+                    Description du problème du client
                   </FieldLabel>
                   <div style={{ display: "flex", gap: "8px", alignItems: "flex-start" }}>
                   <textarea
                     value={formData.problemeDeclare}
                     onChange={(e) => handleFieldChange("problemeDeclare", e.target.value)}
                     rows={2}
-                    placeholder={observationRetardRequise ? "Réparation en retard : description OBLIGATOIRE (le client la voit sur le suivi)" : "Description du problème (optionnel)"}
+                    placeholder={observationRetardRequise ? "Réparation en retard : description OBLIGATOIRE (le client la voit sur le suivi)" : "Description du problème du client (optionnel)"}
                     style={{ ...textareaStyle, flex: 1, minWidth: 0, minHeight: "60px", height: "60px",
                       ...(observationRetardRequise && !String(formData.problemeDeclare || "").trim() ? { borderColor: "var(--danger)" } : {}) }}
                     onFocus={(e) => applyFocus(e, true)}

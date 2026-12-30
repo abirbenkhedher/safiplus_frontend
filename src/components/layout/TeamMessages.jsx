@@ -23,7 +23,7 @@ const timeAgo = (date) => {
   return new Date(date).toLocaleDateString('fr-FR');
 };
 
-const TeamMessages = () => {
+const TeamMessages = ({ onCount }) => {
   const [messages, setMessages] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
@@ -34,6 +34,9 @@ const TeamMessages = () => {
 
   const panelRef = useRef(null);
   const buttonRef = useRef(null);
+
+  // ✅ Total de la cloche unique du téléphone (GroupeNotifications)
+  useEffect(() => { onCount?.(unreadCount); }, [unreadCount, onCount]);
 
   // ✅ Charger les messages
   const load = useCallback(async () => {
@@ -125,15 +128,17 @@ const TeamMessages = () => {
       <button
         ref={buttonRef}
         onClick={() => setIsOpen(!isOpen)}
-        className={`header-icon-btn ${isOpen ? 'active' : ''}`}
+        className={`header-icon-btn header-notif-btn ${isOpen ? 'active' : ''}`}
         title="Messages d'équipe"
         style={{ position: 'relative' }}
       >
         <FaBullhorn />
+        <span className="header-notif-libelle">Messages d'équipe</span>
 
         {/* Badge rouge */}
         {unreadCount > 0 && (
           <span
+            className="header-notif-badge"
             style={{
               position: 'absolute',
               top: '4px',

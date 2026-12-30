@@ -1059,6 +1059,18 @@ const ReparationsList = () => {
                 ⚠️ {imprevusEnAttente}
               </span>
             )}
+            {/* ✅ Le client a répondu depuis son lien de suivi */}
+            {(row.diagnosticImprevus?.imprevus || []).some((i) => i.parClient) && (() => {
+              const refus = row.diagnosticImprevus.imprevus.some((i) => i.parClient && i.accepte === false);
+              return (
+                <span title="Réponse du client depuis son lien de suivi" style={{
+                  fontSize: "9px", fontWeight: "700", padding: "1px 6px", borderRadius: "6px", whiteSpace: "nowrap",
+                  color: refus ? "var(--danger)" : "var(--success)", background: refus ? "var(--danger-light)" : "var(--success-light)",
+                }}>
+                  📱 {refus ? "Client : refusé" : "Client : accepté"}
+                </span>
+              );
+            })()}
           </div>
         );
       },

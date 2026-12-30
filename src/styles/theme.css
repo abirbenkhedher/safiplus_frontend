@@ -53,9 +53,9 @@
   --header-height: 70px;
 }
 
-/* ✅ Téléphones : header sur deux lignes (actions / boutique) → hauteur réservée en conséquence */
+/* ✅ Téléphones : en-tête sur une seule ligne (menu, boutique, +, cloche, compte) */
 @media (max-width: 576px) {
-  :root { --header-height: 112px; }
+  :root { --header-height: 60px; }
 }
 
 /* ✅ Graphiques : légendes sur plusieurs lignes, jamais plus larges que le graphique */
@@ -452,14 +452,6 @@ body {
   background: #1a1d29;
   border-color: #3f4454;
   color: #e5e7eb;
-}
-
-[data-theme="dark"] .header-theme-item {
-  color: #e5e7eb;
-}
-
-[data-theme="dark"] .header-theme-item:hover {
-  background: #2f3444;
 }
 
 [data-theme="dark"] .header-user-btn:hover,

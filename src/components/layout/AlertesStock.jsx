@@ -18,7 +18,7 @@ const libelle = (s) =>
     .filter(Boolean)
     .join(" ") || "Pièce sans nom";
 
-const AlertesStock = () => {
+const AlertesStock = ({ onCount }) => {
   const { hasAnyPermission } = useAuth();
   const visible = hasAnyPermission(["stock", "stock:read"]);
   const [isOpen, setIsOpen] = useState(false);
@@ -68,6 +68,10 @@ const AlertesStock = () => {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
+  // ✅ Total de la cloche unique du téléphone (GroupeNotifications)
+  const nombre = visible && alertes.length ? totaux.total : 0;
+  useEffect(() => { onCount?.(nombre); }, [nombre, onCount]);
+
   // Fermer au clic extérieur / Échap
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -105,10 +109,11 @@ const AlertesStock = () => {
         onClick={() => setIsOpen(!isOpen)}
         title={`${count} pièce(s) en alerte de stock`}
         aria-label={`${count} pièce(s) en alerte de stock`}
-        className={`as-btn ${isOpen ? "open" : ""}`}
+        className={`as-btn header-notif-btn ${isOpen ? "open" : ""}`}
       >
         <FaBoxOpen />
-        <span className="as-badge">{count > 9 ? "9+" : count}</span>
+        <span className="header-notif-libelle">Alertes de stock</span>
+        <span className="as-badge header-notif-badge">{count > 9 ? "9+" : count}</span>
       </button>
 
       {isOpen && isMobile && <div className="as-overlay" onClick={() => setIsOpen(false)} />}

@@ -88,7 +88,7 @@ const BriefingMatin = () => {
           <button type="button" className="bm-fermer" onClick={() => setOuvert(false)} title="Fermer" aria-label="Fermer"><FaTimes /></button>
         </div>
         <div className="bm-liste">
-          {erreur && <div className="bm-vide">Le briefing n'a pas pu être préparé. Réessayez avec le bouton ☀ en haut de l'écran.</div>}
+          {erreur && <div className="bm-vide">Le briefing n'a pas pu être préparé. Réessayez depuis le menu de votre nom, en haut de l'écran.</div>}
           {!erreur && !data && <div className="bm-vide">Préparation du briefing…</div>}
           {data?.lignes?.map((l) => {
             const ton = TONS[l.ton] || TONS.info;
@@ -107,7 +107,7 @@ const BriefingMatin = () => {
           })}
         </div>
         <div className="bm-pied">
-          <span>Calculé par SAFITECK à partir de vos chiffres. Rouvrir à tout moment : bouton ☀ en haut.</span>
+          <span>Calculé par SAFITECK à partir de vos chiffres. Rouvrir à tout moment : menu de votre nom, en haut.</span>
           <button type="button" className="btn-modern btn-modern-primary" onClick={() => setOuvert(false)}>Bonne journée</button>
         </div>
       </div>

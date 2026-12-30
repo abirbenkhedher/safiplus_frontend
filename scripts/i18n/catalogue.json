@@ -3,8 +3,8 @@
   "serveur/services/commissionsReglesService.js:515"
  ],
  "-createdAt": [
-  "serveur/controllers/reparationController.js:418",
-  "serveur/controllers/reparationController.js:609"
+  "serveur/controllers/reparationController.js:419",
+  "serveur/controllers/reparationController.js:610"
  ],
  "— {0} articles possibles : choisir —": [
   "src/components/common/ImportLignesModal.jsx:175"
@@ -135,7 +135,7 @@
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:159"
  ],
  "… et {0} autre(s) article(s) en alerte": [
-  "src/components/layout/AlertesStock.jsx:152"
+  "src/components/layout/AlertesStock.jsx:157"
  ],
  ".xlsx,.csv": [
   "src/components/common/ImportExcelButton.jsx:24"
@@ -370,20 +370,23 @@
   "serveur/routes/catalogueRoutes.js:80"
  ],
  "« Ahmed — venait en moyenne tous les 60 jours (4 visites), plus venu depuis 220 jours — dépensé 400 DT » → WhatsApp : « Bonjour Ahmed, cela fait longtemps ! L'équipe Phone Center est toujours là pour vos réparations et accessoires. À bientôt ! »": [
-  "src/utils/nouveautes.js:56"
+  "src/utils/nouveautes.js:103"
  ],
  "« Générale » = dépense sans famille, répartie au prorata du CA dans « Bénéfice détaillé ».": [
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:392"
  ],
  "« Hier (mardi 22/12) : 1 240 DT HT de ventes (12 ventes), −18 % par rapport à mardi dernier » · « Bientôt en rupture : Verre trempé iPhone 13 (≈ 4 jours) » · « 1 appareil réparé attend son client (depuis 9 jours) ».": [
-  "src/utils/nouveautes.js:65"
+  "src/utils/nouveautes.js:112"
  ],
  "« Non classés »": [
   "serveur/routes/catalogueRoutes.js:58",
   "serveur/routes/catalogueRoutes.js:61"
  ],
+ "« Nouvelle copie sans vente » → client Ali, 1 écran à 120 DT → copie FA-2026-0012, badge « Sans vente ».": [
+  "src/utils/nouveautes.js:45"
+ ],
  "« Remises élevées : 23,6 % de ses ventes (250 DT) — reste de l'équipe : 1,9 % » pour Ali ; « Manquant de caisse : 10 DT — 2 manquants sur la période pour la même personne » pour Sami.": [
-  "src/utils/nouveautes.js:73"
+  "src/utils/nouveautes.js:120"
  ],
  "« Sur l'écran d'accueil »": [
   "src/components/layout/NotificationsPush.jsx:106"
@@ -496,7 +499,7 @@
   "src/pages/Clients/ClientFormModal.jsx:693"
  ],
  "(filtré)": [
-  "src/pages/Reparations/ReparationsList.jsx:1712",
+  "src/pages/Reparations/ReparationsList.jsx:1724",
   "src/pages/VenteOccasion/VentesOccasion.jsx:680"
  ],
  "(ici)": [
@@ -544,7 +547,7 @@
   "src/pages/Stock/CatalogueArticles.jsx:262"
  ],
  "(optionnel)": [
-  "src/components/reparations/DiagnosticSection.jsx:53",
+  "src/components/reparations/DiagnosticSection.jsx:55",
   "src/pages/Clients/ClientFormModal.jsx:667"
  ],
  "(ou cochez les factures à régler)": [
@@ -578,8 +581,8 @@
   "src/components/reparations/ReparationModal.jsx:1849"
  ],
  "(sans description)": [
-  "src/pages/Reparations/ReparationDetail.jsx:1803",
-  "src/pages/Reparations/ReparationDetail.jsx:1810"
+  "src/pages/Reparations/ReparationDetail.jsx:1814",
+  "src/pages/Reparations/ReparationDetail.jsx:1821"
  ],
  "(sans fournisseur)": [
   "serveur/controllers/rapportsController.js:55"
@@ -632,6 +635,9 @@
  "{0} : {1} pour {2} vente(s)": [
   "serveur/services/gardienService.js:217"
  ],
+ "{0} : + {1} DT": [
+  "serveur/services/accordClientService.js:75"
+ ],
  "{0} : aucune vente.": [
   "serveur/services/briefingService.js:125"
  ],
@@ -660,7 +666,8 @@
   "serveur/services/titresFournisseurService.js:51"
  ],
  "{0} : document non finalisé ou annulé": [
-  "serveur/services/copieInterneService.js:188"
+  "serveur/services/copieInterneService.js:188",
+  "serveur/services/copieInterneService.js:369"
  ],
  "{0} : marchandise entrée en stock": [
   "serveur/controllers/commandeFournisseurController.js:131"
@@ -678,7 +685,8 @@
   "serveur/services/titresFournisseurService.js:92"
  ],
  "{0} : seuls les factures, factures de tickets, tickets et BL se copient": [
-  "serveur/services/copieInterneService.js:187"
+  "serveur/services/copieInterneService.js:187",
+  "serveur/services/copieInterneService.js:368"
  ],
  "{0} : une réparation est comptée une seule fois, depuis son dossier (prix + imprévus acceptés des réparations reçues dans la période, comme dans les Statistiques ; encaissé = acomptes). Le commerce ajoute uniquement les lignes hors réparation (articles, services, tickets), nettes des avoirs, et les règlements hors part reportée sur les acomptes des réparations. Les réparations facturées sur la période ({1}) ne sont donc pas ajoutées une deuxième fois. Vente occasion : prix des ventes créées dans la période (hors annulées) ; encaissé = acomptes et tranches reçus dans la période, moins les remboursements. Montants sur la base de saisie de chaque boutique (TTC ou HT).": [
   "src/pages/Commercial/VueGlobale.jsx:74"
@@ -721,6 +729,9 @@
  "{0} (vente {1})": [
   "serveur/services/defectueuxService.js:37"
  ],
+ "{0} {1} — vraie vente": [
+  "src/components/commercial/CopieInterneView.jsx:172"
+ ],
  "{0} {1} : {2} DT ({3})": [
   "serveur/controllers/venteController.js:465"
  ],
@@ -750,6 +761,9 @@
  ],
  "{0} {1} encaissé(e)": [
   "src/components/commercial/ActionsTitre.jsx:33"
+ ],
+ "{0} {1} est retirée de la copie {2} (les totaux sont recalculés). La vraie vente n'est pas touchée et redevient « à copier ».": [
+  "src/components/commercial/CopieInterneView.jsx:280"
  ],
  "{0} {1} rejeté(e) : montant remis dans le reste à payer": [
   "src/components/commercial/ActionsTitre.jsx:38",
@@ -866,6 +880,9 @@
  "{0} appareils réparés attendent leur client": [
   "serveur/services/briefingService.js:169"
  ],
+ "{0} Appliquer le timbre fiscal ({1})": [
+  "src/components/commercial/CopieManuelleModal.jsx:101"
+ ],
  "{0} Article du stock{1}": [
   "src/components/achats/LignesAchatTable.jsx:276",
   "src/components/commercial/DocumentEditor.jsx:510"
@@ -975,8 +992,11 @@
  "{0} commission(s) validée(s)": [
   "serveur/controllers/remunerationController.js:312"
  ],
+ "{0} copie(s) cochée(s)": [
+  "src/pages/Commercial/CopiesInternes.jsx:86"
+ ],
  "{0} copie(s) seront créées{1}, chacune avec le prochain numéro FA de la série des copies.": [
-  "src/pages/Commercial/CopiesInternes.jsx:106"
+  "src/pages/Commercial/CopiesInternes.jsx:153"
  ],
  "{0} Crédit disponible : {1} (utilisable au prochain achat).": [
   "src/components/commercial/SoldeClient.jsx:41"
@@ -1063,7 +1083,7 @@
   "src/pages/Organisations/OrganisationsCRUD.jsx:453"
  ],
  "{0} Effacer les filtres ({1})": [
-  "src/pages/Reparations/ReparationsList.jsx:1675",
+  "src/pages/Reparations/ReparationsList.jsx:1687",
   "src/pages/VenteOccasion/VentesOccasion.jsx:659"
  ],
  "{0} Effacer{1}": [
@@ -1080,14 +1100,14 @@
   "src/components/layout/AlerteCreditEmploye.jsx:68"
  ],
  "{0} en attente": [
-  "src/components/reparations/DiagnosticSection.jsx:77",
+  "src/components/reparations/DiagnosticSection.jsx:79",
   "src/pages/Organisations/OrganisationsCRUD.jsx:452"
  ],
  "{0} en retard (en cours depuis plus de 48 h).": [
   "serveur/services/briefingService.js:156"
  ],
  "{0} en rupture ·": [
-  "src/components/layout/AlertesStock.jsx:124"
+  "src/components/layout/AlertesStock.jsx:129"
  ],
  "{0} en stock": [
   "src/components/reparations/DiagnosticPropose.jsx:131"
@@ -1108,7 +1128,7 @@
   "src/pages/Stock/StockList.jsx:1188"
  ],
  "{0} entrée(s)": [
-  "src/pages/Reparations/ReparationDetail.jsx:1740"
+  "src/pages/Reparations/ReparationDetail.jsx:1751"
  ],
  "{0} entrée(s) supprimée(s)": [
   "serveur/controllers/historyController.js:242"
@@ -1117,7 +1137,7 @@
   "serveur/services/titresFournisseurService.js:61"
  ],
  "{0} est obligatoire pour le statut « {1} » : choisissez qui a réparé (ou examiné) le téléphone.": [
-  "serveur/controllers/reparationController.js:97"
+  "serveur/controllers/reparationController.js:98"
  ],
  "{0} et un": [
   "src/components/commercial/calculs.js:85"
@@ -1159,7 +1179,7 @@
   "src/pages/VenteOccasion/VentesOccasion.jsx:614"
  ],
  "{0} Filtres{1}": [
-  "src/pages/Reparations/ReparationsList.jsx:1456"
+  "src/pages/Reparations/ReparationsList.jsx:1468"
  ],
  "{0} finalisé(e)": [
   "src/pages/Commercial/Ventes.jsx:80"
@@ -1189,7 +1209,7 @@
   "src/components/commercial/AnciensSoldes.jsx:47"
  ],
  "{0} imprévu(s) en attente — non comptabilisé": [
-  "src/pages/Reparations/ReparationDetail.jsx:1595"
+  "src/pages/Reparations/ReparationDetail.jsx:1606"
  ],
  "{0} Imprimante {1} mm": [
   "src/pages/Commercial/Comptoir.jsx:361"
@@ -1219,7 +1239,7 @@
   "src/components/reparations/ReparationModal.jsx:1695"
  ],
  "{0} Les vraies ventes, le chiffre d'affaires, la TVA, le stock et les soldes ne changent pas. Les copies se consultent à l'écran seulement.": [
-  "src/pages/Commercial/CopiesInternes.jsx:104"
+  "src/pages/Commercial/CopiesInternes.jsx:151"
  ],
  "{0} Ligne libre{1}": [
   "src/components/achats/LignesAchatTable.jsx:279",
@@ -1315,18 +1335,18 @@
   "src/pages/VenteOccasion/VentesOccasion.jsx:611"
  ],
  "{0} Période{1}": [
-  "src/pages/Reparations/ReparationsList.jsx:1447"
+  "src/pages/Reparations/ReparationsList.jsx:1459"
  ],
  "{0} pièce(s)": [
   "src/components/reparations/ReparationModal.jsx:1721"
  ],
  "{0} pièce(s) en alerte de stock": [
-  "src/components/layout/AlertesStock.jsx:106",
-  "src/components/layout/AlertesStock.jsx:107"
+  "src/components/layout/AlertesStock.jsx:110",
+  "src/components/layout/AlertesStock.jsx:111"
  ],
  "{0} pièce(s) restaurée(s) au stock": [
-  "serveur/controllers/reparationController.js:1414",
-  "serveur/controllers/reparationController.js:1615"
+  "serveur/controllers/reparationController.js:1435",
+  "serveur/controllers/reparationController.js:1640"
  ],
  "{0} Placer la sélection ({1}) sous…": [
   "src/pages/Stock/CatalogueArticles.jsx:173"
@@ -1382,7 +1402,7 @@
   "src/pages/Statistiques/tabs/BeneficeFamillesTab.jsx:107"
  ],
  "{0} réparation(s) au total{1}": [
-  "src/pages/Reparations/ReparationsList.jsx:1342"
+  "src/pages/Reparations/ReparationsList.jsx:1354"
  ],
  "{0} réparation(s) clôturée(s)": [
   "src/pages/Atelier/Rapports.jsx:60"
@@ -1391,10 +1411,10 @@
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:102"
  ],
  "{0} réparation(s) en retard": [
-  "src/components/layout/AlertesRetard.jsx:121"
+  "src/components/layout/AlertesRetard.jsx:125"
  ],
  "{0} réparation(s) en retard (+48h)": [
-  "src/components/layout/AlertesRetard.jsx:227"
+  "src/components/layout/AlertesRetard.jsx:233"
  ],
  "{0} réparation(s) sélectionnée(s)": [
   "src/pages/Reparations/ReparationsList.jsx:612"
@@ -1403,7 +1423,7 @@
   "src/pages/Reparations/ReparationsList.jsx:591"
  ],
  "{0} réparation(s) supprimée(s) avec succès": [
-  "serveur/controllers/reparationController.js:1852"
+  "serveur/controllers/reparationController.js:1877"
  ],
  "{0} réparation{1} en retard sans observation": [
   "src/components/layout/RappelRetards.jsx:115"
@@ -1418,8 +1438,11 @@
   "src/pages/Statistiques/tabs/AppareilsTab.jsx:591"
  ],
  "{0} résultat{1}{2}": [
-  "src/pages/Reparations/ReparationsList.jsx:1710",
+  "src/pages/Reparations/ReparationsList.jsx:1722",
   "src/pages/VenteOccasion/VentesOccasion.jsx:680"
+ ],
+ "{0} retirée de la copie": [
+  "src/components/commercial/CopieInterneView.jsx:283"
  ],
  "{0} Retirer ({1})": [
   "src/pages/Stock/CatalogueArticles.jsx:203"
@@ -1432,7 +1455,7 @@
   "src/components/common/ImportLignesModal.jsx:132"
  ],
  "{0} Sans réparateur ({1})": [
-  "src/pages/Reparations/ReparationsList.jsx:1660"
+  "src/pages/Reparations/ReparationsList.jsx:1672"
  ],
  "{0} sélectionné(s)": [
   "src/components/common/MultiSelect.jsx:349",
@@ -1458,7 +1481,7 @@
  ],
  "{0} Supprimer ({1})": [
   "src/pages/Clients/ClientsList.jsx:524",
-  "src/pages/Reparations/ReparationsList.jsx:1359",
+  "src/pages/Reparations/ReparationsList.jsx:1371",
   "src/pages/Stock/StockList.jsx:810"
  ],
  "{0} ticket(s) · {1} facture(s)": [
@@ -1468,7 +1491,7 @@
   "src/pages/Commercial/FacturationTickets.jsx:142"
  ],
  "{0} TND": [
-  "src/components/commercial/CopieInterneView.jsx:87"
+  "src/components/commercial/CopieInterneView.jsx:88"
  ],
  "{0} TTC": [
   "src/components/achats/LignesAchatTable.jsx:216",
@@ -1504,7 +1527,7 @@
   "src/pages/Statistiques/tabs/VentesOccasionTab.jsx:107"
  ],
  "{0} vente(s) cochée(s) sur {1} à copier": [
-  "src/pages/Commercial/CopiesInternes.jsx:184"
+  "src/pages/Commercial/CopiesInternes.jsx:231"
  ],
  "{0} vente(s) sélectionnée(s)": [
   "src/pages/VenteOccasion/VentesOccasion.jsx:455"
@@ -1539,6 +1562,9 @@
  "{0}{1} · double-clic sur un fournisseur : son compte détaillé.": [
   "src/pages/Atelier/Fournisseurs.jsx:116"
  ],
+ "{0}{1} · visible seulement à l'écran, sans effet sur les chiffres.": [
+  "src/components/commercial/CopieInterneView.jsx:322"
+ ],
  "{0}{1} Calculée chaque mois avec « Calculer ». Retours et avoirs diminuent la base.": [
   "src/pages/Atelier/Remuneration.jsx:488"
  ],
@@ -1549,13 +1575,13 @@
   "src/pages/Clients/ClientsList.jsx:431"
  ],
  "{0}{1} imprévu(s) en attente de validation": [
-  "src/pages/Reparations/SuiviPublic.jsx:438"
+  "src/pages/Reparations/SuiviPublic.jsx:452"
  ],
  "{0}{1} le {2}{3}": [
   "src/pages/Relances/Relances.jsx:53"
  ],
  "{0}{1} sous le seuil": [
-  "src/components/layout/AlertesStock.jsx:123"
+  "src/components/layout/AlertesStock.jsx:128"
  ],
  "{0}{1}{2} % par rapport à {3} dernier": [
   "serveur/services/briefingService.js:26"
@@ -1564,7 +1590,7 @@
   "src/components/commercial/RetourClientModal.jsx:427"
  ],
  "{0}/500 • Ctrl+Entrée": [
-  "src/components/layout/TeamMessages.jsx:350"
+  "src/components/layout/TeamMessages.jsx:355"
  ],
  "{0}/8 chiffres": [
   "src/pages/Clients/ClientFormModal.jsx:551",
@@ -1582,17 +1608,14 @@
  "{0}Comptoir, devis et factures (modifiable à la vente)": [
   "src/pages/Stock/StockForm.jsx:885"
  ],
- "{0}Copie interne de {1} · visible seulement à l'écran, sans effet sur les chiffres.": [
-  "src/components/commercial/CopieInterneView.jsx:186"
- ],
  "{0}Déposé le {1}": [
-  "src/pages/Reparations/SuiviPublic.jsx:202"
+  "src/pages/Reparations/SuiviPublic.jsx:208"
  ],
  "{0}Enregistrer{1}": [
   "src/pages/Stock/StockForm.jsx:1094"
  ],
  "{0}Imprévus découverts{1}": [
-  "src/components/reparations/DiagnosticSection.jsx:73"
+  "src/components/reparations/DiagnosticSection.jsx:75"
  ],
  "{0}Marge {1} − dépenses {2} = {3} TTC · {4} réparation(s){5}{6}": [
   "src/pages/Atelier/Remuneration.jsx:683"
@@ -1673,8 +1696,8 @@
   "src/pages/Stock/StockList.jsx:778"
  ],
  "• {0} sélectionnée(s)": [
-  "src/pages/Reparations/ReparationsList.jsx:1345",
-  "src/pages/Reparations/ReparationsList.jsx:1715",
+  "src/pages/Reparations/ReparationsList.jsx:1357",
+  "src/pages/Reparations/ReparationsList.jsx:1727",
   "src/pages/VenteOccasion/VentesOccasion.jsx:681"
  ],
  "← Retour à l'inscription": [
@@ -1724,8 +1747,8 @@
  ],
  "+ {0} DT": [
   "src/components/reparations/PaymentSection.jsx:278",
-  "src/pages/Reparations/ReparationDetail.jsx:1419",
-  "src/pages/Reparations/ReparationDetail.jsx:1954"
+  "src/pages/Reparations/ReparationDetail.jsx:1427",
+  "src/pages/Reparations/ReparationDetail.jsx:1965"
  ],
  "+ {0} en titres": [
   "src/pages/Atelier/Fournisseurs.jsx:130",
@@ -1769,7 +1792,7 @@
   "src/pages/Organisations/OrganisationsCRUD.jsx:664"
  ],
  "− {0} DT": [
-  "src/pages/Reparations/ReparationDetail.jsx:2016"
+  "src/pages/Reparations/ReparationDetail.jsx:2027"
  ],
  "− Dépenses payées en espèces": [
   "src/pages/Commercial/Caisse.jsx:30"
@@ -1790,22 +1813,22 @@
   "src/pages/Stock/StockForm.jsx:1046"
  ],
  "⌨️ Raccourcis clavier": [
-  "src/components/layout/Header.jsx:209"
+  "src/components/layout/Header.jsx:276"
  ],
  "⏳ En attente": [
   "src/components/sms/ParametresSms.jsx:31"
  ],
  "⏳ En attente de traitement": [
-  "src/pages/Reparations/SuiviPublic.jsx:296"
+  "src/pages/Reparations/SuiviPublic.jsx:302"
  ],
  "⏳ En cours": [
   "src/components/sms/ParametresSms.jsx:32"
  ],
  "⏳ Réparation en cours...": [
-  "src/pages/Reparations/SuiviPublic.jsx:288"
+  "src/pages/Reparations/SuiviPublic.jsx:294"
  ],
  "⏳ SMS EN COURS D'ENVOI": [
-  "src/pages/Reparations/ReparationDetail.jsx:313"
+  "src/pages/Reparations/ReparationDetail.jsx:315"
  ],
  "● J'écoute…": [
   "src/components/common/DicteeBouton.jsx:103"
@@ -1827,7 +1850,7 @@
   "src/pages/Clients/ClientsList.jsx:843"
  ],
  "⚠️ {0} réparation(s) sans réparateur sur cette page. Utilisez la colonne \"Statut\" pour les identifier (badge rouge).": [
-  "src/pages/Reparations/ReparationsList.jsx:1664"
+  "src/pages/Reparations/ReparationsList.jsx:1676"
  ],
  "⚠️ {0} réparation{1} en retard": [
   "serveur/services/pushService.js:126"
@@ -1840,7 +1863,7 @@
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:190"
  ],
  "⚠️ Alerte délai dépassé": [
-  "src/pages/Reparations/ReparationDetail.jsx:771"
+  "src/pages/Reparations/ReparationDetail.jsx:774"
  ],
  "⚠️ Aucun paiement": [
   "src/pages/Clients/ClientsList.jsx:65"
@@ -1858,13 +1881,13 @@
   "src/pages/Statistiques/tabs/VentesOccasionTab.jsx:230"
  ],
  "⚠️ Erreur : {0}": [
-  "src/pages/Reparations/ReparationDetail.jsx:339"
+  "src/pages/Reparations/ReparationDetail.jsx:341"
  ],
  "⚠️ Il manque {0} chiffre(s)": [
   "src/components/reparations/ClientSelector.jsx:860"
  ],
  "⚠️ Imprévus découverts ({0})": [
-  "src/pages/Reparations/ReparationDetail.jsx:1348"
+  "src/pages/Reparations/ReparationDetail.jsx:1351"
  ],
  "⚠️ L'acompte dépasse le prix total ({0} DT)": [
   "src/components/reparations/PaymentSection.jsx:196"
@@ -1912,6 +1935,9 @@
  "✅ Actifs": [
   "src/pages/Users/UsersCRUD.jsx:876"
  ],
+ "✅ Client d'accord": [
+  "serveur/services/accordClientService.js:74"
+ ],
  "✅ Clients à créer": [
   "src/pages/Clients/ClientsList.jsx:554"
  ],
@@ -1934,7 +1960,7 @@
   "src/pages/Clients/ClientsList.jsx:64"
  ],
  "✅ Imprévus acceptés": [
-  "src/pages/Reparations/SuiviPublic.jsx:421"
+  "src/pages/Reparations/SuiviPublic.jsx:435"
  ],
  "✅ Observation de retard saisie.": [
   "src/components/reparations/ReparationModal.jsx:1952"
@@ -1946,13 +1972,13 @@
   "serveur/services/statistiquesService.js:905"
  ],
  "✅ Votre appareil est prêt à être récupéré": [
-  "src/pages/Reparations/SuiviPublic.jsx:280"
+  "src/pages/Reparations/SuiviPublic.jsx:286"
  ],
  "✏️ Modification": [
-  "src/pages/Reparations/ReparationDetail.jsx:271"
+  "src/pages/Reparations/ReparationDetail.jsx:273"
  ],
  "✏️ MODIFIÉ": [
-  "src/pages/Reparations/ReparationDetail.jsx:2050"
+  "src/pages/Reparations/ReparationDetail.jsx:2061"
  ],
  "✓ {0} pièce(s) ajoutée(s)": [
   "src/pages/Stock/StockForm.jsx:1045"
@@ -1991,6 +2017,9 @@
  "✨ Ventes par état": [
   "src/pages/Statistiques/tabs/VentesOccasionTab.jsx:224"
  ],
+ "❌ Client pas d'accord": [
+  "serveur/services/accordClientService.js:74"
+ ],
  "❌ Clients NON créés": [
   "src/components/common/ImportExcelButton.jsx:306"
  ],
@@ -2009,22 +2038,22 @@
   "serveur/services/statistiquesService.js:906"
  ],
  "❌ SMS ÉCHOUÉ": [
-  "src/pages/Reparations/ReparationDetail.jsx:313"
+  "src/pages/Reparations/ReparationDetail.jsx:315"
  ],
  "❓ Autre": [
   "serveur/services/statistiquesService.js:910"
  ],
  "➕ AJOUT": [
-  "src/pages/Reparations/ReparationDetail.jsx:1938"
+  "src/pages/Reparations/ReparationDetail.jsx:1949"
  ],
  "➕ Ajouter une panne personnalisée...": [
   "src/components/reparations/PannesMultiSelect.jsx:231"
  ],
  "➖ SUPPRIMÉ": [
-  "src/pages/Reparations/ReparationDetail.jsx:2001"
+  "src/pages/Reparations/ReparationDetail.jsx:2012"
  ],
  "🌐 Langue": [
-  "src/components/layout/Header.jsx:336"
+  "src/components/layout/Header.jsx:257"
  ],
  "🌐 Toutes les boutiques (vue globale)": [
   "src/components/layout/BoutiqueSelector.jsx:76"
@@ -2039,7 +2068,7 @@
   "src/components/reparations/ClientSelector.jsx:959"
  ],
  "🎨 Apparence": [
-  "src/components/layout/Header.jsx:254"
+  "src/components/layout/Header.jsx:239"
  ],
  "🏆 Aucun classement": [
   "src/pages/Clients/ClientsList.jsx:712"
@@ -2132,8 +2161,8 @@
   "src/pages/MonDashboard/MonDashboard.jsx:202"
  ],
  "💰 Prix total": [
-  "src/pages/Reparations/ReparationDetail.jsx:1621",
-  "src/pages/Reparations/SuiviPublic.jsx:459"
+  "src/pages/Reparations/ReparationDetail.jsx:1632",
+  "src/pages/Reparations/SuiviPublic.jsx:473"
  ],
  "💳 Carte": [
   "src/pages/Depenses/DepensesList.jsx:864"
@@ -2222,7 +2251,7 @@
   "serveur/services/excelService.js:196"
  ],
  "📌 Note interne": [
-  "src/pages/Reparations/ReparationDetail.jsx:1252"
+  "src/pages/Reparations/ReparationDetail.jsx:1255"
  ],
  "📜 HISTORIQUE DES ACTIONS": [
   "serveur/services/excelService.js:564"
@@ -2235,11 +2264,11 @@
  "📝 Chèque": [
   "src/pages/Depenses/DepensesList.jsx:861"
  ],
- "📝 Description": [
-  "src/pages/Reparations/SuiviPublic.jsx:307"
- ],
  "📝 Description du problème": [
-  "src/pages/Reparations/ReparationDetail.jsx:1224"
+  "src/pages/Reparations/SuiviPublic.jsx:313"
+ ],
+ "📝 Description du problème du client": [
+  "src/pages/Reparations/ReparationDetail.jsx:1227"
  ],
  "📞 Numéro passager (00000000)": [
   "src/components/reparations/ClientSelector.jsx:554"
@@ -2287,15 +2316,19 @@
  "📱 Occasion": [
   "src/pages/Stock/StockList.jsx:468"
  ],
+ "📱 Répondu par le client lui-même": [
+  "src/components/reparations/DiagnosticSection.jsx:198",
+  "src/pages/Reparations/ReparationDetail.jsx:1409"
+ ],
  "📱 Scannez pour suivre votre réparation": [
   "src/components/reparations/ReparationQRCode.jsx:182"
  ],
  "📱 SMS": [
-  "src/pages/Reparations/ReparationDetail.jsx:271",
-  "src/pages/Reparations/ReparationDetail.jsx:706"
+  "src/pages/Reparations/ReparationDetail.jsx:273",
+  "src/pages/Reparations/ReparationDetail.jsx:709"
  ],
  "📱 SMS ENVOYÉ": [
-  "src/pages/Reparations/ReparationDetail.jsx:313"
+  "src/pages/Reparations/ReparationDetail.jsx:315"
  ],
  "📱 STATISTIQUES PAR APPAREIL": [
   "serveur/services/excelService.js:639"
@@ -2351,16 +2384,16 @@
   "serveur/services/excelService.js:1065"
  ],
  "🔍 Constat du réparateur": [
-  "src/pages/Reparations/ReparationDetail.jsx:1327"
+  "src/pages/Reparations/ReparationDetail.jsx:1330"
  ],
  "🔍 Constat modifié": [
-  "src/pages/Reparations/ReparationDetail.jsx:1867"
+  "src/pages/Reparations/ReparationDetail.jsx:1878"
  ],
  "🔍 Rechercher dans la configuration...": [
   "src/components/reparations/PannesMultiSelect.jsx:291"
  ],
  "🔒 Clôture": [
-  "src/pages/Reparations/ReparationsList.jsx:1293"
+  "src/pages/Reparations/ReparationsList.jsx:1305"
  ],
  "🔗 Directe — un dossier": [
   "src/pages/Depenses/DepenseForm.jsx:238"
@@ -2387,7 +2420,7 @@
  ],
  "🔧 Réparateur SAV": [
   "src/components/reparations/ReparationModal.jsx:1836",
-  "src/pages/Reparations/ReparationDetail.jsx:1098"
+  "src/pages/Reparations/ReparationDetail.jsx:1101"
  ],
  "🔧 Réparateurs": [
   "src/pages/Users/UsersCRUD.jsx:865"
@@ -2401,7 +2434,7 @@
   "src/pages/Statistiques/tabs/OverviewTab.jsx:170"
  ],
  "🔧 Type de panne": [
-  "src/pages/Reparations/ReparationDetail.jsx:1194"
+  "src/pages/Reparations/ReparationDetail.jsx:1197"
  ],
  "🔴 Rupture": [
   "src/pages/Stock/StockList.jsx:372",
@@ -2451,7 +2484,7 @@
   "src/pages/Depenses/DepensesList.jsx:423"
  ],
  "🚨 Mode \"Réparations en retard\"": [
-  "src/pages/Reparations/ReparationsList.jsx:1427"
+  "src/pages/Reparations/ReparationsList.jsx:1439"
  ],
  "🛒 Produit de vente": [
   "src/pages/Stock/ProduitForm.jsx:428",
@@ -2570,9 +2603,9 @@
   "src/pages/Atelier/PropositionAchat.jsx:22"
  ],
  "À copier": [
-  "src/pages/Commercial/CopiesInternes.jsx:24",
-  "src/pages/Commercial/CopiesInternes.jsx:161",
-  "src/pages/Commercial/CopiesInternes.jsx:220"
+  "src/pages/Commercial/CopiesInternes.jsx:25",
+  "src/pages/Commercial/CopiesInternes.jsx:208",
+  "src/pages/Commercial/CopiesInternes.jsx:278"
  ],
  "À crédit": [
   "src/pages/Atelier/FactureAchatView.jsx:20"
@@ -2584,7 +2617,7 @@
   "src/pages/Atelier/TitresFournisseurs.jsx:48"
  ],
  "À définir": [
-  "src/pages/Reparations/ReparationsList.jsx:1079",
+  "src/pages/Reparations/ReparationsList.jsx:1091",
   "serveur/services/pdfService.js:200"
  ],
  "À échéance": [
@@ -2714,8 +2747,8 @@
   "src/pages/Gardien/Gardien.jsx:142",
   "src/pages/Gardien/Gardien.jsx:169"
  ],
- "À votre première connexion de la journée, une fenêtre ☀ résume l'essentiel : les ventes et les réparations de la veille (ou du dernier jour d'activité), comparées au même jour de la semaine précédente, l'article le plus vendu, les alertes graves du gardien, les réparations en retard, les appareils réparés qui attendent leur client, les articles qui seront bientôt en rupture au rythme actuel, et les échéances clients du jour. Chaque phrase est cliquable et ouvre la bonne page. Elle ne s'ouvre qu'une fois par jour ; le bouton ☀ (nuage et soleil) en haut de l'écran la rouvre quand vous voulez. Calculé par SAFITECK à partir de vos chiffres, sans IA externe : gratuit et illimité.": [
-  "src/utils/nouveautes.js:64"
+ "À votre première connexion de la journée, une fenêtre ☀ résume l'essentiel : les ventes et les réparations de la veille (ou du dernier jour d'activité), comparées au même jour de la semaine précédente, l'article le plus vendu, les alertes graves du gardien, les réparations en retard, les appareils réparés qui attendent leur client, les articles qui seront bientôt en rupture au rythme actuel, et les échéances clients du jour. Chaque phrase est cliquable et ouvre la bonne page. Elle ne s'ouvre qu'une fois par jour ; « Briefing du matin » dans le menu de votre nom, en haut de l'écran, la rouvre quand vous voulez. Calculé par SAFITECK à partir de vos chiffres, sans IA externe : gratuit et illimité.": [
+  "src/utils/nouveautes.js:111"
  ],
  "Aben": [
   "src/constants/zones.js:12"
@@ -2735,7 +2768,7 @@
   "src/components/layout/AbonnementBanner.jsx:107"
  ],
  "Ac. {0}": [
-  "src/pages/Reparations/ReparationsList.jsx:1100"
+  "src/pages/Reparations/ReparationsList.jsx:1112"
  ],
  "Accélérer : nous écrire sur WhatsApp": [
   "src/pages/Login/Inscription.jsx:415"
@@ -2743,7 +2776,7 @@
  "Accepté": [
   "src/components/commercial/commun.jsx:15",
   "src/components/commercial/DocumentView.jsx:135",
-  "src/components/reparations/DiagnosticSection.jsx:205"
+  "src/components/reparations/AccordClientCard.jsx:70"
  ],
  "Accès à la caméra refusé. Autorisez la caméra dans le navigateur, ou saisissez le code au clavier.": [
   "src/components/common/ScanCode.jsx:94"
@@ -2874,7 +2907,7 @@
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:407"
  ],
  "Achats organisés : produits de vente, pièces atelier, appareils d'occasion": [
-  "src/utils/nouveautes.js:36"
+  "src/utils/nouveautes.js:83"
  ],
  "achats stock de la période : {0} DT": [
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:46"
@@ -2925,8 +2958,8 @@
  ],
  "Acompte versé": [
   "src/constants/reparations.js:6",
-  "src/pages/Reparations/ReparationDetail.jsx:1646",
-  "src/pages/Reparations/ReparationsList.jsx:1100"
+  "src/pages/Reparations/ReparationDetail.jsx:1657",
+  "src/pages/Reparations/ReparationsList.jsx:1112"
  ],
  "Acompte versé : {0} DT": [
   "src/components/reparations/PaymentSection.jsx:232"
@@ -2966,7 +2999,7 @@
  "Action": [
   "src/pages/History/HistoryView.jsx:407",
   "src/pages/History/HistoryView.jsx:530",
-  "src/pages/Reparations/ReparationDetail.jsx:260"
+  "src/pages/Reparations/ReparationDetail.jsx:262"
  ],
  "Action inconnue": [
   "serveur/routes/achatRoutes.js:142"
@@ -3018,7 +3051,7 @@
  ],
  "Actualiser": [
   "src/components/sms/ParametresSms.jsx:320",
-  "src/pages/Commercial/CopiesInternes.jsx:188",
+  "src/pages/Commercial/CopiesInternes.jsx:235",
   "src/pages/Commercial/FacturationTickets.jsx:144"
  ],
  "Actuel": [
@@ -3036,7 +3069,7 @@
   "src/pages/Organisations/OrganisationsCRUD.jsx:383"
  ],
  "Administrateur": [
-  "src/components/layout/Header.jsx:140",
+  "src/components/layout/Header.jsx:121",
   "src/pages/Dashboard/Dashboard.jsx:102"
  ],
  "Administrateur = {0} à tous les modules souscrits : les cases sont grisées car elles ne s'appliquent pas à ce rôle. Pour limiter les droits, choisissez le rôle Commercial ou Réparateur.": [
@@ -3101,7 +3134,7 @@
   "src/pages/Relances/Relances.jsx:166"
  ],
  "Afficher tout": [
-  "src/pages/Reparations/ReparationsList.jsx:1439"
+  "src/pages/Reparations/ReparationsList.jsx:1451"
  ],
  "Afficher TVA, HT/TTC, remise et frais": [
   "src/components/common/BoutonModeGrille.jsx:4"
@@ -3138,6 +3171,9 @@
  "Ajouter des articles à « {0} »": [
   "src/pages/Stock/CatalogueArticles.jsx:327"
  ],
+ "Ajouter des ventes": [
+  "src/components/commercial/CopieInterneView.jsx:336"
+ ],
  "Ajouter et entrer en stock": [
   "src/pages/Atelier/ReceptionsFournisseur.jsx:69"
  ],
@@ -3166,7 +3202,7 @@
   "src/pages/VenteOccasion/VentesOccasion.jsx:200"
  ],
  "Ajouter un imprévu": [
-  "src/components/reparations/DiagnosticSection.jsx:92"
+  "src/components/reparations/DiagnosticSection.jsx:94"
  ],
  "Ajouter un produit": [
   "src/components/commercial/BienDemarrer.jsx:17",
@@ -3185,6 +3221,9 @@
  ],
  "Ajouter une boutique": [
   "src/pages/Organisations/OrganisationsCRUD.jsx:419"
+ ],
+ "Ajouter une ligne": [
+  "src/components/commercial/CopieManuelleModal.jsx:97"
  ],
  "Ajouter une ligne libre (service…)": [
   "src/utils/raccourcis.js:18",
@@ -3273,10 +3312,11 @@
   "src/pages/Gardien/Gardien.jsx:175"
  ],
  "Alertes de délai": [
-  "src/components/layout/AlertesRetard.jsx:224"
+  "src/components/layout/AlertesRetard.jsx:230"
  ],
  "Alertes de stock": [
-  "src/components/layout/AlertesStock.jsx:122"
+  "src/components/layout/AlertesStock.jsx:115",
+  "src/components/layout/AlertesStock.jsx:127"
  ],
  "Aller à l'article donné (échange)": [
   "src/utils/raccourcis.js:65"
@@ -3292,9 +3332,9 @@
   "src/utils/raccourcis.js:66"
  ],
  "Alt": [
-  "src/components/layout/Header.jsx:120",
-  "src/components/layout/Header.jsx:121",
-  "src/components/layout/Header.jsx:122"
+  "src/components/layout/Header.jsx:101",
+  "src/components/layout/Header.jsx:102",
+  "src/components/layout/Header.jsx:103"
  ],
  "Alt+B": [
   "src/utils/raccourcis.js:62",
@@ -3397,6 +3437,9 @@
  "AncienSolde": [
   "serveur/services/compteClientService.js:296",
   "serveur/services/compteFournisseurService.js:237"
+ ],
+ "Android": [
+  "src/components/reparations/AccordClientCard.jsx:15"
  ],
  "Android — RawBT": [
   "src/components/commercial/ImprimantePosteModal.jsx:94"
@@ -3544,7 +3587,7 @@
   "src/pages/Atelier/Remuneration.jsx:34"
  ],
  "Aperçu": [
-  "src/components/commercial/CopieInterneView.jsx:170",
+  "src/components/commercial/CopieInterneView.jsx:306",
   "src/pages/Commercial/FacturationTickets.jsx:145"
  ],
  "Aperçu : {0} facture(s)": [
@@ -3664,6 +3707,9 @@
  "Appareils vendus": [
   "src/components/atelier/PrimeBeneficeModal.jsx:238"
  ],
+ "Apparence": [
+  "src/components/layout/Header.jsx:240"
+ ],
  "Appeler": [
   "src/components/layout/EssaiTermine.jsx:50",
   "src/pages/Clients/ClientDetail.jsx:273",
@@ -3752,7 +3798,7 @@
   "src/pages/Stock/Promotions.jsx:21"
  ],
  "Arrêtée la présente facture à la somme de : {0}.": [
-  "src/components/commercial/CopieInterneView.jsx:91"
+  "src/components/commercial/CopieInterneView.jsx:92"
  ],
  "Arrêtée la présente facture d'achat": [
   "src/components/commercial/imprimer.js:258"
@@ -3760,6 +3806,9 @@
  "Arrêter la dictée": [
   "src/components/common/DicteeBouton.jsx:86",
   "src/components/common/DicteeBouton.jsx:87"
+ ],
+ "Arrêter la lecture": [
+  "src/components/common/EcouterBouton.jsx:63"
  ],
  "Arrêter la promotion": [
   "src/pages/Stock/Promotions.jsx:246"
@@ -3805,6 +3854,9 @@
  ],
  "Article : référence, code-barres (écrit / scanné) ou nom": [
   "src/components/atelier/pickers.jsx:12"
+ ],
+ "Article (facultatif)": [
+  "src/components/commercial/CopieManuelleModal.jsx:80"
  ],
  "Article (ligne de stock) introuvable": [
   "serveur/services/valorisationService.js:27"
@@ -4049,12 +4101,12 @@
   "serveur/models/RegleCommission.js:179"
  ],
  "Au moins une panne est obligatoire": [
-  "serveur/controllers/reparationController.js:817",
-  "serveur/controllers/reparationController.js:1009",
+  "serveur/controllers/reparationController.js:838",
+  "serveur/controllers/reparationController.js:1028",
   "serveur/models/Reparation.js:51"
  ],
  "Au moins une panne valide est obligatoire": [
-  "serveur/controllers/reparationController.js:827"
+  "serveur/controllers/reparationController.js:848"
  ],
  "au nombre de réparations": [
   "src/pages/Statistiques/tabs/BeneficeFamillesTab.jsx:148"
@@ -4244,13 +4296,13 @@
   "src/components/venteOccasion/FicheAppareilOccasion.jsx:139"
  ],
  "Aucun historique": [
-  "src/pages/Reparations/ReparationDetail.jsx:1754"
+  "src/pages/Reparations/ReparationDetail.jsx:1765"
  ],
  "Aucun historique trouvé": [
   "src/pages/History/HistoryView.jsx:396"
  ],
  "Aucun imprévu. Ajoutez-en un si vous découvrez une 2ème panne.": [
-  "src/components/reparations/DiagnosticSection.jsx:101"
+  "src/components/reparations/DiagnosticSection.jsx:103"
  ],
  "Aucun inventaire sur cette période": [
   "src/components/atelier/HistoriqueStock.jsx:77"
@@ -4262,7 +4314,7 @@
   "src/pages/Commercial/FacturationTickets.jsx:163"
  ],
  "Aucun message pour le moment": [
-  "src/components/layout/TeamMessages.jsx:416"
+  "src/components/layout/TeamMessages.jsx:421"
  ],
  "Aucun microphone trouvé sur ce poste.": [
   "src/components/common/DicteeBouton.jsx:17"
@@ -4451,7 +4503,7 @@
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:396"
  ],
  "Aucune description fournie": [
-  "src/pages/Reparations/ReparationDetail.jsx:1238"
+  "src/pages/Reparations/ReparationDetail.jsx:1241"
  ],
  "Aucune dette ni échéance pour ces filtres": [
   "src/pages/Atelier/EcheancesFournisseurs.jsx:99"
@@ -4527,7 +4579,7 @@
   "serveur/services/venteService.js:1376"
  ],
  "Aucune facture pour ces filtres": [
-  "src/pages/Commercial/CopiesInternes.jsx:61"
+  "src/pages/Commercial/CopiesInternes.jsx:97"
  ],
  "Aucune facture validée": [
   "src/pages/Atelier/DettesFournisseurs.jsx:74"
@@ -4540,8 +4592,8 @@
  ],
  "Aucune ligne": [
   "src/components/atelier/HistoriqueStock.jsx:86",
-  "src/components/commercial/CopieInterneView.jsx:210",
-  "src/components/commercial/DocumentView.jsx:290"
+  "src/components/commercial/CopieInterneView.jsx:188",
+  "src/components/commercial/CopieInterneView.jsx:381"
  ],
  "Aucune ligne : ajoutez un article du stock ou une ligne libre.": [
   "src/components/achats/LignesAchatTable.jsx:189",
@@ -4641,13 +4693,13 @@
   "src/components/commercial/FacturerModal.jsx:59"
  ],
  "Aucune réparation à supprimer": [
-  "serveur/controllers/reparationController.js:1834"
+  "serveur/controllers/reparationController.js:1859"
  ],
  "Aucune réparation en cours — bravo !": [
   "src/pages/MonDashboard/MonDashboard.jsx:152"
  ],
  "Aucune réparation en retard 🎉": [
-  "src/pages/Reparations/ReparationsList.jsx:1734"
+  "src/pages/Reparations/ReparationsList.jsx:1746"
  ],
  "Aucune réparation sur la période": [
   "src/pages/MonDashboard/MonDashboard.jsx:249",
@@ -4657,7 +4709,7 @@
   "src/pages/MonDashboard/MonDashboard.jsx:233"
  ],
  "Aucune réparation trouvée": [
-  "src/pages/Reparations/ReparationsList.jsx:1734"
+  "src/pages/Reparations/ReparationsList.jsx:1746"
  ],
  "Aucune répartition (marge après charges directes)": [
   "src/pages/Atelier/Remuneration.jsx:481"
@@ -4692,6 +4744,9 @@
  "Aucune vente « {0} » validée contenant ces articles": [
   "serveur/services/venteService.js:852"
  ],
+ "Aucune vente à copier": [
+  "src/components/commercial/CopieInterneView.jsx:242"
+ ],
  "Aucune vente à exporter": [
   "src/pages/VenteOccasion/VentesOccasion.jsx:454",
   "serveur/services/venteOccasionService.js:574"
@@ -4701,6 +4756,9 @@
  ],
  "Aucune vente avec ces filtres.": [
   "src/pages/Commercial/Analyses.jsx:276"
+ ],
+ "Aucune vente n'est créée : le chiffre d'affaires, la TVA, le stock, la caisse et les soldes ne changent pas. Le PDF porte la mention « Copie interne — document sans valeur de facture ».": [
+  "src/components/commercial/CopieManuelleModal.jsx:65"
  ],
  "Aucune vente occasion": [
   "src/pages/VenteOccasion/VentesOccasion.jsx:697"
@@ -4712,7 +4770,7 @@
   "src/pages/Clients/ClientDetail.jsx:712"
  ],
  "Aucune vente pour ces filtres": [
-  "src/pages/Commercial/CopiesInternes.jsx:194"
+  "src/pages/Commercial/CopiesInternes.jsx:241"
  ],
  "Aucune vente sur ces deux périodes avec ces filtres.": [
   "src/pages/Commercial/Analyses.jsx:606"
@@ -4901,7 +4959,7 @@
   "src/pages/Atelier/AvoirsFournisseur.jsx:29"
  ],
  "Avoir non créé ({0}) : créez une avance de {1} DT au client dans Règlements.": [
-  "serveur/controllers/reparationController.js:1483"
+  "serveur/controllers/reparationController.js:1504"
  ],
  "AvoirFournisseur": [
   "serveur/services/achatService.js:709"
@@ -4993,7 +5051,7 @@
   "serveur/services/rapportVenteService.js:319"
  ],
  "Base HT": [
-  "src/components/commercial/CopieInterneView.jsx:73"
+  "src/components/commercial/CopieInterneView.jsx:74"
  ],
  "Bases de calcul et rémunération": [
   "src/pages/Atelier/ParametresAtelier.jsx:221"
@@ -5003,6 +5061,9 @@
  ],
  "Batterie changée il y a {0} mois{1}, dossier {2}.": [
   "serveur/services/relanceService.js:131"
+ ],
+ "Batterie gonflée, + 40 DT → « WhatsApp » → le client appuie sur « J'accepte » → la fiche affiche « Accepté » avec la date et l'heure.": [
+  "src/utils/nouveautes.js:18"
  ],
  "Bénéfice (appareils remis au client sur la période)": [
   "src/pages/Statistiques/tabs/VentesOccasionTab.jsx:129"
@@ -5181,7 +5242,7 @@
   "src/components/commercial/imprimer.js:268"
  ],
  "Bon de commande : « Écran iPhone 11 » pour la réparation R20260137 → sur la fiche de la réparation : « Commandée », puis « Arrivée le 30/12 (BRF-2026-0012) » à la réception.": [
-  "src/utils/nouveautes.js:38"
+  "src/utils/nouveautes.js:85"
  ],
  "Bon de commande annulé": [
   "src/pages/Atelier/CommandesFournisseur.jsx:294",
@@ -5230,7 +5291,7 @@
  ],
  "Bon de livraison": [
   "src/api/ventes.js:82",
-  "src/components/commercial/CopieInterneView.jsx:11",
+  "src/components/commercial/CopieInterneView.jsx:12",
   "src/pages/Clients/ClientDetail.jsx:29"
  ],
  "BON DE LIVRAISON": [
@@ -5476,11 +5537,10 @@
   "src/components/layout/BriefingMatin.jsx:86"
  ],
  "Briefing du matin": [
-  "src/components/layout/Header.jsx:184",
-  "src/components/layout/Header.jsx:184"
+  "src/components/layout/Header.jsx:221"
  ],
  "Briefing du matin : votre journée résumée en quelques phrases": [
-  "src/utils/nouveautes.js:63"
+  "src/utils/nouveautes.js:110"
  ],
  "Brouillon": [
   "src/components/achats/lignesAchat.js:73",
@@ -5575,7 +5635,7 @@
   "src/pages/Assistant/JournalAssistant.jsx:14"
  ],
  "Cachet et signature": [
-  "src/components/commercial/CopieInterneView.jsx:96"
+  "src/components/commercial/CopieInterneView.jsx:97"
  ],
  "cadenas 🔒": [
   "src/components/layout/NotificationsPush.jsx:122"
@@ -5592,7 +5652,7 @@
   "src/pages/Commercial/Comptoir.jsx:406"
  ],
  "Caisse comptoir : tapez « ecran ayfoun 11 » → « Aucun résultat exact — résultats pour « ecran iPhone 11 » » et l'article Écran iPhone 11 OLED est proposé.": [
-  "src/utils/nouveautes.js:47"
+  "src/utils/nouveautes.js:94"
  ],
  "Caisse déjà fermée": [
   "serveur/services/caisseService.js:274"
@@ -5672,7 +5732,7 @@
  "Calculé le": [
   "src/pages/Atelier/Remuneration.jsx:800"
  ],
- "Calculé par SAFITECK à partir de vos chiffres. Rouvrir à tout moment : bouton ☀ en haut.": [
+ "Calculé par SAFITECK à partir de vos chiffres. Rouvrir à tout moment : menu de votre nom, en haut.": [
   "src/components/layout/BriefingMatin.jsx:110"
  ],
  "Calculé sur :": [
@@ -5823,7 +5883,7 @@
  ],
  "Catégories": [
   "src/components/atelier/PrimeBeneficeModal.jsx:209",
-  "src/components/layout/Header.jsx:124",
+  "src/components/layout/Header.jsx:105",
   "src/pages/Atelier/Remuneration.jsx:416"
  ],
  "Catégories (lecture seule)": [
@@ -5860,11 +5920,17 @@
  "Ce dossier est déjà traité": [
   "serveur/services/defectueuxService.js:97"
  ],
+ "Ce dossier est terminé : appelez la boutique.": [
+  "serveur/services/accordClientService.js:100"
+ ],
+ "Ce dossier vient de changer : rouvrez-le puis enregistrez de nouveau.": [
+  "serveur/controllers/reparationController.js:1553"
+ ],
  "Ce fournisseur existe déjà": [
   "serveur/controllers/atelierController.js:171"
  ],
  "Ce lien de suivi n'est pas valide. Demandez un nouveau lien à la boutique.": [
-  "src/pages/Reparations/SuiviPublic.jsx:142"
+  "src/pages/Reparations/SuiviPublic.jsx:148"
  ],
  "Ce modèle existe déjà pour cette marque": [
   "serveur/controllers/modeleController.js:91",
@@ -5940,7 +6006,7 @@
   "src/pages/Statuses/StatusesCRUD.jsx:343"
  ],
  "Ce téléphone est encore « En cours » : indiquez d'abord s'il est réparé ou non réparé, et par qui, avant de le rendre au client.": [
-  "serveur/controllers/reparationController.js:76"
+  "serveur/controllers/reparationController.js:77"
  ],
  "Ce téléphone est encore « En cours » : passez-le d'abord en « Réparé » ou « Non réparé » (avec le réparateur), puis faites la sortie.": [
   "src/components/reparations/ReparationModal.jsx:138"
@@ -6020,7 +6086,7 @@
   "serveur/controllers/marqueController.js:197"
  ],
  "Cette page est mise à jour automatiquement": [
-  "src/pages/Reparations/SuiviPublic.jsx:516"
+  "src/pages/Reparations/SuiviPublic.jsx:530"
  ],
  "Cette page est réservée au propriétaire de l'organisation.": [
   "src/components/common/ProtectedRoute.jsx:49"
@@ -6055,7 +6121,7 @@
   "serveur/controllers/remunerationController.js:127"
  ],
  "Cette réparation est {0}.{1}{2}": [
-  "src/pages/Reparations/ReparationDetail.jsx:787"
+  "src/pages/Reparations/ReparationDetail.jsx:790"
  ],
  "Cette réparation sera automatiquement clôturée à l'enregistrement.": [
   "src/components/reparations/ReparationModal.jsx:1934"
@@ -6128,6 +6194,9 @@
  "Changer la qualité d'un article est réservé à l'administrateur": [
   "serveur/controllers/stockController.js:594"
  ],
+ "Changer le client": [
+  "src/components/commercial/CopieInterneView.jsx:337"
+ ],
  "Changer le mode de stock": [
   "src/pages/Atelier/ParametresAtelier.jsx:110"
  ],
@@ -6144,7 +6213,7 @@
   "src/pages/Commercial/ResultatFinancier.jsx:20"
  ],
  "Chaque appareil reçu devient une réparation : client, appareil, panne, prix et acompte. Un reçu avec QR code de suivi est imprimé pour le client.": [
-  "src/pages/Reparations/ReparationsList.jsx:1736"
+  "src/pages/Reparations/ReparationsList.jsx:1748"
  ],
  "Chaque article reçoit une référence interne unique : préfixe du type + numéro (ex. : CHA-0045). Changer un préfixe ne modifie pas les références déjà données.{0}{1} : variantes d'une même pièce (ex. LCD : Original, OLED, TFT — Batterie : Original, Adaptable). En réparation, le stock disponible s'affiche par qualité.": [
   "src/pages/Stock/TypesArticle.jsx:57"
@@ -6178,7 +6247,7 @@
   "src/components/venteOccasion/VenteOccasionModal.jsx:322"
  ],
  "Chargement du suivi...": [
-  "src/pages/Reparations/SuiviPublic.jsx:104"
+  "src/pages/Reparations/SuiviPublic.jsx:110"
  ],
  "Chargement du tableau de bord...": [
   "src/pages/Dashboard/Dashboard.jsx:49"
@@ -6193,9 +6262,9 @@
   "src/components/reparations/ClientSelector.jsx:559"
  ],
  "Chargement…": [
-  "src/components/commercial/CopieInterneView.jsx:164",
-  "src/components/commercial/DocumentView.jsx:243",
-  "src/components/common/ChargementPage.jsx:5"
+  "src/components/commercial/CopieInterneView.jsx:172",
+  "src/components/commercial/CopieInterneView.jsx:242",
+  "src/components/commercial/CopieInterneView.jsx:300"
  ],
  "Charges (entreprise)": [
   "src/pages/Commercial/RapportCommercial.jsx:44",
@@ -6461,6 +6530,10 @@
  "Choisissez le client": [
   "src/components/venteOccasion/VenteOccasionModal.jsx:312"
  ],
+ "Choisissez le client de la copie": [
+  "src/components/commercial/CopieManuelleModal.jsx:50",
+  "serveur/services/copieInterneService.js:259"
+ ],
  "Choisissez le dossier de réparation concerné (n° de dossier)": [
   "src/pages/Depenses/DepenseForm.jsx:85"
  ],
@@ -6518,7 +6591,7 @@
   "src/pages/Atelier/Remuneration.jsx:724"
  ],
  "Clair": [
-  "src/components/layout/Header.jsx:258"
+  "src/components/layout/Header.jsx:242"
  ],
  "Classement": [
   "src/pages/Stock/CatalogueArticles.jsx:171",
@@ -6547,18 +6620,24 @@
   "src/pages/Commercial/Analyses.jsx:424"
  ],
  "Client": [
-  "src/components/commercial/CopieInterneView.jsx:97",
-  "src/components/commercial/CopieInterneView.jsx:196",
-  "src/components/commercial/DocumentEditor.jsx:334"
+  "src/components/commercial/CopieInterneView.jsx:98",
+  "src/components/commercial/CopieInterneView.jsx:181",
+  "src/components/commercial/CopieInterneView.jsx:246"
  ],
  "Client :": [
-  "src/components/commercial/CopieInterneView.jsx:48"
+  "src/components/commercial/CopieInterneView.jsx:49"
  ],
  "Client : {0} · {1} {2}{3}": [
   "src/components/commercial/RetourClientModal.jsx:272"
  ],
  "Client : {0} {1}": [
   "src/pages/Commercial/Analyses.jsx:103"
+ ],
+ "Client : accepté": [
+  "src/pages/Reparations/ReparationsList.jsx:1070"
+ ],
+ "Client : refusé": [
+  "src/pages/Reparations/ReparationsList.jsx:1070"
  ],
  "Client \"{0}\" supprimé ainsi que {1} réparation(s)": [
   "serveur/controllers/clientController.js:996"
@@ -6576,6 +6655,7 @@
   "src/pages/Clients/ClientFormModal.jsx:749"
  ],
  "Client *": [
+  "src/components/commercial/CopieManuelleModal.jsx:69",
   "src/components/venteOccasion/VenteOccasionModal.jsx:374"
  ],
  "Client choisi": [
@@ -6590,7 +6670,7 @@
   "serveur/services/ficheArticleService.js:191"
  ],
  "Client comptoir seulement": [
-  "src/pages/Commercial/CopiesInternes.jsx:149"
+  "src/pages/Commercial/CopiesInternes.jsx:196"
  ],
  "Client créé avec succès": [
   "src/pages/Clients/ClientsList.jsx:811",
@@ -6600,10 +6680,13 @@
   "src/pages/Commercial/FacturationTickets.jsx:136"
  ],
  "Client de la copie (facultatif)": [
-  "src/pages/Commercial/CopiesInternes.jsx:176"
+  "src/pages/Commercial/CopiesInternes.jsx:223"
  ],
  "Client depuis le {0}": [
   "src/pages/Clients/ClientDetail.jsx:246"
+ ],
+ "Client des ventes": [
+  "src/components/commercial/CopieInterneView.jsx:360"
  ],
  "Client différent de celui de la facture": [
   "serveur/services/venteService.js:1017"
@@ -6620,7 +6703,7 @@
  "Client introuvable": [
   "serveur/services/ancienSoldeService.js:83",
   "serveur/services/copieInterneService.js:180",
-  "serveur/services/relanceService.js:254"
+  "serveur/services/copieInterneService.js:266"
  ],
  "Client invalide": [
   "serveur/services/ancienSoldeService.js:80",
@@ -6645,6 +6728,9 @@
  "Client perdu": [
   "src/pages/Relances/Relances.jsx:17"
  ],
+ "Client repris des ventes": [
+  "src/components/commercial/CopieInterneView.jsx:360"
+ ],
  "Client revendeur (prix de gros)": [
   "src/pages/Clients/ClientFormModal.jsx:647"
  ],
@@ -6662,12 +6748,12 @@
   "src/pages/Clients/ClientsPage.jsx:19"
  ],
  "Clients": [
-  "src/components/layout/Header.jsx:121",
+  "src/components/layout/Header.jsx:102",
   "src/components/layout/Sidebar.jsx:100",
   "src/pages/Clients/ClientsList.jsx:503"
  ],
  "Clients → filtres en haut de la liste.": [
-  "src/utils/nouveautes.js:29"
+  "src/utils/nouveautes.js:76"
  ],
  "Clients à créer": [
   "src/pages/Clients/ClientsList.jsx:551"
@@ -6676,7 +6762,7 @@
   "src/pages/Clients/ClientsList.jsx:646"
  ],
  "Clients nommés seulement": [
-  "src/pages/Commercial/CopiesInternes.jsx:150"
+  "src/pages/Commercial/CopiesInternes.jsx:197"
  ],
  "Clients perdus": [
   "src/pages/Relances/Relances.jsx:22",
@@ -6709,19 +6795,19 @@
   "src/pages/Atelier/Clotures.jsx:131"
  ],
  "Clôture — Au": [
-  "src/pages/Reparations/ReparationsList.jsx:1540"
+  "src/pages/Reparations/ReparationsList.jsx:1552"
  ],
  "Clôture — Du": [
-  "src/pages/Reparations/ReparationsList.jsx:1527"
+  "src/pages/Reparations/ReparationsList.jsx:1539"
  ],
  "Clôture automatique (sortie réparé + reste 0)": [
-  "serveur/controllers/reparationController.js:1241"
+  "serveur/controllers/reparationController.js:1262"
  ],
  "Clôture déjà rouverte": [
   "serveur/services/remunerationService.js:258"
  ],
  "Clôture impossible : la réparation doit être en statut « Sortie réparé » avec un reste à payer de 0.": [
-  "serveur/controllers/reparationController.js:1232"
+  "serveur/controllers/reparationController.js:1253"
  ],
  "Clôture introuvable": [
   "serveur/controllers/remunerationController.js:463",
@@ -6806,14 +6892,17 @@
  "Cochez au moins une réparation ou un bon de livraison": [
   "src/components/commercial/FacturerModal.jsx:33"
  ],
+ "Cochez au moins une vente": [
+  "src/components/commercial/CopieInterneView.jsx:232"
+ ],
  "Cochez au moins une vente à copier": [
-  "src/pages/Commercial/CopiesInternes.jsx:100"
+  "src/pages/Commercial/CopiesInternes.jsx:147"
  ],
  "Cochez des ventes déjà faites : chacune devient une copie avec {0} (série à part, qui ne touche pas la vraie série). Une vente n'est copiée qu'une fois ; une facture de tickets dont un ticket est déjà copié (ou un BL et sa facture) ne l'est pas une deuxième fois. Les copies ne comptent dans aucun chiffre. Elles se consultent à l'écran ; vous seul pouvez les enregistrer en PDF, avec la mention « Copie interne » en bas de page.": [
-  "src/pages/Commercial/CopiesInternes.jsx:125"
+  "src/pages/Commercial/CopiesInternes.jsx:172"
  ],
  "Cochez des ventes déjà faites (factures, factures de tickets, tickets, BL) : chacune devient une copie identique avec son propre numéro FA (FA-2026-0001, 0002…), dans une série à part qui ne touche jamais la vraie série. Une vente n'est copiée qu'une fois, et un ticket déjà repris dans une facture de tickets copiée (ou un BL et sa facture) ne l'est pas une deuxième fois. Les copies ne comptent dans aucun chiffre (CA, TVA, stock, primes, soldes). Les ventes « Client comptoir » peuvent être regroupées en une seule copie, au nom d'un client si vous le choisissez. Dans le détail : « Aperçu » (la facture en A4) et, pour vous seul, « Enregistrer en PDF » (fichier « Copie interne FA-….pdf », avec la mention « Copie interne — document sans valeur de facture » en bas de page). Vos employés qui ont le droit « copies internes » les voient dans un menu « Factures », sans jamais voir la vraie vente ; vous, vous voyez le badge COPIE et le vrai numéro.": [
-  "src/utils/nouveautes.js:90"
+  "src/utils/nouveautes.js:137"
  ],
  "Cochez les bons de livraison qui figurent sur la facture du fournisseur.": [
   "src/pages/Atelier/ReceptionsFournisseur.jsx:265"
@@ -7008,7 +7097,7 @@
  "Commercial": [
   "src/components/commercial/commun.jsx:151",
   "src/components/commercial/DocumentEditor.jsx:397",
-  "src/components/layout/Header.jsx:141"
+  "src/components/layout/Header.jsx:122"
  ],
  "Commercial :": [
   "src/components/commercial/DocumentView.jsx:360"
@@ -7098,7 +7187,7 @@
   "src/pages/Users/UsersCRUD.jsx:210"
  ],
  "Communication interne": [
-  "src/components/layout/TeamMessages.jsx:230"
+  "src/components/layout/TeamMessages.jsx:235"
  ],
  "Comparaison — A : {0} · B : {1}": [
   "src/pages/Commercial/Analyses.jsx:551"
@@ -7261,7 +7350,7 @@
   "src/pages/Atelier/Rapports.jsx:14"
  ],
  "Constat du réparateur": [
-  "src/components/reparations/DiagnosticSection.jsx:51"
+  "src/components/reparations/DiagnosticSection.jsx:53"
  ],
  "Constater la perte": [
   "src/components/reparations/DepensesDossierCard.jsx:40",
@@ -7327,7 +7416,7 @@
   "src/pages/Relances/Relances.jsx:22"
  ],
  "Copie": [
-  "src/pages/Commercial/CopiesInternes.jsx:202"
+  "src/pages/Commercial/CopiesInternes.jsx:249"
  ],
  "Copié": [
   "src/components/reparations/ReparationQRCode.jsx:345"
@@ -7335,44 +7424,72 @@
  "Copie de la fiche de {0} (même référence {1}, sans transfert). Tout reste modifiable : saisissez la quantité de cette boutique ; le nom et le classement changés ne s'appliquent qu'ici.": [
   "src/pages/Stock/ProduitForm.jsx:304"
  ],
+ "Copie FA-2026-0004 (2 tickets comptoir) → « Ajouter des ventes » → cochez TK-2026-0010 → la copie a 3 tickets, toujours FA-2026-0004.": [
+  "src/utils/nouveautes.js:55"
+ ],
+ "Copie interne — document sans valeur de facture": [
+  "src/components/commercial/CopieInterneView.jsx:111"
+ ],
+ "Copie interne de {0}": [
+  "src/components/commercial/CopieInterneView.jsx:324"
+ ],
  "Copie introuvable": [
-  "serveur/services/copieInterneService.js:279"
+  "serveur/services/copieInterneService.js:353",
+  "serveur/services/copieInterneService.js:427"
  ],
  "Copie ponctuelle à l'enregistrement : chaque boutique garde ensuite ses propres paramètres.": [
   "src/pages/Atelier/ParametresAtelier.jsx:378"
+ ],
+ "Copie saisie à la main : supprimez-la et refaites-la pour la changer": [
+  "serveur/services/copieInterneService.js:354"
+ ],
+ "Copie saisie à la main, sans vente": [
+  "src/components/commercial/CopieInterneView.jsx:324"
  ],
  "Copié.": [
   "src/components/sms/ParametresSms.jsx:66"
  ],
  "Copiée": [
-  "src/pages/Commercial/CopiesInternes.jsx:24"
+  "src/pages/Commercial/CopiesInternes.jsx:25"
  ],
  "Copiées": [
-  "src/pages/Commercial/CopiesInternes.jsx:162"
+  "src/pages/Commercial/CopiesInternes.jsx:209"
  ],
  "Copier": [
   "src/components/reparations/ReparationQRCode.jsx:345",
   "src/pages/Organisations/OrganisationsCRUD.jsx:550"
  ],
  "Copier la sélection": [
-  "src/pages/Commercial/CopiesInternes.jsx:189"
+  "src/pages/Commercial/CopiesInternes.jsx:236"
+ ],
+ "Copier le lien": [
+  "src/components/reparations/AccordClientCard.jsx:61"
  ],
  "Copier les données": [
   "src/components/reparations/ReparationQRCode.jsx:342"
  ],
  "Copies": [
-  "src/pages/Commercial/CopiesInternes.jsx:220"
+  "src/pages/Commercial/CopiesInternes.jsx:278"
  ],
  "Copies de vos ventes avec leur propre numéro FA — vos employés les voient comme « Factures », à l'écran seulement": [
-  "src/pages/Commercial/CopiesInternes.jsx:218"
+  "src/pages/Commercial/CopiesInternes.jsx:270"
  ],
  "Copies internes": [
   "src/components/layout/Sidebar.jsx:98",
-  "src/pages/Commercial/CopiesInternes.jsx:218",
+  "src/pages/Commercial/CopiesInternes.jsx:270",
   "src/pages/Organisations/OrganisationsCRUD.jsx:703"
  ],
+ "Copies internes : créer une copie sans vente": [
+  "src/utils/nouveautes.js:43"
+ ],
+ "Copies internes : PDF de plusieurs copies en un clic, ajouter ou retirer des ventes, changer le client": [
+  "src/utils/nouveautes.js:53"
+ ],
  "Copies internes de factures : votre propre série FA, à l'écran seulement": [
-  "src/utils/nouveautes.js:89"
+  "src/utils/nouveautes.js:136"
+ ],
+ "Copiez le lien :": [
+  "src/components/reparations/AccordClientCard.jsx:41"
  ],
  "Correction": [
   "src/pages/Stock/FicheArticle.jsx:29"
@@ -7651,7 +7768,7 @@
   "src/pages/Stock/FicheArticle.jsx:225"
  ],
  "Créé le {0} par {1} {2}": [
-  "src/pages/Reparations/ReparationDetail.jsx:682"
+  "src/pages/Reparations/ReparationDetail.jsx:685"
  ],
  "Créé par": [
   "src/components/commercial/DocumentView.jsx:355",
@@ -7696,6 +7813,9 @@
  "Créer l'article": [
   "src/components/achats/LignesAchatTable.jsx:209",
   "src/components/commercial/DocumentEditor.jsx:454"
+ ],
+ "Créer la copie": [
+  "src/components/commercial/CopieManuelleModal.jsx:63"
  ],
  "Créer la facture": [
   "src/components/commercial/DocumentEditor.jsx:24",
@@ -7761,8 +7881,8 @@
   "src/pages/Atelier/PropositionAchat.jsx:161"
  ],
  "Créer les copies": [
-  "src/pages/Commercial/CopiesInternes.jsx:103",
-  "src/pages/Commercial/CopiesInternes.jsx:108"
+  "src/pages/Commercial/CopiesInternes.jsx:150",
+  "src/pages/Commercial/CopiesInternes.jsx:155"
  ],
  "Créer mon compte": [
   "src/pages/Login/Inscription.jsx:210"
@@ -7820,7 +7940,7 @@
   "src/pages/pannes/PannesCRUD.jsx:443"
  ],
  "Critères": [
-  "src/pages/Reparations/ReparationsList.jsx:1572",
+  "src/pages/Reparations/ReparationsList.jsx:1584",
   "src/pages/VenteOccasion/VentesOccasion.jsx:638"
  ],
  "Ctrl": [
@@ -7882,6 +8002,12 @@
  "Dans « {0} »": [
   "src/pages/Stock/CatalogueArticles.jsx:80"
  ],
+ "Dans « Copies internes », chaque vente (facture, facture de tickets, ticket, BL) s'ouvre avec l'œil ou un double clic, en lecture seule : rien ne touche les vraies ventes depuis les copies internes. Dans le détail d'une copie, « Ventes dans cette copie » liste les vraies ventes : « Ouvrir », « Retirer », « Ajouter des ventes » (ventes pas encore copiées) et « Changer le client ». Le numéro de la copie ne change pas, les totaux de la copie sont recalculés ; les vraies ventes, le CA, la TVA, le stock et les soldes ne changent jamais. Une copie se supprime aussi directement depuis la liste (corbeille). Onglet « Copies » : cochez plusieurs copies (ou « Tout cocher ») puis « Enregistrer en PDF » : un seul fichier, une copie par page, avec la mention en bas de chaque page.": [
+  "src/utils/nouveautes.js:54"
+ ],
+ "Dans « Copies internes », le bouton « Nouvelle copie sans vente » crée une copie saisie à la main : client, date, articles ou lignes libres, prix, TVA. Elle prend le prochain numéro de la série des copies. Aucune vente n'est créée : le CA, la TVA, le stock, la caisse et les soldes ne changent pas. Vous la reconnaissez au badge « Sans vente », et son PDF porte toujours la mention « Copie interne — document sans valeur de facture ».": [
+  "src/utils/nouveautes.js:44"
+ ],
  "dans {0} % des cas": [
   "src/components/reparations/DiagnosticPropose.jsx:122"
  ],
@@ -7892,7 +8018,7 @@
   "src/components/common/ImportLignesModal.jsx:106"
  ],
  "Dans le panier du comptoir, le prix vient maintenant avant la quantité, et chaque champ porte son nom au-dessus : « Prix », « Qté », « Remise % ». La référence du produit s'affiche avec sa désignation : dans le panier, dans la liste de recherche et sur les tuiles de produits. Le ticket imprimé ne change pas.": [
-  "src/utils/nouveautes.js:17"
+  "src/utils/nouveautes.js:64"
  ],
  "Dans les « Préférences d'impression » du pilote : choisissez le papier 80 mm ou 58 mm (le même que dans Safiteck).": [
   "src/components/commercial/ImprimantePosteModal.jsx:20"
@@ -7913,7 +8039,7 @@
   "src/components/commercial/ImprimantePosteModal.jsx:33"
  ],
  "Dans une commande, un bon de livraison ou une facture d'achat, chaque article montre s'il est un produit de vente, une pièce atelier ou les deux, et un filtre limite la liste. Les appareils d'occasion n'y sont plus proposés. Un nouvel article créé pendant la saisie demande sa destination. Chaque document d'achat peut avoir une « Destination » qui filtre les articles proposés. La liste des factures d'achat sépare ce qui est acheté pour la vente et pour l'atelier, avec un filtre par destination. Nouvel onglet Achats → « Appareils d'occasion » : tous les appareils achetés aux particuliers, par période. Enfin, une ligne de bon de commande peut porter « Pour la réparation n° … » : la fiche de la réparation montre la pièce commandée, puis arrivée.": [
-  "src/utils/nouveautes.js:37"
+  "src/utils/nouveautes.js:84"
  ],
  "Dar Allouch": [
   "src/constants/zones.js:19"
@@ -7921,10 +8047,13 @@
  "Date": [
   "src/components/atelier/HistoriqueStock.jsx:34",
   "src/components/atelier/HistoriqueStock.jsx:43",
-  "src/components/commercial/CopieInterneView.jsx:200"
+  "src/components/commercial/CopieInterneView.jsx:182"
  ],
  "Date : {0}": [
-  "src/components/commercial/CopieInterneView.jsx:43"
+  "src/components/commercial/CopieInterneView.jsx:44"
+ ],
+ "Date *": [
+  "src/components/commercial/CopieManuelleModal.jsx:70"
  ],
  "Date à laquelle la réparation a été {0} (statut \"sortie réparée\" + reste = 0). Modifiable manuellement si besoin.": [
   "src/components/reparations/ReparationModal.jsx:1911"
@@ -7959,11 +8088,11 @@
   "src/components/reparations/ReparationModal.jsx:1884"
  ],
  "Date de clôture (réparation soldée)": [
-  "src/pages/Reparations/ReparationsList.jsx:1526",
-  "src/pages/Reparations/ReparationsList.jsx:1539"
+  "src/pages/Reparations/ReparationsList.jsx:1538",
+  "src/pages/Reparations/ReparationsList.jsx:1551"
  ],
  "Date de clôture invalide": [
-  "serveur/controllers/reparationController.js:1227"
+  "serveur/controllers/reparationController.js:1248"
  ],
  "Date de création": [
   "src/pages/Categories/CategoriesCRUD.jsx:373",
@@ -7974,8 +8103,8 @@
   "src/components/statistiques/PeriodSelector.jsx:33"
  ],
  "Date de dernière modification": [
-  "src/pages/Reparations/ReparationsList.jsx:1497",
-  "src/pages/Reparations/ReparationsList.jsx:1510"
+  "src/pages/Reparations/ReparationsList.jsx:1509",
+  "src/pages/Reparations/ReparationsList.jsx:1522"
  ],
  "Date de fin": [
   "src/components/statistiques/PeriodSelector.jsx:41",
@@ -7989,13 +8118,13 @@
   "serveur/controllers/remunerationController.js:268"
  ],
  "Date de modification": [
-  "src/pages/Reparations/ReparationDetail.jsx:63"
+  "src/pages/Reparations/ReparationDetail.jsx:64"
  ],
  "Date de modification forcée par admin": [
-  "serveur/controllers/reparationController.js:1448"
+  "serveur/controllers/reparationController.js:1469"
  ],
  "Date de réception": [
-  "src/pages/Reparations/ReparationDetail.jsx:1116"
+  "src/pages/Reparations/ReparationDetail.jsx:1119"
  ],
  "Date de remise": [
   "src/components/commercial/ActionsTitreFournisseur.jsx:26",
@@ -8021,12 +8150,16 @@
  "Date inscription": [
   "serveur/services/excelService.js:360"
  ],
+ "Date invalide": [
+  "serveur/services/copieInterneService.js:260",
+  "serveur/services/copieInterneService.js:262"
+ ],
  "Date modification": [
   "serveur/services/excelService.js:184"
  ],
  "Date prévisionnelle": [
-  "src/pages/Reparations/ReparationDetail.jsx:56",
-  "src/pages/Reparations/ReparationDetail.jsx:1134"
+  "src/pages/Reparations/ReparationDetail.jsx:57",
+  "src/pages/Reparations/ReparationDetail.jsx:1137"
  ],
  "Date réelle de l'encaissement (relevé bancaire). Le reste à payer du client ne change pas : le titre sort seulement des montants en attente.": [
   "src/components/commercial/ActionsTitre.jsx:31"
@@ -8039,7 +8172,7 @@
  ],
  "Dates": [
   "src/components/reparations/ReparationQRCode.jsx:247",
-  "src/pages/Reparations/SuiviPublic.jsx:379"
+  "src/pages/Reparations/SuiviPublic.jsx:393"
  ],
  "Dates de début et de fin obligatoires": [
   "serveur/services/promotionService.js:98"
@@ -8111,22 +8244,22 @@
   "src/pages/Atelier/PropositionAchat.jsx:116"
  ],
  "Décision :": [
-  "src/pages/Reparations/ReparationDetail.jsx:2097"
+  "src/pages/Reparations/ReparationDetail.jsx:2108"
  ],
  "Déclôture automatique (plus « sortie réparé » ou reste > 0)": [
-  "serveur/controllers/reparationController.js:1247"
+  "serveur/controllers/reparationController.js:1268"
  ],
  "Déclôture automatique (reste à payer > 0)": [
   "serveur/services/venteService.js:317"
  ],
  "Déclôture automatique (statut {0})": [
-  "serveur/controllers/reparationController.js:1632"
+  "serveur/controllers/reparationController.js:1657"
  ],
  "Déconnecté": [
   "src/components/sms/ParametresSms.jsx:92"
  ],
  "Déconnexion": [
-  "src/components/layout/Header.jsx:346",
+  "src/components/layout/Header.jsx:267",
   "src/pages/ChoixBoutique/ChoixBoutique.jsx:24",
   "src/pages/History/HistoryView.jsx:141"
  ],
@@ -8182,8 +8315,8 @@
   "serveur/services/ancienSoldeService.js:120"
  ],
  "Déjà dans une copie": [
-  "src/pages/Commercial/CopiesInternes.jsx:24",
-  "src/pages/Commercial/CopiesInternes.jsx:163"
+  "src/pages/Commercial/CopiesInternes.jsx:25",
+  "src/pages/Commercial/CopiesInternes.jsx:210"
  ],
  "Déjà enregistrée : en stock": [
   "src/components/achats/LignesAchatTable.jsx:175"
@@ -8271,6 +8404,9 @@
  "Demander à l'assistant pourquoi ce message s'affiche": [
   "src/components/assistant/Pourquoi.jsx:18"
  ],
+ "Demander l'accord du client": [
+  "src/components/reparations/AccordClientCard.jsx:48"
+ ],
  "Demander mon essai gratuit": [
   "src/pages/Login/Inscription.jsx:281"
  ],
@@ -8295,7 +8431,7 @@
   "src/pages/Stock/FicheArticle.jsx:60"
  ],
  "Dépassé de": [
-  "src/pages/Reparations/ReparationDetail.jsx:825"
+  "src/pages/Reparations/ReparationDetail.jsx:828"
  ],
  "Depense": [
   "src/pages/Depenses/DepensesList.jsx:1050",
@@ -8478,7 +8614,7 @@
   "src/pages/Commercial/Caisse.jsx:121"
  ],
  "Dernière mise à jour : {0}": [
-  "src/pages/Reparations/SuiviPublic.jsx:513"
+  "src/pages/Reparations/SuiviPublic.jsx:527"
  ],
  "Dernière page": [
   "src/components/common/Pagination.jsx:31",
@@ -8511,12 +8647,12 @@
   "src/pages/Atelier/Remuneration.jsx:528"
  ],
  "Dès que l'appareil et la panne sont choisis dans une nouvelle réparation, une carte « Diagnostic proposé » apparaît sous la panne : le prix habituel (avec la fourchette), le délai habituel, le pourcentage d'appareils réparés et la pièce utilisée le plus souvent, avec la quantité en stock dans votre boutique. Tout est calculé à partir de vos propres réparations terminées des 2 dernières années (même modèle, sinon même marque, sinon même objet), sans IA externe : gratuit, illimité, aucune donnée ne sort. Si la boutique n'a pas encore de cas, les cas de vos autres boutiques sont utilisés. Le bouton « Utiliser ce prix » remplit le prix (ou l'estimation si « Prix à définir » est coché) ; le prix reste modifiable. Plus vous travaillez, plus les propositions sont justes, et un nouvel employé donne le même prix que vous.": [
-  "src/utils/nouveautes.js:81"
+  "src/utils/nouveautes.js:128"
  ],
  "Des règlements fournisseur sont affectés à cette facture : annulez-les d'abord": [
   "serveur/services/achatService.js:756"
  ],
- "Des vidéos courtes pour apprendre chaque geste. Sur chaque page, le bouton ▶ en haut propose les vidéos qui la concernent.": [
+ "Des vidéos courtes pour apprendre chaque geste. Sur chaque page, « Vidéos d'aide » dans le menu de votre nom propose celles qui la concernent.": [
   "src/pages/Aide/Aide.jsx:21"
  ],
  "Désactivé": [
@@ -8559,25 +8695,30 @@
   "src/components/commercial/GrilleComptoirModal.jsx:117"
  ],
  "Description :": [
-  "src/pages/Reparations/ReparationDetail.jsx:2079"
+  "src/pages/Reparations/ReparationDetail.jsx:2090"
+ ],
+ "Description « L'écran est cassé, pièce commandée » → le client scanne le QR code, touche « Écouter la description » et entend la phrase.": [
+  "src/utils/nouveautes.js:28"
  ],
  "Description de l'imprévu (ex: Batterie gonflée)": [
-  "src/components/reparations/DiagnosticSection.jsx:157"
+  "src/components/reparations/DiagnosticSection.jsx:159"
  ],
  "Description du problème": [
-  "src/components/reparations/ReparationModal.jsx:1643",
   "serveur/utils/smsModeles.js:36"
  ],
- "Description du problème (optionnel)": [
+ "Description du problème du client": [
+  "src/components/reparations/ReparationModal.jsx:1643"
+ ],
+ "Description du problème du client (optionnel)": [
   "src/components/reparations/ReparationModal.jsx:1651"
  ],
  "Désélectionner": [
   "src/pages/Clients/ClientsList.jsx:519",
-  "src/pages/Reparations/ReparationsList.jsx:1354",
+  "src/pages/Reparations/ReparationsList.jsx:1366",
   "src/pages/Statistiques/tabs/AppareilsTab.jsx:498"
  ],
  "Désélectionner tout": [
-  "src/pages/Reparations/ReparationsList.jsx:1353",
+  "src/pages/Reparations/ReparationsList.jsx:1365",
   "src/pages/VenteOccasion/VentesOccasion.jsx:579"
  ],
  "Désignation": [
@@ -8590,8 +8731,8 @@
  ],
  "Désignation *": [
   "src/components/achats/LignesAchatTable.jsx:234",
-  "src/components/commercial/DocumentEditor.jsx:474",
-  "src/components/stock/ArticleRapideModal.jsx:66"
+  "src/components/commercial/CopieManuelleModal.jsx:83",
+  "src/components/commercial/DocumentEditor.jsx:474"
  ],
  "Désignation du produit (ou catégorie) obligatoire": [
   "serveur/controllers/stockController.js:424"
@@ -8639,7 +8780,7 @@
  "Détails": [
   "src/pages/Depenses/DepensesList.jsx:191",
   "src/pages/History/HistoryView.jsx:408",
-  "src/pages/Reparations/ReparationDetail.jsx:276"
+  "src/pages/Reparations/ReparationDetail.jsx:278"
  ],
  "Détails du crédit": [
   "src/pages/Clients/ClientDetail.jsx:417"
@@ -8690,14 +8831,14 @@
  ],
  "Diagnostic & Imprévus": [
   "src/components/reparations/ReparationModal.jsx:1964",
-  "src/pages/Reparations/ReparationDetail.jsx:61",
-  "src/pages/Reparations/ReparationDetail.jsx:1311"
+  "src/pages/Reparations/ReparationDetail.jsx:62",
+  "src/pages/Reparations/ReparationDetail.jsx:1314"
  ],
  "Diagnostic et prix proposés à la réception : SAFITECK apprend de vos réparations": [
-  "src/utils/nouveautes.js:80"
+  "src/utils/nouveautes.js:127"
  ],
  "Diagnostic mis à jour": [
-  "src/pages/Reparations/ReparationDetail.jsx:1839"
+  "src/pages/Reparations/ReparationDetail.jsx:1850"
  ],
  "Diagnostic proposé": [
   "src/components/reparations/DiagnosticPropose.jsx:72"
@@ -8798,6 +8939,9 @@
  ],
  "Documents liés :": [
   "src/components/commercial/DocumentView.jsx:281"
+ ],
+ "Documents saisis en HT et en TTC mélangés : ils ne vont pas dans la même copie": [
+  "serveur/services/copieInterneService.js:385"
  ],
  "DocumentVente": [
   "serveur/controllers/venteController.js:20",
@@ -8989,7 +9133,7 @@
   "src/components/commercial/AnciensSoldes.jsx:113"
  ],
  "Échéance : {0}": [
-  "src/components/commercial/CopieInterneView.jsx:44"
+  "src/components/commercial/CopieInterneView.jsx:45"
  ],
  "Échéance (date prévue du débit)": [
   "src/pages/Atelier/ReglementFournisseurModal.jsx:113"
@@ -8998,7 +9142,7 @@
   "src/components/commercial/AnciensSoldes.jsx:67"
  ],
  "Échéance {0}": [
-  "src/components/commercial/CopieInterneView.jsx:201",
+  "src/components/commercial/CopieInterneView.jsx:372",
   "src/components/commercial/DocumentView.jsx:252"
  ],
  "échéance {0}{1}": [
@@ -9082,6 +9226,9 @@
   "src/pages/Commercial/Reglements.jsx:21",
   "src/pages/Commercial/Reglements.jsx:157"
  ],
+ "Écouter la description": [
+  "src/components/common/EcouterBouton.jsx:63"
+ ],
  "Écran": [
   "serveur/services/kitDemarrageService.js:46"
  ],
@@ -9126,7 +9273,7 @@
   "serveur/routes/smsRoutes.js:188"
  ],
  "Écrivez un message pour l'équipe...": [
-  "src/components/layout/TeamMessages.jsx:274"
+  "src/components/layout/TeamMessages.jsx:279"
  ],
  "Effacer": [
   "src/components/commercial/PaveNumerique.jsx:70",
@@ -9135,14 +9282,14 @@
  ],
  "Effacer la recherche": [
   "src/components/reparations/PannesSearchSelect.jsx:176",
-  "src/pages/Reparations/ReparationsList.jsx:1702",
+  "src/pages/Reparations/ReparationsList.jsx:1714",
   "src/pages/VenteOccasion/VentesOccasion.jsx:674"
  ],
  "Effacer le dernier chiffre": [
   "src/components/commercial/PaveNumerique.jsx:66"
  ],
  "Effacer les dates": [
-  "src/pages/Reparations/ReparationsList.jsx:1563",
+  "src/pages/Reparations/ReparationsList.jsx:1575",
   "src/pages/VenteOccasion/VentesOccasion.jsx:631"
  ],
  "Effacer les filtres": [
@@ -9211,7 +9358,7 @@
   "src/pages/Stock/StockList.jsx:851"
  ],
  "En attente": [
-  "src/components/reparations/DiagnosticSection.jsx:198",
+  "src/components/reparations/DiagnosticSection.jsx:209",
   "src/components/sms/ParametresSms.jsx:325",
   "src/pages/Atelier/Rapports.jsx:19"
  ],
@@ -9252,10 +9399,10 @@
   "serveur/services/kitDemarrageService.js:24"
  ],
  "en cours depuis {0}": [
-  "src/pages/Reparations/ReparationDetail.jsx:788"
+  "src/pages/Reparations/ReparationDetail.jsx:791"
  ],
  "En cours depuis {0}": [
-  "src/components/layout/AlertesRetard.jsx:356"
+  "src/components/layout/AlertesRetard.jsx:362"
  ],
  "En cours depuis plus de {0} h {1}": [
   "src/components/layout/RappelRetards.jsx:118"
@@ -9265,6 +9412,9 @@
  ],
  "en crédit client ou déduit(s) du reste à payer": [
   "serveur/controllers/venteController.js:525"
+ ],
+ "En haut de l'écran, sur toutes les pages.": [
+  "src/utils/nouveautes.js:38"
  ],
  "En intervention": [
   "src/pages/Dashboard/StatsCards.jsx:63"
@@ -9449,7 +9599,7 @@
  "Enregistrer": [
   "src/components/atelier/ui.jsx:154",
   "src/components/commercial/AnciensSoldes.jsx:45",
-  "src/components/commercial/DocumentEditor.jsx:334"
+  "src/components/commercial/CopieInterneView.jsx:358"
  ],
  "Enregistrer (brouillon)": [
   "src/utils/raccourcis.js:14",
@@ -9459,7 +9609,10 @@
   "src/components/reparations/ReparationModal.jsx:1998"
  ],
  "Enregistrer en PDF": [
-  "src/components/commercial/CopieInterneView.jsx:175"
+  "src/components/commercial/CopieInterneView.jsx:311"
+ ],
+ "Enregistrer en PDF ({0})": [
+  "src/pages/Commercial/CopiesInternes.jsx:92"
  ],
  "Enregistrer et ajouter une autre": [
   "src/utils/raccourcis.js:39"
@@ -9562,7 +9715,10 @@
   "src/components/sms/ParametresSms.jsx:379"
  ],
  "Envoi...": [
-  "src/components/layout/TeamMessages.jsx:375"
+  "src/components/layout/TeamMessages.jsx:380"
+ ],
+ "Envoi…": [
+  "src/components/reparations/DemandesAccord.jsx:79"
  ],
  "Envoyé": [
   "src/components/atelier/HistoriqueStock.jsx:45",
@@ -9570,7 +9726,7 @@
  ],
  "Envoyer": [
   "src/components/assistant/AssistantChat.jsx:383",
-  "src/components/layout/TeamMessages.jsx:375",
+  "src/components/layout/TeamMessages.jsx:380",
   "src/components/sms/EnvoyerSmsModal.jsx:51"
  ],
  "Envoyer au fournisseur": [
@@ -9586,7 +9742,7 @@
   "src/pages/Organisations/OrganisationsCRUD.jsx:555"
  ],
  "Envoyer un SMS au client": [
-  "src/pages/Reparations/ReparationDetail.jsx:706"
+  "src/pages/Reparations/ReparationDetail.jsx:709"
  ],
  "Envoyés": [
   "src/components/atelier/HistoriqueStock.jsx:66"
@@ -9596,6 +9752,9 @@
  ],
  "Envoyés et reçus": [
   "src/components/atelier/HistoriqueStock.jsx:66"
+ ],
+ "Envoyez-lui le lien : il appuie sur « J'accepte » ou « Je refuse » depuis son téléphone.": [
+  "src/components/reparations/AccordClientCard.jsx:49"
  ],
  "équipe (partagée)": [
   "src/pages/Atelier/Remuneration.jsx:721"
@@ -9637,7 +9796,7 @@
   "src/components/common/ImportExcelButton.jsx:79"
  ],
  "Erreur lors de l'assignation du réparateur": [
-  "serveur/controllers/reparationController.js:1714"
+  "serveur/controllers/reparationController.js:1739"
  ],
  "Erreur lors de l'authentification.": [
   "serveur/middleware/auth.js:282"
@@ -9648,7 +9807,7 @@
   "src/pages/Boutiques/BoutiquesCRUD.jsx:92"
  ],
  "Erreur lors de l'envoi": [
-  "src/components/layout/TeamMessages.jsx:96"
+  "src/components/layout/TeamMessages.jsx:99"
  ],
  "Erreur lors de l'export": [
   "src/components/common/ExportButton.jsx:19",
@@ -9703,7 +9862,7 @@
   "serveur/controllers/qualiteController.js:42"
  ],
  "Erreur lors de la création de la réparation": [
-  "serveur/controllers/reparationController.js:949"
+  "serveur/controllers/reparationController.js:968"
  ],
  "Erreur lors de la création du client": [
   "serveur/controllers/clientController.js:775"
@@ -9721,13 +9880,13 @@
   "serveur/controllers/statusController.js:240"
  ],
  "Erreur lors de la génération du PDF": [
-  "serveur/controllers/reparationController.js:1793"
+  "serveur/controllers/reparationController.js:1818"
  ],
  "Erreur lors de la génération du ticket": [
-  "serveur/controllers/reparationController.js:1820"
+  "serveur/controllers/reparationController.js:1845"
  ],
  "Erreur lors de la lecture du rappel des retards": [
-  "serveur/controllers/reparationController.js:370"
+  "serveur/controllers/reparationController.js:371"
  ],
  "Erreur lors de la modification": [
   "serveur/controllers/zoneController.js:133"
@@ -9751,7 +9910,7 @@
   "serveur/controllers/qualiteController.js:58"
  ],
  "Erreur lors de la modification de la réparation": [
-  "serveur/controllers/reparationController.js:1533"
+  "serveur/controllers/reparationController.js:1558"
  ],
  "Erreur lors de la modification du client": [
   "serveur/controllers/clientController.js:872"
@@ -9766,7 +9925,7 @@
   "serveur/controllers/clientController.js:951"
  ],
  "Erreur lors de la recherche des retards": [
-  "serveur/controllers/reparationController.js:400"
+  "serveur/controllers/reparationController.js:401"
  ],
  "Erreur lors de la récupération": [
   "serveur/controllers/authController.js:270",
@@ -9796,7 +9955,7 @@
   "serveur/controllers/panneController.js:48"
  ],
  "Erreur lors de la récupération de la réparation": [
-  "serveur/controllers/reparationController.js:674"
+  "serveur/controllers/reparationController.js:678"
  ],
  "Erreur lors de la récupération des catégories": [
   "serveur/controllers/categorieController.js:31"
@@ -9826,7 +9985,7 @@
   "serveur/controllers/panneController.js:26"
  ],
  "Erreur lors de la récupération des réparations": [
-  "serveur/controllers/reparationController.js:648"
+  "serveur/controllers/reparationController.js:649"
  ],
  "Erreur lors de la récupération des statistiques": [
   "serveur/controllers/dashboardController.js:188",
@@ -9848,7 +10007,7 @@
   "serveur/controllers/statusController.js:43"
  ],
  "Erreur lors de la suppression": [
-  "src/components/layout/TeamMessages.jsx:118",
+  "src/components/layout/TeamMessages.jsx:121",
   "src/pages/Categories/CategoriesCRUD.jsx:213",
   "src/pages/Clients/ClientsList.jsx:240"
  ],
@@ -9871,7 +10030,7 @@
   "serveur/controllers/qualiteController.js:72"
  ],
  "Erreur lors de la suppression de la réparation": [
-  "serveur/controllers/reparationController.js:1756"
+  "serveur/controllers/reparationController.js:1781"
  ],
  "Erreur lors de la suppression du client": [
   "serveur/controllers/clientController.js:1004"
@@ -9898,11 +10057,11 @@
   "src/pages/Reparations/ReparationsList.jsx:548"
  ],
  "Erreur lors du changement de statut": [
-  "serveur/controllers/reparationController.js:1665"
+  "serveur/controllers/reparationController.js:1690"
  ],
  "Erreur lors du chargement": [
   "src/pages/Organisations/OrganisationsCRUD.jsx:186",
-  "src/pages/Reparations/ReparationDetail.jsx:119",
+  "src/pages/Reparations/ReparationDetail.jsx:121",
   "src/pages/Users/UsersCRUD.jsx:245"
  ],
  "Erreur lors du chargement de l'historique": [
@@ -10127,7 +10286,7 @@
   "src/pages/Depenses/DepensesList.jsx:643"
  ],
  "Êtes-vous sûr de vouloir supprimer la réparation {0} ?": [
-  "src/pages/Reparations/ReparationsList.jsx:1766"
+  "src/pages/Reparations/ReparationsList.jsx:1778"
  ],
  "Êtes-vous sûr de vouloir supprimer les {0} clients sélectionnés ?": [
   "src/pages/Clients/ClientsList.jsx:841"
@@ -10215,7 +10374,7 @@
   "src/pages/pannes/PannesCRUD.jsx:493"
  ],
  "Ex: Écran fissuré + batterie gonflée détectée...": [
-  "src/components/reparations/DiagnosticSection.jsx:61"
+  "src/components/reparations/DiagnosticSection.jsx:63"
  ],
  "Ex: Écran OLED...": [
   "src/pages/Stock/StockForm.jsx:665"
@@ -10402,7 +10561,7 @@
  ],
  "Exporter ({0})": [
   "src/pages/Clients/ClientsList.jsx:539",
-  "src/pages/Reparations/ReparationsList.jsx:1370",
+  "src/pages/Reparations/ReparationsList.jsx:1382",
   "src/pages/Statistiques/tabs/AppareilsTab.jsx:506"
  ],
  "Exporter (CSV)": [
@@ -10436,7 +10595,7 @@
  ],
  "Facture": [
   "src/api/ventes.js:83",
-  "src/components/commercial/CopieInterneView.jsx:11",
+  "src/components/commercial/CopieInterneView.jsx:12",
   "src/components/commercial/FacturerModal.jsx:52"
  ],
  "Facturé": [
@@ -10532,8 +10691,8 @@
   "serveur/services/venteService.js:1015"
  ],
  "Facture de tickets": [
-  "src/components/commercial/CopieInterneView.jsx:11",
-  "src/pages/Commercial/CopiesInternes.jsx:23"
+  "src/components/commercial/CopieInterneView.jsx:12",
+  "src/pages/Commercial/CopiesInternes.jsx:24"
  ],
  "Facture de tickets annulée : tickets de nouveau à facturer": [
   "src/components/commercial/DocumentView.jsx:183"
@@ -10561,7 +10720,7 @@
   "src/components/commercial/DocumentView.jsx:261"
  ],
  "Facture FA-2026-0005 cochée → copie FA-2026-0001, mêmes lignes, même client, même total. Votre employé ouvre « Factures » : il voit FA-2026-0001.": [
-  "src/utils/nouveautes.js:91"
+  "src/utils/nouveautes.js:138"
  ],
  "Facture finalisée : stock et coûts mis à jour": [
   "src/pages/Atelier/FactureAchatView.jsx:66"
@@ -10573,7 +10732,7 @@
   "src/pages/Commercial/FacturationTickets.jsx:26"
  ],
  "Facture introuvable": [
-  "serveur/services/copieInterneService.js:272",
+  "serveur/services/copieInterneService.js:330",
   "serveur/services/venteService.js:679",
   "serveur/services/venteService.js:775"
  ],
@@ -10696,8 +10855,8 @@
   "src/pages/Stock/ProduitForm.jsx:341"
  ],
  "faible": [
-  "src/components/layout/AlertesStock.jsx:138",
-  "src/components/layout/AlertesStock.jsx:141"
+  "src/components/layout/AlertesStock.jsx:143",
+  "src/components/layout/AlertesStock.jsx:146"
  ],
  "Faible rotation": [
   "src/pages/Commercial/Analyses.jsx:360",
@@ -10768,7 +10927,7 @@
  ],
  "Familles": [
   "src/components/atelier/PrimeBeneficeModal.jsx:206",
-  "src/components/layout/Header.jsx:123",
+  "src/components/layout/Header.jsx:104",
   "src/pages/Atelier/Remuneration.jsx:412"
  ],
  "Familles (lecture seule)": [
@@ -10831,7 +10990,7 @@
   "src/utils/tutoriels.js:68"
  ],
  "Fichier « Copie interne {0}.pdf », avec la mention « {1} » en bas de page": [
-  "src/components/commercial/CopieInterneView.jsx:173"
+  "src/components/commercial/CopieInterneView.jsx:309"
  ],
  "Fichier Excel illisible (format .xlsx attendu)": [
   "serveur/routes/importRoutes.js:37"
@@ -11007,6 +11166,7 @@
   "serveur/models/Depense.js:127"
  ],
  "fr-FR": [
+  "src/components/common/EcouterBouton.jsx:43",
   "src/utils/dictee.js:11",
   "src/utils/dictee.js:11"
  ],
@@ -11096,7 +11256,7 @@
  "Gardien": [
   "src/components/layout/Sidebar.jsx:129",
   "src/pages/Gardien/Gardien.jsx:132",
-  "src/utils/nouveautes.js:75"
+  "src/utils/nouveautes.js:122"
  ],
  "Gardien : {0} à regarder{1}.": [
   "serveur/services/briefingService.js:203"
@@ -11105,7 +11265,7 @@
   "serveur/services/briefingService.js:205"
  ],
  "Gardien anti-fraude : SAFITECK surveille ce qui sort de l'habitude": [
-  "src/utils/nouveautes.js:71"
+  "src/utils/nouveautes.js:118"
  ],
  "Générale": [
   "src/pages/Atelier/Remuneration.jsx:273",
@@ -11134,7 +11294,7 @@
  "Gestion": [
   "src/components/layout/Sidebar.jsx:284",
   "src/components/reparations/ReparationModal.jsx:1731",
-  "src/pages/Reparations/ReparationDetail.jsx:1051"
+  "src/pages/Reparations/ReparationDetail.jsx:1054"
  ],
  "Gestion d'atelier et de boutique": [
   "src/pages/Login/Inscription.jsx:184"
@@ -11192,6 +11352,9 @@
  "Haouaria": [
   "src/constants/zones.js:10"
  ],
+ "Haut de l'écran plus simple, surtout sur téléphone": [
+  "src/utils/nouveautes.js:35"
+ ],
  "Hebdomadaire": [
   "src/pages/Atelier/Remuneration.jsx:587"
  ],
@@ -11208,11 +11371,11 @@
  ],
  "Historique": [
   "src/components/atelier/HistoriqueStock.jsx:58",
-  "src/components/layout/Header.jsx:128",
+  "src/components/layout/Header.jsx:109",
   "src/pages/Atelier/Clotures.jsx:127"
  ],
  "Historique & Modifications": [
-  "src/pages/Reparations/ReparationDetail.jsx:1737"
+  "src/pages/Reparations/ReparationDetail.jsx:1748"
  ],
  "Historique de l'abonnement ({0})": [
   "src/pages/Organisations/OrganisationsCRUD.jsx:678"
@@ -11310,6 +11473,9 @@
  ],
  "ℹ️ Numéro passager — plusieurs clients peuvent l'utiliser": [
   "src/components/reparations/ClientSelector.jsx:866"
+ ],
+ "Ici, la vraie vente est seulement affichée : rien n'y est modifié depuis les copies internes.": [
+  "src/components/commercial/CopieInterneView.jsx:176"
  ],
  "ID de l'entité": [
   "src/pages/History/HistoryView.jsx:632"
@@ -11484,7 +11650,7 @@
  ],
  "Imprévus acceptés": [
   "src/components/reparations/PaymentSection.jsx:275",
-  "src/pages/Reparations/ReparationDetail.jsx:1542"
+  "src/pages/Reparations/ReparationDetail.jsx:1553"
  ],
  "Imprimante de ce poste": [
   "src/components/commercial/ImprimantePosteModal.jsx:88"
@@ -11699,7 +11865,10 @@
   "src/pages/Atelier/StockOperations.jsx:163"
  ],
  "iPhone 11 + « Écran cassé » → « D'après 23 réparations semblables : prix habituel 175 DT (165 – 185 DT), délai habituel 1 jour, réparés 96 %, pièce habituelle LCD OLED dans 91 % des cas, 3 en stock ».": [
-  "src/utils/nouveautes.js:82"
+  "src/utils/nouveautes.js:129"
+ ],
+ "J'accepte": [
+  "src/components/reparations/DemandesAccord.jsx:86"
  ],
  "J'accepte les {0} et le traitement de mes données pour la gestion de mon compte.": [
   "src/pages/Login/Inscription.jsx:271"
@@ -11725,6 +11894,9 @@
  ],
  "Je dois": [
   "src/pages/Atelier/DettesFournisseurs.jsx:48"
+ ],
+ "Je refuse": [
+  "src/components/reparations/DemandesAccord.jsx:85"
  ],
  "Jeu": [
   "serveur/services/statistiquesService.js:569"
@@ -11806,7 +11978,7 @@
   "src/pages/Login/Conditions.jsx:12"
  ],
  "L'acompte ({0} DT) ne peut pas dépasser le prix total ({1} DT)": [
-  "serveur/models/Reparation.js:525"
+  "serveur/models/Reparation.js:540"
  ],
  "L'acompte dépasse le prix": [
   "src/components/venteOccasion/VenteOccasionModal.jsx:318"
@@ -11815,7 +11987,7 @@
   "src/components/reparations/ReparationModal.jsx:156"
  ],
  "L'acompte dépasse le prix de {0} DT : remboursez le client ou gardez la somme en avoir.": [
-  "serveur/controllers/reparationController.js:1194"
+  "serveur/controllers/reparationController.js:1215"
  ],
  "L'acompte doit être entre 0 et le prix de vente": [
   "serveur/services/venteOccasionService.js:220"
@@ -11869,7 +12041,7 @@
   "serveur/routes/assistantRoutes.js:72"
  ],
  "L'avoir client nécessite le module Ventes : remboursez le client.": [
-  "serveur/controllers/reparationController.js:1198"
+  "serveur/controllers/reparationController.js:1219"
  ],
  "L'email est obligatoire": [
   "serveur/utils/validators.js:13"
@@ -11919,7 +12091,7 @@
   "serveur/controllers/marqueController.js:165"
  ],
  "L'onglet « Relance clients » de la page Clients repère vos clients habitués (au moins 3 visites en 2 ans) qui ne viennent plus : absents depuis plus de 2,5 fois leur rythme habituel. Elle propose aussi deux bonnes occasions : un contrôle pour une batterie changée il y a 12 à 24 mois, et un verre trempé pour un écran réparé il y a 15 jours à 6 mois, s'ils n'en ont pas acheté depuis. Pour chaque client : la raison, ce qu'il a dépensé, et un message déjà écrit (modifiable). Envoyez-le par SMS (si l'option est active), par WhatsApp ou appelez, ou écartez le client. Rien ne part tout seul. Un client relancé n'est plus proposé pendant 60 jours, un client écarté pendant 6 mois. La page compte combien de clients relancés sont revenus dans les 30 jours. Calculé par SAFITECK, sans IA externe.": [
-  "src/utils/nouveautes.js:55"
+  "src/utils/nouveautes.js:102"
  ],
  "L'ordre doit être un nombre positif": [
   "serveur/controllers/categorieController.js:119",
@@ -11966,8 +12138,13 @@
  "La commission est déjà dans ce mois": [
   "serveur/controllers/remunerationController.js:608"
  ],
+ "La copie {0} est supprimée.": [
+  "src/components/commercial/CopieInterneView.jsx:289",
+  "src/pages/Commercial/CopiesInternes.jsx:52"
+ ],
  "La copie {0} est supprimée. La vraie vente n'est pas touchée et pourra être copiée de nouveau (avec un nouveau numéro).": [
-  "src/components/commercial/CopieInterneView.jsx:154"
+  "src/components/commercial/CopieInterneView.jsx:289",
+  "src/pages/Commercial/CopiesInternes.jsx:52"
  ],
  "La date « du » doit précéder « au ».": [
   "src/components/atelier/PrimeBeneficeModal.jsx:230"
@@ -11992,6 +12169,9 @@
  ],
  "La date et le numéro sont attribués quand le document est créé (numérotation sans trou).": [
   "src/components/commercial/DocumentEditor.jsx:406"
+ ],
+ "La demande a changé : relisez la page avant de répondre.": [
+  "serveur/services/accordClientService.js:91"
  ],
  "La désignation est obligatoire": [
   "src/components/stock/ArticleRapideModal.jsx:47"
@@ -12149,7 +12329,7 @@
   "serveur/models/Depense.js:223"
  ],
  "La répartition des commissions doit totaliser 100 %": [
-  "serveur/models/Reparation.js:508"
+  "serveur/models/Reparation.js:523"
  ],
  "La répartition doit totaliser 100 % (actuellement {0} %)": [
   "src/components/reparations/RentabiliteCard.jsx:28"
@@ -12222,7 +12402,7 @@
  "Le bon de commande reçoit son numéro et n'est plus modifiable. Le stock ne bouge pas.": [
   "src/pages/Atelier/CommandesFournisseur.jsx:268"
  ],
- "Le briefing n'a pas pu être préparé. Réessayez avec le bouton ☀ en haut de l'écran.": [
+ "Le briefing n'a pas pu être préparé. Réessayez depuis le menu de votre nom, en haut de l'écran.": [
   "src/components/layout/BriefingMatin.jsx:91"
  ],
  "Le caissier n'existe que pour les ventes (Commerce)": [
@@ -12250,6 +12430,9 @@
  ],
  "Le client a payé {0}. Indiquez ce que vous lui rendez (0 = l'acompte est gardé).": [
   "src/pages/VenteOccasion/VentesOccasion.jsx:124"
+ ],
+ "Le client accepte ou refuse un supplément depuis son téléphone": [
+  "src/utils/nouveautes.js:16"
  ],
  "Le client est obligatoire": [
   "serveur/models/DocumentVente.js:72",
@@ -12349,6 +12532,9 @@
  "Le fournisseur a rendu l'argent. Ce qui n'est pas remboursé du coût compte en perte.": [
   "src/pages/Stock/Defectueux.jsx:30"
  ],
+ "Le haut de l'écran ne garde que l'essentiel : la boutique, « Nouveau », les alertes, les messages et votre nom. Le briefing du matin, les vidéos d'aide, les raccourcis clavier et l'apparence (clair, sombre) sont maintenant dans le menu de votre nom, avec la langue. Sur téléphone, tout tient sur une seule ligne : une seule cloche réunit les retards, le stock et les messages, avec le nombre total.": [
+  "src/utils/nouveautes.js:36"
+ ],
  "le jour même": [
   "src/components/reparations/DiagnosticPropose.jsx:18"
  ],
@@ -12421,7 +12607,8 @@
   "serveur/services/venteOccasionService.js:418"
  ],
  "Le navigateur a bloqué la fenêtre : autorisez les fenêtres pour ce site": [
-  "src/components/commercial/CopieInterneView.jsx:174"
+  "src/components/commercial/CopieInterneView.jsx:310",
+  "src/pages/Commercial/CopiesInternes.jsx:44"
  ],
  "Le nom d'utilisateur doit contenir au maximum 30 caractères": [
   "serveur/utils/validators.js:8"
@@ -12496,7 +12683,7 @@
   "src/pages/Commercial/FacturationTickets.jsx:199"
  ],
  "Le numéro {0} n'existe pas ou a été supprimé.": [
-  "src/pages/Reparations/SuiviPublic.jsx:143"
+  "src/pages/Reparations/SuiviPublic.jsx:149"
  ],
  "Le numéro de téléphone ou le code fidélité est obligatoire": [
   "serveur/controllers/clientController.js:887"
@@ -12508,7 +12695,7 @@
   "src/pages/Commercial/Comptoir.jsx:275"
  ],
  "Le PDF porte en bas de page : « {0} ».": [
-  "src/components/commercial/CopieInterneView.jsx:180"
+  "src/components/commercial/CopieInterneView.jsx:316"
  ],
  "le plus ancien": [
   "serveur/services/briefingService.js:169"
@@ -12582,7 +12769,10 @@
   "serveur/services/venteOccasionService.js:509"
  ],
  "Le réparateur": [
-  "serveur/controllers/reparationController.js:96"
+  "serveur/controllers/reparationController.js:97"
+ ],
+ "Le réparateur a trouvé autre chose à réparer. Êtes-vous d'accord avec ce supplément ?": [
+  "src/components/reparations/DemandesAccord.jsx:49"
  ],
  "Le réparateur est obligatoire pour \"{0}\" : ouvrez la réparation (Modifier) pour le choisir": [
   "src/pages/Reparations/ReparationsList.jsx:525"
@@ -12591,7 +12781,7 @@
   "src/pages/Statuses/StatusesCRUD.jsx:345"
  ],
  "Le réparateur SAV": [
-  "serveur/controllers/reparationController.js:96"
+  "serveur/controllers/reparationController.js:97"
  ],
  "Le réparateur SAV est obligatoire pour « {0} ».": [
   "src/components/reparations/ReparationModal.jsx:168"
@@ -12665,7 +12855,7 @@
   "serveur/models/Stock.js:33"
  ],
  "Le type de panne doit être un tableau": [
-  "serveur/controllers/reparationController.js:999"
+  "serveur/controllers/reparationController.js:1018"
  ],
  "Le type de panne est obligatoire": [
   "serveur/models/Reparation.js:46"
@@ -12690,6 +12880,9 @@
  ],
  "Lecture seule : la permission « Paramètres de l'atelier » est nécessaire pour modifier.": [
   "src/pages/Atelier/ParametresAtelier.jsx:158"
+ ],
+ "Lecture seule.": [
+  "src/components/commercial/CopieInterneView.jsx:176"
  ],
  "Les acomptes saisis dans les dossiers de réparation sont comptés comme réglés.": [
   "src/components/commercial/DocumentView.jsx:342"
@@ -12755,7 +12948,7 @@
   "serveur/services/chevauchementsReglesService.js:106"
  ],
  "Les filtres « Paiement » et « Compte » de la liste des clients acceptent maintenant plusieurs choix à la fois : la liste montre les clients de l'un OU de l'autre. Une case de recherche dans le filtre retrouve un choix en tapant quelques lettres. Le total « Reste à payer des clients filtrés » suit vos choix.": [
-  "src/utils/nouveautes.js:27"
+  "src/utils/nouveautes.js:74"
  ],
  "Les frais bancaires se saisissent à part, dans les dépenses.": [
   "src/pages/Atelier/TitresFournisseurs.jsx:54"
@@ -12886,19 +13079,25 @@
   "src/pages/Login/Inscription.jsx:167"
  ],
  "lié à la copie": [
-  "serveur/services/copieInterneService.js:194"
+  "serveur/services/copieInterneService.js:194",
+  "serveur/services/copieInterneService.js:377"
  ],
  "Liée à une réparation précise (main-d'œuvre externe, pièce achetée pour ce dossier…). Elle sort de la caisse à sa date ; elle compte dans le bénéfice avec le dossier.": [
   "src/pages/Depenses/DepenseForm.jsx:248"
+ ],
+ "Lien copié": [
+  "src/components/reparations/AccordClientCard.jsx:61"
  ],
  "Lien de suivi": [
   "serveur/utils/smsModeles.js:41"
  ],
  "Lien de suivi invalide": [
-  "serveur/controllers/reparationController.js:766"
+  "serveur/controllers/reparationController.js:787",
+  "serveur/services/accordClientService.js:86"
  ],
  "Lien de suivi invalide ou expiré": [
-  "serveur/controllers/reparationController.js:769"
+  "serveur/controllers/reparationController.js:790",
+  "serveur/services/accordClientService.js:89"
  ],
  "Lier un téléphone": [
   "src/components/sms/ParametresSms.jsx:74",
@@ -12999,7 +13198,7 @@
   "src/pages/Atelier/Remuneration.jsx:352"
  ],
  "Liste des clients : plusieurs choix dans les filtres Paiement et Compte": [
-  "src/utils/nouveautes.js:26"
+  "src/utils/nouveautes.js:73"
  ],
  "Livraison client #1234": [
   "src/pages/Depenses/DepenseForm.jsx:293"
@@ -13024,7 +13223,7 @@
   "src/pages/Atelier/CommandesFournisseur.jsx:37"
  ],
  "Livré le": [
-  "src/pages/Reparations/SuiviPublic.jsx:390"
+  "src/pages/Reparations/SuiviPublic.jsx:404"
  ],
  "Livré maintenant": [
   "src/pages/Atelier/CommandesFournisseur.jsx:359"
@@ -13218,7 +13417,7 @@
   "src/components/venteOccasion/VenteOccasionModal.jsx:441"
  ],
  "Marque / Modèle": [
-  "src/pages/Reparations/ReparationDetail.jsx:1006"
+  "src/pages/Reparations/ReparationDetail.jsx:1009"
  ],
  "Marque associée": [
   "src/components/reparations/QuickCreateModeleModal.jsx:247"
@@ -13318,6 +13517,9 @@
  "Même vente cochée deux fois : {0} (gardez la facture OU ses tickets / son BL)": [
   "serveur/services/copieInterneService.js:200"
  ],
+ "Même vente deux fois dans la copie : {0} (gardez la facture OU ses tickets / son BL)": [
+  "serveur/services/copieInterneService.js:383"
+ ],
  "Mensuelle": [
   "src/pages/Atelier/Clotures.jsx:73",
   "src/pages/Atelier/Remuneration.jsx:587"
@@ -13329,10 +13531,10 @@
   "src/pages/Commercial/Comptoir.jsx:358"
  ],
  "Menu → Achats (onglets « Commandes & factures d'achat » et « Appareils d'occasion ») ; fiche d'une réparation.": [
-  "src/utils/nouveautes.js:39"
+  "src/utils/nouveautes.js:86"
  ],
  "Menu Analyses → « Gardien » (espace Commerce : menu « Plus »).": [
-  "src/utils/nouveautes.js:74"
+  "src/utils/nouveautes.js:121"
  ],
  "Menu principal": [
   "src/components/layout/Sidebar.jsx:320"
@@ -13347,8 +13549,8 @@
   "src/components/assistant/AssistantChat.jsx:353"
  ],
  "Merci de votre confiance!": [
-  "serveur/controllers/reparationController.js:1781",
-  "serveur/controllers/reparationController.js:1811",
+  "serveur/controllers/reparationController.js:1806",
+  "serveur/controllers/reparationController.js:1836",
   "serveur/services/pdfService.js:89"
  ],
  "Merci de votre visite": [
@@ -13404,8 +13606,9 @@
   "serveur/routes/smsRoutes.js:241"
  ],
  "Messages d'équipe": [
-  "src/components/layout/TeamMessages.jsx:129",
-  "src/components/layout/TeamMessages.jsx:221"
+  "src/components/layout/TeamMessages.jsx:132",
+  "src/components/layout/TeamMessages.jsx:136",
+  "src/components/layout/TeamMessages.jsx:226"
  ],
  "Meta": [
   "src/utils/raccourcis.js:87"
@@ -13417,14 +13620,14 @@
   "src/components/reparations/DiagnosticPropose.jsx:103"
  ],
  "MF : {0}": [
-  "src/components/commercial/CopieInterneView.jsx:51"
+  "src/components/commercial/CopieInterneView.jsx:52"
  ],
  "MF : {0}{1}": [
-  "src/components/commercial/CopieInterneView.jsx:37"
+  "src/components/commercial/CopieInterneView.jsx:38"
  ],
  "MF {0}": [
-  "src/components/commercial/CopieInterneView.jsx:197",
-  "src/components/commercial/CopieInterneView.jsx:205",
+  "src/components/commercial/CopieInterneView.jsx:368",
+  "src/components/commercial/CopieInterneView.jsx:376",
   "src/pages/Commercial/FacturationTickets.jsx:213"
  ],
  "Microphone refusé : autorisez le micro pour ce site (icône du cadenas dans la barre d'adresse).": [
@@ -13479,17 +13682,17 @@
   "serveur/controllers/depensesController.js:78"
  ],
  "Mode de paiement": [
+  "src/components/commercial/CopieManuelleModal.jsx:71",
   "src/components/commercial/DocumentEditor.jsx:389",
-  "src/components/commercial/PaiementRapideModal.jsx:58",
-  "src/components/reparations/PaymentSection.jsx:210"
+  "src/components/commercial/PaiementRapideModal.jsx:58"
  ],
  "Mode de paiement : {0}{1}": [
-  "src/components/commercial/CopieInterneView.jsx:92"
+  "src/components/commercial/CopieInterneView.jsx:93"
  ],
  "Mode de paiement invalide": [
   "serveur/services/achatService.js:378",
   "serveur/services/achatService.js:572",
-  "serveur/services/venteService.js:394"
+  "serveur/services/copieInterneService.js:264"
  ],
  "Mode de remboursement": [
   "src/components/commercial/RetourClientModal.jsx:408"
@@ -13608,13 +13811,13 @@
   "serveur/services/boutiquesArticleService.js:123"
  ],
  "Modifié — Au": [
-  "src/pages/Reparations/ReparationsList.jsx:1510"
+  "src/pages/Reparations/ReparationsList.jsx:1522"
  ],
  "Modifié — Du": [
-  "src/pages/Reparations/ReparationsList.jsx:1497"
+  "src/pages/Reparations/ReparationsList.jsx:1509"
  ],
  "Modifié par": [
-  "src/pages/Reparations/ReparationsList.jsx:1122"
+  "src/pages/Reparations/ReparationsList.jsx:1134"
  ],
  "Modifier": [
   "src/components/commercial/DocumentEditor.jsx:318",
@@ -13957,7 +14160,7 @@
   "src/pages/Commercial/Ventes.jsx:121"
  ],
  "Montant TVA": [
-  "src/components/commercial/CopieInterneView.jsx:73"
+  "src/components/commercial/CopieInterneView.jsx:74"
  ],
  "Montants arrondis au millime. Une commission validée conserve la règle appliquée : une modification ultérieure ne la recalcule jamais.": [
   "src/pages/Atelier/ParametresAtelier.jsx:238"
@@ -14110,13 +14313,16 @@
   "src/components/commercial/ReglementModal.jsx:140"
  ],
  "N° de copie ou vrai n°, client": [
-  "src/pages/Commercial/CopiesInternes.jsx:52"
+  "src/pages/Commercial/CopiesInternes.jsx:75"
  ],
  "N° de réparation": [
   "serveur/utils/smsModeles.js:34"
  ],
  "N° de traite": [
   "src/components/commercial/ReglementModal.jsx:140"
+ ],
+ "N° de vente ou client": [
+  "src/components/commercial/CopieInterneView.jsx:238"
  ],
  "N° Document": [
   "src/pages/Clients/ClientDetail.jsx:726"
@@ -14158,7 +14364,7 @@
   "src/pages/Clients/ClientDetail.jsx:564"
  ],
  "N°, client": [
-  "src/pages/Commercial/CopiesInternes.jsx:52"
+  "src/pages/Commercial/CopiesInternes.jsx:75"
  ],
  "N°, client, désignation, référence…": [
   "src/pages/Commercial/Ventes.jsx:191"
@@ -14216,16 +14422,16 @@
   "src/components/commercial/DocumentEditor.jsx:462"
  ],
  "Net à payer": [
-  "src/components/commercial/CopieInterneView.jsx:207",
-  "src/components/commercial/CopieInterneView.jsx:235",
-  "src/components/commercial/DocumentEditor.jsx:562"
+  "src/components/commercial/CopieInterneView.jsx:186",
+  "src/components/commercial/CopieInterneView.jsx:201",
+  "src/components/commercial/CopieInterneView.jsx:247"
  ],
  "Net à payer : {0}": [
   "src/pages/Atelier/FactureAchatEditor.jsx:189",
   "src/pages/Atelier/FactureAchatView.jsx:127"
  ],
  "Net à payer TTC": [
-  "src/components/commercial/CopieInterneView.jsx:87",
+  "src/components/commercial/CopieInterneView.jsx:88",
   "src/components/commercial/imprimer.js:117",
   "src/components/commercial/imprimer.js:212"
  ],
@@ -14432,8 +14638,8 @@
   "src/pages/Commercial/Reglements.jsx:134"
  ],
  "Non assigné": [
-  "src/pages/Reparations/ReparationDetail.jsx:155",
-  "src/pages/Reparations/ReparationDetail.jsx:1075",
+  "src/pages/Reparations/ReparationDetail.jsx:157",
+  "src/pages/Reparations/ReparationDetail.jsx:1078",
   "serveur/services/excelService.js:263"
  ],
  "Non autorisé": [
@@ -14459,7 +14665,7 @@
   "src/components/common/ImportExcelButton.jsx:289"
  ],
  "Non défini": [
-  "src/pages/Reparations/ReparationDetail.jsx:1211",
+  "src/pages/Reparations/ReparationDetail.jsx:1214",
   "serveur/controllers/dashboardController.js:93",
   "serveur/controllers/dashboardController.js:144"
  ],
@@ -14532,18 +14738,18 @@
   "src/pages/Stock/Promotions.jsx:80"
  ],
  "normal": [
-  "src/components/layout/TeamMessages.jsx:303"
+  "src/components/layout/TeamMessages.jsx:308"
  ],
  "Normal": [
-  "src/components/layout/TeamMessages.jsx:321"
+  "src/components/layout/TeamMessages.jsx:326"
  ],
  "Note": [
   "src/components/venteOccasion/AchatAppareilModal.jsx:163",
   "src/components/venteOccasion/FicheAppareilOccasion.jsx:125",
-  "src/pages/Reparations/ReparationDetail.jsx:54"
+  "src/pages/Reparations/ReparationDetail.jsx:55"
  ],
  "Note (ex: Accepté par téléphone)": [
-  "src/components/reparations/DiagnosticSection.jsx:222"
+  "src/components/reparations/DiagnosticSection.jsx:234"
  ],
  "Note (facultatif) : ce que vous avez constaté": [
   "src/pages/Gardien/Gardien.jsx:114"
@@ -14558,6 +14764,8 @@
   "src/components/reparations/ReparationModal.jsx:1631"
  ],
  "Notifications": [
+  "src/components/layout/GroupeNotifications.jsx:41",
+  "src/components/layout/GroupeNotifications.jsx:42",
   "src/components/layout/NotificationsPush.jsx:123"
  ],
  "Notifications bloquées.": [
@@ -14591,6 +14799,9 @@
   "src/components/commercial/commun.jsx:126",
   "src/components/commercial/commun.jsx:126",
   "src/components/reparations/ClientSelector.jsx:771"
+ ],
+ "Nouveau client de la copie": [
+  "src/components/commercial/CopieInterneView.jsx:354"
  ],
  "Nouveau contrat": [
   "src/pages/Atelier/Remuneration.jsx:882"
@@ -14674,6 +14885,10 @@
   "src/components/assistant/AssistantChat.jsx:276",
   "src/components/assistant/AssistantChat.jsx:276"
  ],
+ "Nouvelle copie sans vente": [
+  "src/components/commercial/CopieManuelleModal.jsx:63",
+  "src/pages/Commercial/CopiesInternes.jsx:273"
+ ],
  "Nouvelle dépense": [
   "src/pages/Depenses/DepenseForm.jsx:136",
   "src/pages/Depenses/DepensesList.jsx:303",
@@ -14707,7 +14922,7 @@
   "src/pages/marques/MarquesCRUD.jsx:204"
  ],
  "Nouvelle observation:": [
-  "src/pages/Reparations/ReparationDetail.jsx:363"
+  "src/pages/Reparations/ReparationDetail.jsx:365"
  ],
  "Nouvelle panne": [
   "src/components/reparations/QuickCreatePanneModal.jsx:61",
@@ -14726,7 +14941,7 @@
  "Nouvelle réparation": [
   "src/components/layout/Sidebar.jsx:237",
   "src/components/reparations/ReparationModal.jsx:1109",
-  "src/pages/Reparations/ReparationsList.jsx:1374"
+  "src/pages/Reparations/ReparationsList.jsx:1386"
  ],
  "Nouvelle société": [
   "src/pages/Organisations/OrganisationsCRUD.jsx:513",
@@ -14761,7 +14976,7 @@
   "src/pages/Stock/FicheArticle.jsx:60"
  ],
  "Numéro de réparation requis": [
-  "serveur/controllers/reparationController.js:781"
+  "serveur/controllers/reparationController.js:802"
  ],
  "Numéro de téléphone": [
   "src/components/sms/ParametresSms.jsx:218",
@@ -14827,7 +15042,7 @@
   "serveur/controllers/objetController.js:250"
  ],
  "Objets": [
-  "src/components/layout/Header.jsx:125",
+  "src/components/layout/Header.jsx:106",
   "src/pages/History/HistoryView.jsx:323",
   "src/pages/Objets/ObjetsCRUD.jsx:165"
  ],
@@ -14841,12 +15056,13 @@
   "src/components/reparations/ReparationModal.jsx:166"
  ],
  "Observation": [
+  "src/components/commercial/CopieManuelleModal.jsx:99",
   "src/components/commercial/DocumentEditor.jsx:576",
-  "src/components/commercial/ReglementModal.jsx:157",
-  "src/pages/Atelier/CommandesFournisseur.jsx:102"
+  "src/components/commercial/ReglementModal.jsx:157"
  ],
  "Observation : {0}": [
-  "src/components/commercial/CopieInterneView.jsx:239",
+  "src/components/commercial/CopieInterneView.jsx:204",
+  "src/components/commercial/CopieInterneView.jsx:410",
   "src/components/commercial/DocumentView.jsx:353"
  ],
  "Observation (explication de l'écart…)": [
@@ -15023,9 +15239,9 @@
   "src/components/sms/ParametresSms.jsx:125"
  ],
  "Ouvrir": [
+  "src/components/commercial/CopieInterneView.jsx:344",
   "src/components/commercial/TableauCompte.jsx:15",
-  "src/pages/Atelier/Achats.jsx:232",
-  "src/pages/Atelier/CommandesFournisseur.jsx:249"
+  "src/pages/Atelier/Achats.jsx:232"
  ],
  "Ouvrir l'assistant d'aide": [
   "src/components/assistant/AssistantChat.jsx:255"
@@ -15035,11 +15251,20 @@
   "src/pages/Commercial/Caisse.jsx:198",
   "src/pages/Commercial/Comptoir.jsx:391"
  ],
+ "Ouvrir la copie": [
+  "src/pages/Commercial/CopiesInternes.jsx:249"
+ ],
  "Ouvrir la facture": [
   "src/pages/Atelier/CompteFournisseur.jsx:186"
  ],
  "Ouvrir la fiche (frais, modification, annulation)": [
   "src/pages/Atelier/AchatsOccasion.jsx:54"
+ ],
+ "Ouvrir la vente": [
+  "src/pages/Commercial/CopiesInternes.jsx:250"
+ ],
+ "Ouvrir la vraie vente": [
+  "src/pages/Commercial/CopiesInternes.jsx:103"
  ],
  "Ouvrir le document": [
   "src/pages/Clients/CompteClient.jsx:245"
@@ -15066,7 +15291,10 @@
   "src/utils/raccourcis.js:102"
  ],
  "Page Clients → onglet « Relance clients » (administrateurs).": [
-  "src/utils/nouveautes.js:57"
+  "src/utils/nouveautes.js:104"
+ ],
+ "Page de suivi du client, quand la description est affichée : réparation en cours depuis plus de 48 h ou non réparée.": [
+  "src/utils/nouveautes.js:29"
  ],
  "Page précédente": [
   "src/components/common/Pagination.jsx:29",
@@ -15085,11 +15313,12 @@
   "src/components/reparations/ReparationQRCode.jsx:272"
  ],
  "Paiement :": [
-  "src/components/commercial/CopieInterneView.jsx:202",
+  "src/components/commercial/CopieInterneView.jsx:183",
+  "src/components/commercial/CopieInterneView.jsx:373",
   "src/components/commercial/DocumentView.jsx:253"
  ],
  "Paiement : cochez « Partiellement payés » et « Aucun paiement » → tous les clients qui vous doivent encore de l'argent, en une seule liste.": [
-  "src/utils/nouveautes.js:28"
+  "src/utils/nouveautes.js:75"
  ],
  "Paiement de {0} encaissé (tranche {1})": [
   "src/components/venteOccasion/VenteOccasionModal.jsx:305"
@@ -15157,12 +15386,12 @@
   "src/pages/Commercial/Comptoir.jsx:425"
  ],
  "Panier : « Réf. 1024 · Chargeur 20W » — Prix 25,000 · Qté − 1 + · Remise % — Total 25,000.": [
-  "src/utils/nouveautes.js:18"
+  "src/utils/nouveautes.js:65"
  ],
  "Panne": [
   "src/components/reparations/PannesSearchSelect.jsx:116",
   "src/components/reparations/ReparationModal.jsx:1606",
-  "src/pages/Reparations/ReparationDetail.jsx:1180"
+  "src/pages/Reparations/ReparationDetail.jsx:1183"
  ],
  "Panne / intervention": [
   "src/pages/Atelier/Remuneration.jsx:428"
@@ -15190,7 +15419,7 @@
   "src/components/reparations/PannesMultiSelect.jsx:145"
  ],
  "Panne signalée": [
-  "src/pages/Reparations/SuiviPublic.jsx:352"
+  "src/pages/Reparations/SuiviPublic.jsx:366"
  ],
  "Panne supprimée avec succès": [
   "src/pages/pannes/PannesCRUD.jsx:163",
@@ -15254,6 +15483,9 @@
  ],
  "par semaine": [
   "src/pages/Commercial/Analyses.jsx:315"
+ ],
+ "par son lien": [
+  "src/pages/Reparations/ReparationDetail.jsx:199"
  ],
  "Par unité, chacun": [
   "serveur/services/historiqueRemunerationService.js:35"
@@ -15337,7 +15569,7 @@
   "src/pages/Login/Inscription.jsx:32"
  ],
  "Partout où l'on recherche un article ou un client : rien à régler.": [
-  "src/utils/nouveautes.js:48"
+  "src/utils/nouveautes.js:95"
  ],
  "Parts égales": [
   "src/components/statistiques/RepartitionDepensesModal.jsx:12"
@@ -15350,6 +15582,9 @@
  ],
  "Pas de bénéfice sur cette période ({0} DT) : prime impossible": [
   "serveur/controllers/remunerationController.js:504"
+ ],
+ "Pas de connexion internet : votre réponse n'est pas enregistrée. Réessayez.": [
+  "src/components/reparations/DemandesAccord.jsx:37"
  ],
  "Pas de réponse du téléphone après 3 essais": [
   "serveur/services/smsService.js:301"
@@ -15367,7 +15602,7 @@
   "src/pages/Login/Login.jsx:226"
  ],
  "Pas encore de vidéo pour cette page.": [
-  "src/components/layout/AideVideo.jsx:58"
+  "src/components/layout/AideVideo.jsx:52"
  ],
  "Pas encore débités": [
   "src/pages/Atelier/TitresFournisseurs.jsx:14"
@@ -15545,14 +15780,14 @@
   "src/pages/Commercial/Analyses.jsx:406"
  ],
  "Périodes": [
-  "src/pages/Reparations/ReparationsList.jsx:1470",
+  "src/pages/Reparations/ReparationsList.jsx:1482",
   "src/pages/VenteOccasion/VentesOccasion.jsx:620"
  ],
  "Périodicité": [
   "src/pages/Atelier/Remuneration.jsx:587"
  ],
  "Permission requise pour répartir les commissions": [
-  "serveur/controllers/reparationController.js:1271"
+  "serveur/controllers/reparationController.js:1292"
  ],
  "Permissions": [
   "src/pages/Users/UsersCRUD.jsx:1008"
@@ -15773,7 +16008,7 @@
   "serveur/services/venteService.js:878"
  ],
  "Pour cette page": [
-  "src/components/layout/AideVideo.jsx:54"
+  "src/components/layout/AideVideo.jsx:48"
  ],
  "pour chacun des {0} bénéficiaire(s)": [
   "src/pages/Atelier/Remuneration.jsx:131"
@@ -15783,6 +16018,9 @@
  ],
  "pour chacune des {0} personnes choisies": [
   "src/pages/Atelier/Remuneration.jsx:118"
+ ],
+ "Pour changer d'avis, appelez la boutique.": [
+  "src/components/reparations/DemandesAccord.jsx:101"
  ],
  "pour chaque caissier, sur ses ventes": [
   "src/pages/Atelier/Remuneration.jsx:118"
@@ -15817,7 +16055,7 @@
   "src/components/venteOccasion/FicheAppareilOccasion.jsx:157"
  ],
  "Pour voir le détail (panne, montants, reste à payer), utilisez le lien ou le QR code de votre ticket le plus récent, ou demandez-le à la boutique.": [
-  "src/pages/Reparations/SuiviPublic.jsx:212"
+  "src/pages/Reparations/SuiviPublic.jsx:218"
  ],
  "Pourcentage": [
   "src/pages/Atelier/MaRemuneration.jsx:8",
@@ -15894,6 +16132,9 @@
  "Préparation du briefing…": [
   "src/components/layout/BriefingMatin.jsx:92"
  ],
+ "Préparation…": [
+  "src/pages/Commercial/CopiesInternes.jsx:92"
+ ],
  "Préparé, pas encore remis au fournisseur": [
   "src/pages/Atelier/FactureAchatEditor.jsx:145",
   "src/pages/Atelier/ReglementFournisseurModal.jsx:120"
@@ -15916,7 +16157,7 @@
   "serveur/services/echeancesClientsService.js:209"
  ],
  "Prévu le": [
-  "src/pages/Reparations/SuiviPublic.jsx:384"
+  "src/pages/Reparations/SuiviPublic.jsx:398"
  ],
  "Prévu: {0}": [
   "src/components/reparations/ReparationQRCode.jsx:254"
@@ -15994,12 +16235,12 @@
   "src/pages/Atelier/Remuneration.jsx:548"
  ],
  "Pris en charge": [
-  "src/pages/Reparations/ReparationsList.jsx:1171"
+  "src/pages/Reparations/ReparationsList.jsx:1183"
  ],
  "Pris en charge par": [
   "src/components/reparations/ReparationModal.jsx:1735",
   "src/components/reparations/ReparationModal.jsx:1742",
-  "src/pages/Reparations/ReparationDetail.jsx:49"
+  "src/pages/Reparations/ReparationDetail.jsx:50"
  ],
  "Prise d'effet de la modification": [
   "src/pages/Atelier/Remuneration.jsx:546"
@@ -16010,7 +16251,7 @@
   "src/pages/Clients/ClientDetail.jsx:889"
  ],
  "Prix :": [
-  "src/pages/Reparations/ReparationDetail.jsx:2060"
+  "src/pages/Reparations/ReparationDetail.jsx:2071"
  ],
  "Prix (DT)": [
   "serveur/services/excelService.js:183",
@@ -16027,19 +16268,19 @@
  ],
  "Prix à définir": [
   "src/components/reparations/PaymentSection.jsx:229",
-  "src/pages/Reparations/ReparationsList.jsx:1651"
+  "src/pages/Reparations/ReparationsList.jsx:1663"
  ],
  "Prix à définir : saisissez le prix avant la sortie (0 si rien n'est facturé).": [
   "src/components/reparations/ReparationModal.jsx:154"
  ],
  "Prix à définir : saisissez le prix de la réparation avant la sortie (0 si rien n'est facturé).": [
-  "serveur/controllers/reparationController.js:49"
+  "serveur/controllers/reparationController.js:50"
  ],
  "Prix à définir (après diagnostic)": [
   "src/components/reparations/PaymentSection.jsx:118"
  ],
  "Prix à définir après diagnostic : appeler le client": [
-  "src/pages/Reparations/ReparationsList.jsx:1074"
+  "src/pages/Reparations/ReparationsList.jsx:1086"
  ],
  "Prix commerce (caisse, devis, factures) saisis TTC": [
   "src/pages/Atelier/ParametresAtelier.jsx:324"
@@ -16113,8 +16354,8 @@
  ],
  "Prix de base": [
   "src/components/reparations/PaymentSection.jsx:270",
-  "src/pages/Reparations/ReparationDetail.jsx:1510",
-  "src/pages/Reparations/SuiviPublic.jsx:410"
+  "src/pages/Reparations/ReparationDetail.jsx:1521",
+  "src/pages/Reparations/SuiviPublic.jsx:424"
  ],
  "Prix de base (DT)": [
   "src/components/reparations/PaymentSection.jsx:132"
@@ -16270,7 +16511,7 @@
   "serveur/services/excelService.js:183"
  ],
  "Problème déclaré": [
-  "src/pages/Reparations/ReparationDetail.jsx:50"
+  "src/pages/Reparations/ReparationDetail.jsx:51"
  ],
  "Prochaine échéance": [
   "src/pages/Atelier/CompteFournisseur.jsx:155",
@@ -16375,7 +16616,7 @@
   "src/pages/Atelier/ParametresAtelier.jsx:149"
  ],
  "Propriétaire": [
-  "src/components/layout/Header.jsx:137",
+  "src/components/layout/Header.jsx:118",
   "src/components/layout/Sidebar.jsx:241"
  ],
  "propriétaire (administrateur)": [
@@ -16393,7 +16634,7 @@
   "src/components/commercial/ActionsTitreFournisseur.jsx:36"
  ],
  "PU {0}": [
-  "src/components/commercial/CopieInterneView.jsx:55",
+  "src/components/commercial/CopieInterneView.jsx:56",
   "src/components/common/ImportLignesModal.jsx:163"
  ],
  "PU HT": [
@@ -16470,8 +16711,11 @@
   "src/pages/Stock/TypesArticle.jsx:60",
   "src/pages/Stock/TypesArticle.jsx:92"
  ],
+ "Quand le réparateur découvre une autre panne, vous envoyez le lien de suivi au client par WhatsApp ou SMS. Il voit le supplément et son prix, puis appuie sur « J'accepte » ou « Je refuse ». La réponse est gardée avec la date et l'heure, et personne ne peut la modifier. S'il accepte, le prix total se met à jour tout seul. Si vous changez le texte ou le prix, le client doit répondre de nouveau.": [
+  "src/utils/nouveautes.js:17"
+ ],
  "Quand une recherche ne trouve rien, SAFITECK corrige les mots tapés à partir de VOS articles et de VOS clients : fautes de frappe (« samsong », « chrgeur »), écriture phonétique ou derja (« ayfoun » = iPhone, « chacha » = écran, « batri » = batterie, « kitman » = écouteurs, « koke » = coque) et synonymes (écran = afficheur = LCD). Un bandeau indique « Résultats pour … » pour que vous voyiez la correction. Les nombres ne sont jamais corrigés (un iPhone 12 n'est pas un iPhone 11) et un code-barres inconnu ne donne jamais un article « proche ». Au comptoir, un article trouvé ainsi n'est jamais ajouté au ticket sans que vous le choisissiez. Fonctionne dans le stock, la caisse comptoir, le stock des boutiques, les listes de choix (articles, pannes, marques…) et la liste des clients (« mouhamed » = Mohamed). Calculé par SAFITECK, sans IA externe, sans limite.": [
-  "src/utils/nouveautes.js:46"
+  "src/utils/nouveautes.js:93"
  ],
  "Quand une réparation est-elle clôturée ?": [
   "src/components/assistant/AssistantChat.jsx:29"
@@ -16622,7 +16866,7 @@
  ],
  "Raccourcis clavier": [
   "src/components/commercial/DocumentEditor.jsx:360",
-  "src/components/layout/Header.jsx:201",
+  "src/components/layout/Header.jsx:233",
   "src/pages/Atelier/CommandesFournisseur.jsx:73"
  ],
  "Raccourcis clavier invalides": [
@@ -16684,7 +16928,7 @@
   "src/pages/Atelier/Remuneration.jsx:379"
  ],
  "RC : {0}": [
-  "src/components/commercial/CopieInterneView.jsx:38"
+  "src/components/commercial/CopieInterneView.jsx:39"
  ],
  "Réalisées : dès la vente / la sortie réparée. Réglées : seulement une fois entièrement payées (mois du règlement complet).": [
   "src/pages/Atelier/Remuneration.jsx:472"
@@ -16734,14 +16978,15 @@
   "src/utils/raccourcis.js:47"
  ],
  "Recherche qui tolère les fautes (et la derja)": [
-  "src/utils/nouveautes.js:45"
+  "src/utils/nouveautes.js:92"
  ],
  "Recherche…": [
   "src/pages/Stock/StockBoutiques.jsx:69"
  ],
  "Rechercher": [
-  "src/pages/Commercial/CopiesInternes.jsx:50",
-  "src/pages/Commercial/CopiesInternes.jsx:53"
+  "src/components/commercial/CopieInterneView.jsx:240",
+  "src/pages/Commercial/CopiesInternes.jsx:73",
+  "src/pages/Commercial/CopiesInternes.jsx:76"
  ],
  "Rechercher : client, fournisseur, n° de document, personne…": [
   "src/pages/Stock/FicheArticle.jsx:320"
@@ -16756,7 +17001,7 @@
   "src/pages/Clients/ClientsList.jsx:675"
  ],
  "Rechercher : reçu, code fidélité, téléphone, client, marque...": [
-  "src/pages/Reparations/ReparationsList.jsx:1696"
+  "src/pages/Reparations/ReparationsList.jsx:1708"
  ],
  "Rechercher : référence, code-barres (écrit ou scanné), nom, marque…": [
   "src/pages/Stock/StockList.jsx:899"
@@ -16850,10 +17095,10 @@
   "src/pages/Commercial/Comptoir.jsx:616"
  ],
  "Reçu — Au": [
-  "src/pages/Reparations/ReparationsList.jsx:1486"
+  "src/pages/Reparations/ReparationsList.jsx:1498"
  ],
  "Reçu — Du": [
-  "src/pages/Reparations/ReparationsList.jsx:1475"
+  "src/pages/Reparations/ReparationsList.jsx:1487"
  ],
  "REÇU DE RÉPARATION": [
   "serveur/services/pdfService.js:107"
@@ -16862,7 +17107,7 @@
   "src/pages/Stock/Defectueux.jsx:105"
  ],
  "Reçu le": [
-  "src/pages/Reparations/SuiviPublic.jsx:382"
+  "src/pages/Reparations/SuiviPublic.jsx:396"
  ],
  "Reçu non facturé": [
   "src/pages/Atelier/CompteFournisseur.jsx:160",
@@ -16881,7 +17126,7 @@
   "src/components/reparations/ReparationQRCode.jsx:250"
  ],
  "Reçue le {0} à {1}": [
-  "src/pages/Reparations/ReparationDetail.jsx:790"
+  "src/pages/Reparations/ReparationDetail.jsx:793"
  ],
  "Reçus": [
   "src/components/atelier/HistoriqueStock.jsx:66"
@@ -16892,7 +17137,7 @@
   "src/pages/Statistiques/tabs/CategoriesTab.jsx:31"
  ],
  "Réf.": [
-  "src/components/commercial/CopieInterneView.jsx:55",
+  "src/components/commercial/CopieInterneView.jsx:56",
   "src/pages/Atelier/Fournisseurs.jsx:127",
   "src/pages/Atelier/Remuneration.jsx:856"
  ],
@@ -16955,6 +17200,7 @@
  ],
  "Référence, code-barres ou nom": [
   "src/components/achats/LignesAchatTable.jsx:208",
+  "src/components/commercial/CopieManuelleModal.jsx:81",
   "src/components/commercial/DocumentEditor.jsx:453"
  ],
  "Référence, code-barres ou nom…": [
@@ -16966,7 +17212,7 @@
  "Refusé": [
   "src/components/commercial/commun.jsx:16",
   "src/components/commercial/DocumentView.jsx:136",
-  "src/components/reparations/DiagnosticSection.jsx:212"
+  "src/components/reparations/AccordClientCard.jsx:70"
  ],
  "Refusé par le fournisseur ou jeté : son coût compte en perte dans le résultat (aujourd'hui).": [
   "src/pages/Stock/Defectueux.jsx:32"
@@ -17157,10 +17403,10 @@
  "Relance clients": [
   "src/pages/Clients/ClientsPage.jsx:19",
   "src/pages/Relances/Relances.jsx:137",
-  "src/utils/nouveautes.js:58"
+  "src/utils/nouveautes.js:105"
  ],
  "Relance clients : faites revenir les clients qui ne viennent plus": [
-  "src/utils/nouveautes.js:54"
+  "src/utils/nouveautes.js:101"
  ],
  "Relance de {0} notée ({1}).": [
   "src/pages/Relances/Relances.jsx:119"
@@ -17303,8 +17549,8 @@
  ],
  "Remise": [
   "src/components/achats/LignesAchatTable.jsx:167",
-  "src/components/commercial/CopieInterneView.jsx:56",
-  "src/components/commercial/CopieInterneView.jsx:215"
+  "src/components/commercial/CopieInterneView.jsx:57",
+  "src/components/commercial/CopieInterneView.jsx:192"
  ],
  "Remise — Au": [
   "src/pages/VenteOccasion/VentesOccasion.jsx:625"
@@ -17356,8 +17602,8 @@
   "serveur/services/venteService.js:388"
  ],
  "Remise globale{0}": [
-  "src/components/commercial/CopieInterneView.jsx:81",
-  "src/components/commercial/CopieInterneView.jsx:226",
+  "src/components/commercial/CopieInterneView.jsx:82",
+  "src/components/commercial/CopieInterneView.jsx:397",
   "src/components/commercial/DocumentView.jsx:318"
  ],
  "Remise invalide (0 à 100 %)": [
@@ -17517,12 +17763,12 @@
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:336"
  ],
  "Réparateur": [
-  "src/components/layout/Header.jsx:142",
+  "src/components/layout/Header.jsx:123",
   "src/components/layout/Sidebar.jsx:242",
   "src/components/reparations/RentabiliteCard.jsx:113"
  ],
  "Réparateur assigné avec succès": [
-  "serveur/controllers/reparationController.js:1707"
+  "serveur/controllers/reparationController.js:1732"
  ],
  "Réparateur et mode requis": [
   "serveur/controllers/remunerationController.js:242"
@@ -17535,8 +17781,8 @@
  ],
  "Réparateur SAV": [
   "src/components/reparations/ReparationModal.jsx:1843",
-  "src/pages/Reparations/ReparationDetail.jsx:48",
-  "src/pages/Reparations/ReparationsList.jsx:1218"
+  "src/pages/Reparations/ReparationDetail.jsx:49",
+  "src/pages/Reparations/ReparationsList.jsx:1230"
  ],
  "reparateur+article": [
   "serveur/services/commissionService.js:33"
@@ -17556,7 +17802,7 @@
   "src/pages/Categories/CategoriesCRUD.jsx:604"
  ],
  "Reparation": [
-  "serveur/controllers/reparationController.js:322",
+  "serveur/controllers/reparationController.js:323",
   "serveur/controllers/stockController.js:838",
   "serveur/controllers/stockController.js:903"
  ],
@@ -17592,7 +17838,7 @@
   "src/components/reparations/ReparationModal.jsx:848"
  ],
  "Réparation créée avec succès": [
-  "serveur/controllers/reparationController.js:941"
+  "serveur/controllers/reparationController.js:960"
  ],
  "Réparation déjà facturée ({0})": [
   "serveur/services/venteService.js:659",
@@ -17608,12 +17854,12 @@
   "src/components/reparations/ReparationModal.jsx:152"
  ],
  "Réparation facturée ({0}) : le prix et le client ne sont plus modifiables. Faites un avoir.": [
-  "serveur/controllers/reparationController.js:1175"
+  "serveur/controllers/reparationController.js:1196"
  ],
  "Réparation introuvable": [
-  "src/pages/Reparations/SuiviPublic.jsx:137",
+  "src/pages/Reparations/SuiviPublic.jsx:143",
   "serveur/controllers/rapportsController.js:249",
-  "serveur/controllers/reparationController.js:228"
+  "serveur/controllers/reparationController.js:229"
  ],
  "Réparation invalide": [
   "serveur/services/piecesCommandeesService.js:18"
@@ -17633,15 +17879,15 @@
   "src/components/reparations/ReparationModal.jsx:858"
  ],
  "Réparation modifiée avec succès": [
-  "serveur/controllers/reparationController.js:1522"
+  "serveur/controllers/reparationController.js:1543"
  ],
  "Réparation non facturée": [
   "serveur/services/echeancesClientsService.js:26"
  ],
  "Réparation non trouvée": [
-  "src/pages/Reparations/ReparationDetail.jsx:602",
-  "src/pages/Reparations/SuiviPublic.jsx:36",
-  "serveur/controllers/reparationController.js:662"
+  "src/pages/Reparations/ReparationDetail.jsx:604",
+  "src/pages/Reparations/SuiviPublic.jsx:38",
+  "serveur/controllers/reparationController.js:666"
  ],
  "Réparation partagée entre deux réparateurs : chacun touche ce montant × sa part (%).": [
   "src/pages/Atelier/Remuneration.jsx:172"
@@ -17650,12 +17896,12 @@
   "serveur/services/briefingService.js:143"
  ],
  "Réparation supprimée": [
-  "src/pages/Reparations/ReparationDetail.jsx:350",
-  "serveur/controllers/reparationController.js:1737"
+  "src/pages/Reparations/ReparationDetail.jsx:352",
+  "serveur/controllers/reparationController.js:1762"
  ],
  "Réparation supprimée avec succès": [
   "src/pages/Reparations/ReparationsList.jsx:569",
-  "serveur/controllers/reparationController.js:1750"
+  "serveur/controllers/reparationController.js:1775"
  ],
  "réparation, pièces…": [
   "src/pages/Atelier/AchatsOccasion.jsx:67"
@@ -17673,7 +17919,7 @@
   "src/pages/MonDashboard/MonDashboard.jsx:245"
  ],
  "Réparations": [
-  "src/components/layout/Header.jsx:122",
+  "src/components/layout/Header.jsx:103",
   "src/components/layout/Sidebar.jsx:94",
   "src/pages/Clients/ClientDetail.jsx:318"
  ],
@@ -17684,13 +17930,19 @@
   "src/pages/Statistiques/tabs/BeneficeTab.jsx:170"
  ],
  "Réparations → Nouvelle réparation → section Panne (sous le choix de la panne).": [
-  "src/utils/nouveautes.js:83"
+  "src/utils/nouveautes.js:130"
+ ],
+ "Réparations → ouvrir une réparation avec un imprévu « En attente » et un prix → « Demander l'accord du client ».": [
+  "src/utils/nouveautes.js:19"
  ],
  "Réparations clôturées": [
   "src/components/atelier/PrimeBeneficeModal.jsx:238"
  ],
  "Réparations clôturées dans la période (réalisées, livrées, entièrement payées) ; occasion : appareils vendus ET soldés (reste 0).": [
   "src/components/atelier/PrimeBeneficeModal.jsx:200"
+ ],
+ "Réparations en retard": [
+  "src/components/layout/AlertesRetard.jsx:149"
  ],
  "Réparations et suivi client": [
   "src/components/layout/EssaiTermine.jsx:17"
@@ -17728,7 +17980,7 @@
   "src/pages/Organisations/OrganisationsCRUD.jsx:46"
  ],
  "Réparé le": [
-  "src/pages/Reparations/SuiviPublic.jsx:387"
+  "src/pages/Reparations/SuiviPublic.jsx:401"
  ],
  "Réparées": [
   "src/pages/Dashboard/StatsCards.jsx:66"
@@ -17774,6 +18026,15 @@
  "Répondues par le cache": [
   "src/pages/Assistant/JournalAssistant.jsx:105"
  ],
+ "Réponse du client depuis le lien de suivi": [
+  "serveur/services/accordClientService.js:116"
+ ],
+ "Réponse du client depuis son lien de suivi": [
+  "src/pages/Reparations/ReparationsList.jsx:1066"
+ ],
+ "Réponse invalide": [
+  "serveur/services/accordClientService.js:87"
+ ],
  "Réponse pas utile": [
   "src/components/assistant/AssistantChat.jsx:358",
   "src/components/assistant/AssistantChat.jsx:358"
@@ -17794,6 +18055,9 @@
  "Réponses 👎 à traiter": [
   "src/pages/Assistant/RetoursAssistant.jsx:60"
  ],
+ "Réponses du client depuis son lien": [
+  "src/components/reparations/AccordClientCard.jsx:67"
+ ],
  "Réponses générées par IA : elles peuvent contenir des erreurs.": [
   "src/components/assistant/AssistantChat.jsx:385"
  ],
@@ -17808,7 +18072,7 @@
   "src/pages/VenteOccasion/VentesOccasion.jsx:246"
  ],
  "Repris du technicien « Pris en charge par »": [
-  "serveur/controllers/reparationController.js:91"
+  "serveur/controllers/reparationController.js:92"
  ],
  "Repris en partie": [
   "src/components/commercial/commun.jsx:31"
@@ -17841,7 +18105,7 @@
   "src/pages/Clients/ClientsList.jsx:424"
  ],
  "Restauration ({0})": [
-  "serveur/controllers/reparationController.js:321"
+  "serveur/controllers/reparationController.js:322"
  ],
  "Restauration (NON REPARE)": [
   "src/pages/Stock/StockHistory.jsx:34"
@@ -17929,6 +18193,9 @@
  "Reste à payer des {0} client(s) filtré(s) : {1}": [
   "src/pages/Clients/ClientsList.jsx:749"
  ],
+ "Reste à payer si vous acceptez :": [
+  "src/components/reparations/DemandesAccord.jsx:68"
+ ],
  "Reste à payer:": [
   "serveur/services/pdfService.js:222"
  ],
@@ -18015,8 +18282,8 @@
  ],
  "Retirer": [
   "src/components/atelier/pickers.jsx:39",
-  "src/components/commercial/GrilleComptoirModal.jsx:118",
-  "src/components/commercial/RetourClientModal.jsx:343"
+  "src/components/commercial/CopieInterneView.jsx:281",
+  "src/components/commercial/CopieInterneView.jsx:346"
  ],
  "Retirer « {0} » ({1}) ?": [
   "src/pages/VenteOccasion/VentesOccasion.jsx:157"
@@ -18036,6 +18303,9 @@
  "Retirer cette pièce (à l'enregistrement)": [
   "src/components/reparations/ReparationModal.jsx:1578"
  ],
+ "Retirer de la copie": [
+  "src/components/commercial/CopieInterneView.jsx:346"
+ ],
  "Retirer de la grille": [
   "src/components/commercial/GrilleComptoirModal.jsx:118"
  ],
@@ -18045,6 +18315,9 @@
  "Retirer la sélection": [
   "src/components/reparations/ClientSelector.jsx:486"
  ],
+ "Retirer la vente de la copie": [
+  "src/components/commercial/CopieInterneView.jsx:279"
+ ],
  "Retirer le frais": [
   "src/components/venteOccasion/FicheAppareilOccasion.jsx:59",
   "src/pages/VenteOccasion/VentesOccasion.jsx:157"
@@ -18053,9 +18326,9 @@
   "serveur/services/occasionStockService.js:301"
  ],
  "Retour": [
+  "src/components/reparations/DemandesAccord.jsx:76",
   "serveur/services/compteClientService.js:253",
-  "serveur/services/compteClientService.js:366",
-  "serveur/services/compteFournisseurService.js:300"
+  "serveur/services/compteClientService.js:366"
  ],
  "Retour / Échange": [
   "src/components/commercial/DocumentView.jsx:198",
@@ -18066,7 +18339,7 @@
   "src/pages/Atelier/FactureAchatView.jsx:83"
  ],
  "Retour à l'accueil": [
-  "src/pages/Reparations/SuiviPublic.jsx:153"
+  "src/pages/Reparations/SuiviPublic.jsx:159"
  ],
  "Retour arr.": [
   "src/utils/raccourcis.js:101"
@@ -18075,7 +18348,7 @@
   "src/pages/Stock/FicheArticle.jsx:30"
  ],
  "Retour au détail": [
-  "src/components/commercial/CopieInterneView.jsx:170"
+  "src/components/commercial/CopieInterneView.jsx:306"
  ],
  "Retour au fournisseur": [
   "src/pages/Stock/StockHistory.jsx:54"
@@ -18084,7 +18357,7 @@
   "src/pages/Clients/ClientDetail.jsx:139"
  ],
  "Retour aux réparations": [
-  "src/pages/Reparations/ReparationDetail.jsx:634"
+  "src/pages/Reparations/ReparationDetail.jsx:637"
  ],
  "Retour client": [
   "src/pages/Commercial/Comptoir.jsx:350",
@@ -18200,7 +18473,7 @@
   "src/pages/Relances/Relances.jsx:146"
  ],
  "RIB : {0}": [
-  "src/components/commercial/CopieInterneView.jsx:94"
+  "src/components/commercial/CopieInterneView.jsx:95"
  ],
  "RIB (affiché sur les factures)": [
   "src/pages/Atelier/ParametresAtelier.jsx:309"
@@ -18209,7 +18482,8 @@
   "src/pages/Atelier/ParametresAtelier.jsx:373"
  ],
  "Rien à modifier": [
-  "serveur/routes/smsRoutes.js:186"
+  "serveur/routes/smsRoutes.js:186",
+  "serveur/services/copieInterneService.js:345"
  ],
  "Rien à payer pour l'instant, mais {0} DT de traites / chèques attendent leur débit.": [
   "src/pages/Atelier/CompteFournisseur.jsx:163"
@@ -18274,20 +18548,20 @@
   "serveur/services/facturationTicketsService.js:306"
  ],
  "rupture": [
-  "src/components/layout/AlertesStock.jsx:138",
-  "src/components/layout/AlertesStock.jsx:141"
+  "src/components/layout/AlertesStock.jsx:143",
+  "src/components/layout/AlertesStock.jsx:146"
  ],
  "Rupture": [
   "src/pages/Stock/StockList.jsx:860"
  ],
  "Rupture de stock": [
-  "src/components/layout/AlertesStock.jsx:142"
+  "src/components/layout/AlertesStock.jsx:147"
  ],
  "S'applique à toutes les pièces consommées, sauf si une règle plus précise existe. Avec la base « Main-d'œuvre » : une fois par réparation.": [
   "src/pages/Atelier/Remuneration.jsx:85"
  ],
- "S'ouvre tout seul le matin ; sinon bouton ☀ en haut de l'écran, à côté des alertes.": [
-  "src/utils/nouveautes.js:66"
+ "S'ouvre tout seul le matin ; sinon menu de votre nom, en haut de l'écran → « Briefing du matin ».": [
+  "src/utils/nouveautes.js:113"
  ],
  "Safi Phone": [
   "serveur/utils/smsModeles.js:37"
@@ -18428,6 +18702,9 @@
  ],
  "Sans réponse à traiter": [
   "src/pages/Assistant/RetoursAssistant.jsx:59"
+ ],
+ "Sans vente": [
+  "src/pages/Commercial/CopiesInternes.jsx:104"
  ],
  "Santé des articles": [
   "src/pages/Commercial/Analyses.jsx:75",
@@ -18612,7 +18889,7 @@
   "serveur/controllers/atelierController.js:128"
  ],
  "Seul un administrateur peut changer un statut terminal": [
-  "serveur/controllers/reparationController.js:1566"
+  "serveur/controllers/reparationController.js:1591"
  ],
  "Seul un administrateur peut créer un compte administrateur": [
   "serveur/controllers/userController.js:146"
@@ -18682,6 +18959,9 @@
  "Seulement les non classés": [
   "src/pages/Stock/CatalogueArticles.jsx:332"
  ],
+ "Seulement pour des ventes « Client comptoir » ou de ce client (jamais la vente d'un autre client).": [
+  "src/components/commercial/CopieInterneView.jsx:361"
+ ],
  "Seules les 5 000 opérations les plus récentes sont prises en compte : réduisez la période.": [
   "src/pages/Stock/FicheArticle.jsx:357"
  ],
@@ -18713,6 +18993,9 @@
  ],
  "Si la règle a déjà servi, une nouvelle version est créée : les commissions validées restent inchangées.": [
   "src/pages/Atelier/Remuneration.jsx:552"
+ ],
+ "Si vous changez le texte ou le prix, le client devra répondre de nouveau.": [
+  "src/components/reparations/DiagnosticSection.jsx:199"
  ],
  "Sidi Daoued": [
   "src/constants/zones.js:6"
@@ -18754,7 +19037,7 @@
   "serveur/routes/smsRoutes.js:251"
  ],
  "SMS envoyé": [
-  "src/pages/Reparations/ReparationDetail.jsx:62"
+  "src/pages/Reparations/ReparationDetail.jsx:63"
  ],
  "SMS envoyé à {0}.": [
   "src/pages/Relances/Relances.jsx:117"
@@ -18898,13 +19181,13 @@
   "src/pages/Stock/Promotions.jsx:98"
  ],
  "Sombre": [
-  "src/components/layout/Header.jsx:259"
+  "src/components/layout/Header.jsx:243"
  ],
  "Son bénéfice du mois (DT)": [
   "src/pages/Atelier/Remuneration.jsx:134"
  ],
  "son propre numéro FA": [
-  "src/pages/Commercial/CopiesInternes.jsx:126"
+  "src/pages/Commercial/CopiesInternes.jsx:173"
  ],
  "Son tableau de bord": [
   "src/components/layout/AlerteCreditEmploye.jsx:91"
@@ -18975,10 +19258,10 @@
   "serveur/services/catalogueService.js:26"
  ],
  "Sous-total imprévus": [
-  "src/pages/Reparations/ReparationDetail.jsx:1572"
+  "src/pages/Reparations/ReparationDetail.jsx:1583"
  ],
  "Soyez le premier à écrire !": [
-  "src/components/layout/TeamMessages.jsx:425"
+  "src/components/layout/TeamMessages.jsx:430"
  ],
  "Space": [
   "src/utils/raccourcis.js:72",
@@ -19018,17 +19301,17 @@
   "src/components/reparations/ReparationModal.jsx:1763"
  ],
  "Statut actuel": [
-  "src/pages/Reparations/SuiviPublic.jsx:256"
+  "src/pages/Reparations/SuiviPublic.jsx:262"
  ],
  "Statut changé avec succès": [
-  "serveur/controllers/reparationController.js:1656"
+  "serveur/controllers/reparationController.js:1681"
  ],
  "Statut créé avec succès": [
   "src/pages/Statuses/StatusesCRUD.jsx:85",
   "serveur/controllers/statusController.js:79"
  ],
  "Statut introuvable": [
-  "serveur/controllers/reparationController.js:240",
+  "serveur/controllers/reparationController.js:241",
   "serveur/routes/smsRoutes.js:173",
   "serveur/routes/smsRoutes.js:175"
  ],
@@ -19040,9 +19323,9 @@
   "serveur/controllers/statusController.js:148"
  ],
  "Statut non trouvé": [
-  "serveur/controllers/reparationController.js:812",
-  "serveur/controllers/reparationController.js:1024",
-  "serveur/controllers/reparationController.js:1554"
+  "serveur/controllers/reparationController.js:833",
+  "serveur/controllers/reparationController.js:1043",
+  "serveur/controllers/reparationController.js:1579"
  ],
  "Statut par défaut": [
   "src/pages/Statuses/StatusesCRUD.jsx:343"
@@ -19055,7 +19338,7 @@
   "src/pages/Statuses/StatusesCRUD.jsx:344"
  ],
  "Statuts": [
-  "src/components/layout/Header.jsx:126",
+  "src/components/layout/Header.jsx:107",
   "src/components/layout/Sidebar.jsx:141",
   "src/pages/History/HistoryView.jsx:320"
  ],
@@ -19179,14 +19462,17 @@
  "Suffisant": [
   "src/pages/Atelier/PropositionAchat.jsx:22"
  ],
+ "Suivi : le client peut écouter la description du problème": [
+  "src/utils/nouveautes.js:26"
+ ],
  "Suivi de réparation": [
-  "src/pages/Reparations/SuiviPublic.jsx:193"
+  "src/pages/Reparations/SuiviPublic.jsx:199"
  ],
  "Suivre, modifier et imprimer vos documents.": [
   "src/utils/tutoriels.js:66"
  ],
  "Super admin": [
-  "src/components/layout/Header.jsx:139",
+  "src/components/layout/Header.jsx:120",
   "src/components/layout/Sidebar.jsx:242",
   "src/pages/Assistant/JournalAssistant.jsx:13"
  ],
@@ -19208,12 +19494,12 @@
  ],
  "Suppression...": [
   "src/pages/Clients/ClientsList.jsx:855",
-  "src/pages/Reparations/ReparationsList.jsx:1778",
+  "src/pages/Reparations/ReparationsList.jsx:1790",
   "src/pages/Stock/StockList.jsx:1226"
  ],
  "Supprimer": [
   "src/components/achats/LignesAchatTable.jsx:170",
-  "src/components/commercial/CopieInterneView.jsx:155",
+  "src/components/commercial/CopieInterneView.jsx:290",
   "src/components/commercial/DocumentEditor.jsx:431"
  ],
  "Supprimer « {0} » ?": [
@@ -19231,7 +19517,7 @@
   "src/pages/Atelier/FactureAchatView.jsx:70"
  ],
  "Supprimer ce message ?": [
-  "src/components/layout/TeamMessages.jsx:113"
+  "src/components/layout/TeamMessages.jsx:116"
  ],
  "Supprimer définitivement « {0} » ({1}) ? Elle disparaît des primes, des soldes et des statistiques (son annulation aussi).": [
   "src/pages/Atelier/Remuneration.jsx:783",
@@ -19247,8 +19533,9 @@
   "src/pages/Categories/CategoriesCRUD.jsx:817"
  ],
  "Supprimer la copie": [
-  "src/components/commercial/CopieInterneView.jsx:153",
-  "src/components/commercial/CopieInterneView.jsx:192"
+  "src/components/commercial/CopieInterneView.jsx:288",
+  "src/components/commercial/CopieInterneView.jsx:328",
+  "src/pages/Commercial/CopiesInternes.jsx:51"
  ],
  "Supprimer la dépense": [
   "src/pages/Depenses/DepensesList.jsx:640"
@@ -19258,6 +19545,9 @@
  ],
  "Supprimer la famille": [
   "src/pages/Familles/FamillesCRUD.jsx:296"
+ ],
+ "Supprimer la ligne": [
+  "src/components/commercial/CopieManuelleModal.jsx:93"
  ],
  "Supprimer la ligne de stock ?": [
   "src/pages/Stock/StockList.jsx:1213"
@@ -19281,7 +19571,7 @@
   "src/pages/Stock/TypesArticle.jsx:45"
  ],
  "Supprimer la réparation": [
-  "src/pages/Reparations/ReparationsList.jsx:1765"
+  "src/pages/Reparations/ReparationsList.jsx:1777"
  ],
  "Supprimer la tranche": [
   "src/components/venteOccasion/VenteOccasionModal.jsx:601"
@@ -19311,11 +19601,11 @@
   "src/pages/Stock/StockList.jsx:813"
  ],
  "Supprimer les {0} réparations sélectionnées": [
-  "src/pages/Reparations/ReparationsList.jsx:1362"
+  "src/pages/Reparations/ReparationsList.jsx:1374"
  ],
  "Supprimer tout": [
   "src/pages/Clients/ClientsList.jsx:855",
-  "src/pages/Reparations/ReparationsList.jsx:1778",
+  "src/pages/Reparations/ReparationsList.jsx:1790",
   "src/pages/Stock/StockList.jsx:1226"
  ],
  "sur": [
@@ -19331,6 +19621,9 @@
  "Sur devis": [
   "src/components/layout/EssaiTermine.jsx:46"
  ],
+ "Sur la page de suivi ouverte avec le QR code du ticket, un bouton « Écouter la description » lit le texte à voix haute, avec la voix du téléphone du client, en français ou en arabe selon le texte écrit. Dans la fiche de réparation, le champ s'appelle maintenant « Description du problème du client ». Gratuit et sans limite.": [
+  "src/utils/nouveautes.js:27"
+ ],
  "Sur mesure": [
   "src/components/layout/EssaiTermine.jsx:19",
   "src/pages/Organisations/OrganisationsCRUD.jsx:37",
@@ -19338,6 +19631,9 @@
  ],
  "Sur quel bénéfice ?": [
   "src/pages/Atelier/Remuneration.jsx:502"
+ ],
+ "Sur téléphone, la cloche affiche 12 → touchez-la : 3 réparations en retard, 8 alertes de stock, 1 message d'équipe.": [
+  "src/utils/nouveautes.js:37"
  ],
  "Sur un écran tactile, la vente comptoir passe en « Mode caisse tactile » (plein écran, pavé numérique) ; sinon, touchez le bouton « Mode caisse tactile ».": [
   "src/components/commercial/ImprimantePosteModal.jsx:40"
@@ -19358,8 +19654,8 @@
   "serveur/services/rapportVenteService.js:132"
  ],
  "Système": [
-  "src/components/layout/Header.jsx:260",
-  "src/pages/Reparations/ReparationDetail.jsx:254",
+  "src/components/layout/Header.jsx:244",
+  "src/pages/Reparations/ReparationDetail.jsx:256",
   "serveur/services/excelService.js:608"
  ],
  "Tab": [
@@ -19371,7 +19667,7 @@
   "src/pages/Commercial/ResultatFinancier.jsx:51"
  ],
  "Tableau de bord": [
-  "src/components/layout/Header.jsx:120",
+  "src/components/layout/Header.jsx:101",
   "src/components/layout/Sidebar.jsx:93",
   "src/pages/Dashboard/Dashboard.jsx:130"
  ],
@@ -19513,7 +19809,7 @@
   "src/components/common/TvaInput.jsx:52"
  ],
  "Taux TVA": [
-  "src/components/commercial/CopieInterneView.jsx:73"
+  "src/components/commercial/CopieInterneView.jsx:74"
  ],
  "Tech Parts": [
   "src/pages/Depenses/DepenseForm.jsx:307"
@@ -19522,7 +19818,7 @@
   "src/components/reparations/ReparationModal.jsx:1795"
  ],
  "Tél : {0}{1}": [
-  "src/components/commercial/CopieInterneView.jsx:50"
+  "src/components/commercial/CopieInterneView.jsx:51"
  ],
  "Tél 2:": [
   "serveur/services/pdfService.js:145"
@@ -19635,9 +19931,6 @@
  "Texte par défaut": [
   "src/components/sms/ParametresSms.jsx:271"
  ],
- "Thème": [
-  "src/components/layout/Header.jsx:246"
- ],
  "Théorique": [
   "src/pages/Atelier/Clotures.jsx:117",
   "src/pages/Commercial/Caisse.jsx:145",
@@ -19645,7 +19938,7 @@
  ],
  "Ticket": [
   "src/api/ventes.js:86",
-  "src/components/commercial/CopieInterneView.jsx:11",
+  "src/components/commercial/CopieInterneView.jsx:12",
   "src/components/commercial/DocumentView.jsx:177"
  ],
  "Ticket {0} : {1}": [
@@ -19661,7 +19954,7 @@
   "src/components/commercial/ImprimantePosteModal.jsx:73"
  ],
  "ticket d'une facture copiée, BL d'une facture copiée…": [
-  "src/pages/Commercial/CopiesInternes.jsx:163"
+  "src/pages/Commercial/CopiesInternes.jsx:210"
  ],
  "TICKET DE CAISSE": [
   "src/api/ventes.js:86"
@@ -19713,9 +20006,9 @@
   "serveur/services/rapportVenteService.js:143"
  ],
  "Timbre fiscal": [
-  "src/components/commercial/CopieInterneView.jsx:86",
-  "src/components/commercial/CopieInterneView.jsx:234",
-  "src/components/commercial/DocumentView.jsx:326"
+  "src/components/commercial/CopieInterneView.jsx:87",
+  "src/components/commercial/CopieInterneView.jsx:200",
+  "src/components/commercial/CopieInterneView.jsx:405"
  ],
  "Timbre fiscal (TND, factures)": [
   "src/pages/Atelier/ParametresAtelier.jsx:360"
@@ -19850,11 +20143,11 @@
   "src/pages/Atelier/FactureAchatEditor.jsx:186"
  ],
  "Total avant remise ({0})": [
-  "src/components/commercial/CopieInterneView.jsx:224",
+  "src/components/commercial/CopieInterneView.jsx:395",
   "src/components/commercial/DocumentView.jsx:316"
  ],
  "Total avant remise {0}": [
-  "src/components/commercial/CopieInterneView.jsx:80"
+  "src/components/commercial/CopieInterneView.jsx:81"
  ],
  "Total avoir TTC": [
   "src/components/commercial/imprimer.js:117"
@@ -19907,9 +20200,9 @@
   "src/pages/Statistiques/tabs/BeneficeFamillesTab.jsx:269"
  ],
  "Total HT": [
-  "src/components/commercial/CopieInterneView.jsx:56",
-  "src/components/commercial/CopieInterneView.jsx:84",
-  "src/components/commercial/CopieInterneView.jsx:217"
+  "src/components/commercial/CopieInterneView.jsx:57",
+  "src/components/commercial/CopieInterneView.jsx:85",
+  "src/components/commercial/CopieInterneView.jsx:185"
  ],
  "Total HT : {0} · TVA : {1}": [
   "src/pages/Atelier/CommandesFournisseur.jsx:99",
@@ -19921,7 +20214,7 @@
   "src/pages/Atelier/FactureAchatView.jsx:126"
  ],
  "Total net à payer": [
-  "src/pages/Commercial/CopiesInternes.jsx:59"
+  "src/pages/Commercial/CopiesInternes.jsx:82"
  ],
  "Total payé": [
   "src/pages/Clients/ClientDetail.jsx:431"
@@ -19953,7 +20246,9 @@
   "src/pages/Atelier/ReceptionsFournisseur.jsx:117"
  ],
  "Total TVA": [
-  "src/components/commercial/CopieInterneView.jsx:85"
+  "src/components/commercial/CopieInterneView.jsx:86",
+  "src/components/commercial/CopieInterneView.jsx:199",
+  "src/components/commercial/CopieManuelleModal.jsx:105"
  ],
  "Total valide": [
   "src/pages/Atelier/CompteFournisseur.jsx:226",
@@ -20077,11 +20372,12 @@
  ],
  "Tout cocher": [
   "src/pages/Atelier/ReceptionsFournisseur.jsx:269",
-  "src/pages/Commercial/CopiesInternes.jsx:187",
-  "src/pages/Stock/CatalogueArticles.jsx:214"
+  "src/pages/Commercial/CopiesInternes.jsx:89",
+  "src/pages/Commercial/CopiesInternes.jsx:234"
  ],
  "Tout décocher": [
-  "src/pages/Commercial/CopiesInternes.jsx:187"
+  "src/pages/Commercial/CopiesInternes.jsx:89",
+  "src/pages/Commercial/CopiesInternes.jsx:234"
  ],
  "Tout déplier": [
   "src/pages/Stock/StatsCatalogue.jsx:104"
@@ -20138,7 +20434,7 @@
   "src/pages/Atelier/Remuneration.jsx:808"
  ],
  "Toutes (famille)": [
-  "src/pages/Reparations/ReparationsList.jsx:1594",
+  "src/pages/Reparations/ReparationsList.jsx:1606",
   "src/pages/Statistiques/tabs/AppareilsTab.jsx:541"
  ],
  "Toutes (objet)": [
@@ -20215,10 +20511,10 @@
   "src/pages/Atelier/Remuneration.jsx:381"
  ],
  "Toutes les vidéos": [
-  "src/components/layout/AideVideo.jsx:65"
+  "src/components/layout/AideVideo.jsx:59"
  ],
  "Toutes les zones": [
-  "src/pages/Reparations/ReparationsList.jsx:1638"
+  "src/pages/Reparations/ReparationsList.jsx:1650"
  ],
  "Toutes mes boutiques": [
   "src/pages/Stock/StockList.jsx:88"
@@ -20406,7 +20702,7 @@
   "src/pages/Stock/CatalogueArticles.jsx:134"
  ],
  "TVA {0} % (base {1})": [
-  "src/components/commercial/CopieInterneView.jsx:232",
+  "src/components/commercial/CopieInterneView.jsx:403",
   "src/components/commercial/DocumentView.jsx:324"
  ],
  "TVA %": [
@@ -20509,7 +20805,7 @@
   "serveur/services/venteService.js:427"
  ],
  "Type de panne": [
-  "src/pages/Reparations/ReparationDetail.jsx:51"
+  "src/pages/Reparations/ReparationDetail.jsx:52"
  ],
  "TYPE DE PANNE": [
   "serveur/services/pdfService.js:189"
@@ -20590,7 +20886,7 @@
   "serveur/services/venteService.js:1023"
  ],
  "Un client": [
-  "src/pages/Commercial/CopiesInternes.jsx:154"
+  "src/pages/Commercial/CopiesInternes.jsx:201"
  ],
  "Un client avec ce numéro existe déjà : {0} ({1})": [
   "src/pages/Clients/ClientFormModal.jsx:222"
@@ -20633,6 +20929,9 @@
  "Un seul contrat par employé, valable dans toutes les boutiques de la société.": [
   "src/pages/Atelier/Remuneration.jsx:584"
  ],
+ "Un seul fichier PDF, une copie par page, avec la mention « Copie interne — document sans valeur de facture » en bas de chaque page": [
+  "src/pages/Commercial/CopiesInternes.jsx:91"
+ ],
  "Un ticket se crée depuis la vente comptoir": [
   "serveur/services/venteService.js:429"
  ],
@@ -20652,8 +20951,11 @@
   "serveur/services/caisseService.js:169",
   "serveur/services/caisseService.js:182"
  ],
+ "Une copie garde au moins une vente : supprimez la copie à la place": [
+  "serveur/services/copieInterneService.js:361"
+ ],
  "Une copie par vente": [
-  "src/pages/Commercial/CopiesInternes.jsx:169"
+  "src/pages/Commercial/CopiesInternes.jsx:216"
  ],
  "Une dépense « Réparation » est toujours affectée à l'Atelier": [
   "serveur/utils/affectationDepense.js:47"
@@ -20704,7 +21006,7 @@
   "serveur/controllers/stockController.js:454"
  ],
  "Une nouvelle page « Gardien », réservée aux administrateurs, signale chaque jour ce qui sort de l'habitude : ventes sous le prix d'achat, ventes très remisées, employé qui remise beaucoup plus que le reste de l'équipe ou que d'habitude, annulations et avoirs en série, manquants de caisse (surtout répétés), excédents, caisses rouvertes, grosses sorties d'espèces, sorties de stock sans vente ni réparation, manquants d'inventaire, prix de réparation baissés après coup. Chaque alerte dit pourquoi, avec le lien vers la vente, le dossier ou la caisse. Vérifiez, puis cliquez « Vérifié » (avec une note si vous voulez) : l'alerte passe en fin de liste. Une pastille sur le menu montre le nombre d'alertes à regarder (rouge s'il y en a une grave). Vos propres opérations ne sont jamais signalées et les employés ne voient pas cette page. Tout est calculé par SAFITECK, sans IA externe : gratuit et illimité.": [
-  "src/utils/nouveautes.js:72"
+  "src/utils/nouveautes.js:119"
  ],
  "Une ou plusieurs familles / catégories (ex. GSM + Tablette). Bénéfice et interventions : famille / catégorie de la réparation ; pièces : catégorie de la pièce.": [
   "src/pages/Atelier/Remuneration.jsx:88"
@@ -20743,6 +21045,9 @@
   "serveur/services/venteService.js:1430",
   "serveur/services/venteService.js:1513"
  ],
+ "Une réponse est déjà enregistrée. Pour changer d'avis, appelez la boutique.": [
+  "serveur/services/accordClientService.js:94"
+ ],
  "Une sauvegarde est déjà en cours": [
   "serveur/services/backupService.js:71"
  ],
@@ -20750,10 +21055,10 @@
   "src/pages/Atelier/Remuneration.jsx:353"
  ],
  "Une seule copie pour toutes les ventes cochées": [
-  "src/pages/Commercial/CopiesInternes.jsx:169"
+  "src/pages/Commercial/CopiesInternes.jsx:216"
  ],
  "Une seule copie regroupe les {0} ventes cochées{1}. Elle reçoit le prochain numéro FA de la série des copies.": [
-  "src/pages/Commercial/CopiesInternes.jsx:105"
+  "src/pages/Commercial/CopiesInternes.jsx:152"
  ],
  "une seule facture d'achat": [
   "src/pages/Atelier/ReceptionsFournisseur.jsx:234"
@@ -20776,10 +21081,10 @@
   "src/pages/Stock/StockForm.jsx:940"
  ],
  "urgent": [
-  "src/components/layout/TeamMessages.jsx:326"
+  "src/components/layout/TeamMessages.jsx:331"
  ],
  "Urgent": [
-  "src/components/layout/TeamMessages.jsx:346"
+  "src/components/layout/TeamMessages.jsx:351"
  ],
  "Usage": [
   "src/pages/Stock/ProduitForm.jsx:426",
@@ -20855,7 +21160,7 @@
  "Utilisateurs": [
   "src/components/layout/AlerteCreditEmploye.jsx:77",
   "src/components/layout/AlerteCreditEmploye.jsx:97",
-  "src/components/layout/Header.jsx:127"
+  "src/components/layout/Header.jsx:108"
  ],
  "Utilisateurs actifs": [
   "src/pages/History/HistoryView.jsx:273"
@@ -21019,7 +21324,7 @@
   "serveur/services/relanceService.js:101"
  ],
  "Vendeur": [
-  "src/components/commercial/CopieInterneView.jsx:204",
+  "src/components/commercial/CopieInterneView.jsx:375",
   "src/pages/Atelier/AchatsOccasion.jsx:49",
   "src/pages/Clients/CompteClient.jsx:232"
  ],
@@ -21101,8 +21406,8 @@
  ],
  "Vente": [
   "src/components/achats/destinationAchat.js:18",
-  "src/pages/Commercial/CopiesInternes.jsx:196",
-  "src/pages/Statistiques/tabs/VentesOccasionTab.jsx:152"
+  "src/components/commercial/CopieInterneView.jsx:244",
+  "src/pages/Commercial/CopiesInternes.jsx:243"
  ],
  "Vente à": [
   "src/pages/Clients/CompteClient.jsx:129"
@@ -21113,6 +21418,9 @@
  ],
  "Vente à perte ?": [
   "src/pages/Stock/Promotions.jsx:80"
+ ],
+ "Vente absente de cette copie": [
+  "serveur/services/copieInterneService.js:357"
  ],
  "Vente annulée": [
   "serveur/controllers/venteOccasionController.js:88",
@@ -21141,7 +21449,7 @@
   "src/pages/Commercial/Comptoir.jsx:355"
  ],
  "Vente comptoir : prix avant la quantité, chaque champ nommé, référence des produits": [
-  "src/utils/nouveautes.js:16"
+  "src/utils/nouveautes.js:63"
  ],
  "Vente comptoir (caisse)": [
   "src/utils/raccourcis.js:43"
@@ -21164,6 +21472,9 @@
  "Vente HT": [
   "src/pages/Commercial/RapportCommercial.jsx:102",
   "serveur/services/rapportVenteService.js:150"
+ ],
+ "Vente introuvable ou supprimée : retirez-la de la copie": [
+  "serveur/services/copieInterneService.js:365"
  ],
  "Vente modifiée": [
   "serveur/controllers/venteOccasionController.js:67"
@@ -21228,13 +21539,22 @@
   "src/pages/Atelier/ParametresAtelier.jsx:161"
  ],
  "Ventes → « Copies internes » (onglets « À copier » et « Copies ») ; Utilisateurs → droit « copies internes » pour vos employés.": [
-  "src/utils/nouveautes.js:92"
+  "src/utils/nouveautes.js:139"
+ ],
+ "Ventes → « Copies internes » → « Nouvelle copie sans vente ».": [
+  "src/utils/nouveautes.js:46"
+ ],
+ "Ventes → « Copies internes » → onglet « Copies » → ouvrir une copie.": [
+  "src/utils/nouveautes.js:56"
  ],
  "Ventes → Vente comptoir.": [
-  "src/utils/nouveautes.js:19"
+  "src/utils/nouveautes.js:66"
  ],
  "ventes − retours": [
   "src/pages/Commercial/Analyses.jsx:206"
+ ],
+ "Ventes ajoutées à la copie": [
+  "src/components/commercial/CopieInterneView.jsx:416"
  ],
  "Ventes analysées": [
   "src/pages/Atelier/PropositionAchat.jsx:89"
@@ -21248,8 +21568,14 @@
  "Ventes comptoir, factures, avances (espèces)": [
   "src/pages/Commercial/Caisse.jsx:25"
  ],
+ "Ventes dans cette copie": [
+  "src/components/commercial/CopieInterneView.jsx:334"
+ ],
  "Ventes de": [
   "src/pages/Stock/StockList.jsx:932"
+ ],
+ "Ventes de clients différents dans la même copie : gardez un seul client (les ventes « Client comptoir » peuvent s'y ajouter)": [
+  "serveur/services/copieInterneService.js:402"
  ],
  "Ventes de la période (chaque vente une seule fois)": [
   "src/pages/Commercial/FacturationTickets.jsx:187"
@@ -21291,6 +21617,9 @@
  ],
  "ventes par jour × jours à couvrir − stock − déjà commandé": [
   "src/pages/Atelier/PropositionAchat.jsx:85"
+ ],
+ "Ventes pas encore copiées. Seulement des ventes « Client comptoir » ou du client de la copie ; le numéro {0} ne change pas, les totaux sont recalculés.": [
+  "src/components/commercial/CopieInterneView.jsx:234"
  ],
  "Ventes sans prix d'achat saisi : coût 0": [
   "src/pages/Statistiques/tabs/VentesOccasionTab.jsx:46"
@@ -21359,7 +21688,7 @@
   "src/pages/Commercial/FacturationTickets.jsx:138"
  ],
  "Vide : le client des ventes (ventes « Client comptoir » + un client nommé → à son nom). Choisi : la copie est à son nom ; seulement pour des ventes « Client comptoir » ou de ce client (jamais la vente d'un autre client).": [
-  "src/pages/Commercial/CopiesInternes.jsx:178"
+  "src/pages/Commercial/CopiesInternes.jsx:225"
  ],
  "Vide : simple retour, l'argent est rendu. Sinon scannez l'article donné : la différence se calcule toute seule.": [
   "src/components/commercial/RetourClientModal.jsx:357"
@@ -21380,12 +21709,8 @@
   "src/pages/Atelier/Remuneration.jsx:379"
  ],
  "Vidéos d'aide": [
-  "src/components/layout/AideVideo.jsx:40",
-  "src/components/layout/AideVideo.jsx:41",
-  "src/components/layout/AideVideo.jsx:50"
- ],
- "Vidéos d'aide : {0} pour cette page": [
-  "src/components/layout/AideVideo.jsx:41"
+  "src/components/layout/AideVideo.jsx:44",
+  "src/components/layout/Header.jsx:228"
  ],
  "Vider le panier": [
   "src/pages/Commercial/Comptoir.jsx:636"
@@ -21412,7 +21737,7 @@
  ],
  "Voir": [
   "src/components/common/DataTable.jsx:82",
-  "src/pages/Commercial/CopiesInternes.jsx:70",
+  "src/pages/Commercial/CopiesInternes.jsx:111",
   "src/pages/Reparations/ReparationsList.jsx:669"
  ],
  "Voir la réponse donnée": [
@@ -21435,7 +21760,7 @@
   "src/pages/Atelier/Clotures.jsx:82"
  ],
  "Voir le stock →": [
-  "src/components/layout/AlertesStock.jsx:153"
+  "src/components/layout/AlertesStock.jsx:158"
  ],
  "Voir le stock des autres boutiques (quantités et prix de vente)": [
   "src/pages/Users/UsersCRUD.jsx:204"
@@ -21463,7 +21788,7 @@
   "src/pages/Users/UsersCRUD.jsx:186"
  ],
  "Voir les réparations sans réparateur": [
-  "src/pages/Reparations/ReparationsList.jsx:1668"
+  "src/pages/Reparations/ReparationsList.jsx:1680"
  ],
  "Voir son tableau de bord": [
   "src/pages/Users/UsersCRUD.jsx:716"
@@ -21472,10 +21797,13 @@
   "src/pages/Commercial/Analyses.jsx:198"
  ],
  "Voir toutes les réparations en retard →": [
-  "src/components/layout/AlertesRetard.jsx:402"
+  "src/components/layout/AlertesRetard.jsx:408"
  ],
  "Vos données restent à vous : export Excel à tout moment, même après l'essai.": [
   "src/pages/Login/Inscription.jsx:201"
+ ],
+ "Vos réponses": [
+  "src/components/reparations/DemandesAccord.jsx:94"
  ],
  "Vos SMS sont déjà envoyés par Safiteck : aucun téléphone à lier.": [
   "serveur/routes/smsRoutes.js:93"
@@ -21485,6 +21813,9 @@
  ],
  "Votre abonnement « {0} » se termine le {1} (dans {2} jour{3}). Pensez à le renouveler.": [
   "src/components/layout/AbonnementBanner.jsx:105"
+ ],
+ "Votre accord est demandé": [
+  "src/components/reparations/DemandesAccord.jsx:48"
  ],
  "Votre bénéfice : marge {0} − dépenses {1} = {2} ({3} réparation(s))": [
   "src/pages/Atelier/MaRemuneration.jsx:31"
@@ -21537,15 +21868,25 @@
  "Votre réparateur": [
   "serveur/services/smsService.js:188"
  ],
+ "Votre réponse n'a pas pu être enregistrée. Réessayez.": [
+  "src/components/reparations/DemandesAccord.jsx:32",
+  "serveur/controllers/reparationController.js:778"
+ ],
  "Votre société a atteint la limite de questions pour aujourd'hui. À demain !": [
   "serveur/routes/assistantRoutes.js:89"
+ ],
+ "Votre téléphone n'a pas pu lire ce texte à voix haute.": [
+  "src/components/common/EcouterBouton.jsx:66"
  ],
  "Voulez-vous supprimer \"{0}{1} {2} {3}\" (qté: {4}) ? Cette action est irréversible.": [
   "src/pages/Stock/StockList.jsx:1214"
  ],
  "Vous": [
-  "src/components/layout/TeamMessages.jsx:521",
+  "src/components/layout/TeamMessages.jsx:526",
   "src/pages/Login/Inscription.jsx:229"
+ ],
+ "Vous acceptez ce supplément ?": [
+  "src/components/reparations/DemandesAccord.jsx:73"
  ],
  "Vous avez atteint la limite de {0} questions pour aujourd'hui. À demain !": [
   "serveur/routes/assistantRoutes.js:85"
@@ -21603,6 +21944,9 @@
  "Vous recevez un SMS dès que votre compte est activé.": [
   "src/pages/Login/Inscription.jsx:411"
  ],
+ "Vous refusez ce supplément ?": [
+  "src/components/reparations/DemandesAccord.jsx:73"
+ ],
  "Vous rendez un article au fournisseur ou il vous accorde une remise : ouvrez sa facture d'achat, puis « Retour / remboursement ».": [
   "src/pages/Atelier/AvoirsFournisseur.jsx:22"
  ],
@@ -21613,13 +21957,13 @@
   "src/pages/Login/Inscription.jsx:412"
  ],
  "Vous voyez uniquement les réparations en cours depuis plus de 48h.": [
-  "src/pages/Reparations/ReparationsList.jsx:1430"
+  "src/pages/Reparations/ReparationsList.jsx:1442"
  ],
  "vous@exemple.com": [
   "src/pages/Login/Inscription.jsx:236"
  ],
  "Vraie vente": [
-  "src/pages/Commercial/CopiesInternes.jsx:65"
+  "src/pages/Commercial/CopiesInternes.jsx:102"
  ],
  "Vue « Toutes les boutiques » : choisissez une boutique pour gérer sa caisse.": [
   "src/pages/Commercial/Caisse.jsx:116"
@@ -21654,9 +21998,9 @@
   "src/pages/Stock/FicheArticle.jsx:274"
  ],
  "WhatsApp": [
+  "src/components/reparations/AccordClientCard.jsx:55",
   "src/pages/Clients/ClientDetail.jsx:298",
-  "src/pages/Organisations/OrganisationsCRUD.jsx:147",
-  "src/pages/Relances/Relances.jsx:21"
+  "src/pages/Organisations/OrganisationsCRUD.jsx:147"
  ],
  "Windows / PC": [
   "src/components/commercial/ImprimantePosteModal.jsx:93"

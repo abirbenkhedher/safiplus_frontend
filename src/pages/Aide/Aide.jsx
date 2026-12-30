@@ -18,7 +18,7 @@ const Aide = () => {
   return (
     <Page>
       <PageHeader icon={<FaPlayCircle />} title="Aide & vidéos"
-        subtitle="Des vidéos courtes pour apprendre chaque geste. Sur chaque page, le bouton ▶ en haut propose les vidéos qui la concernent." />
+        subtitle="Des vidéos courtes pour apprendre chaque geste. Sur chaque page, « Vidéos d'aide » dans le menu de votre nom propose celles qui la concernent." />
 
       {THEMES.map((theme) => {
         const videos = liste.filter((t) => t.theme === theme.id);
